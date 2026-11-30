@@ -13,16 +13,16 @@ Kerangka.publik(async function () {
   if (!lama && !atur.terima) { wadah.innerHTML = `<div class="isi">${tampilKosong('Pengiriman sedang ditutup', 'Admin menutup sementara penerimaan karya. Karya yang sudah terbit tetap bisa dijelajahi.', 'jelajah.html', 'Jelajahi karya')}</div>`; return; }
 
   const pj = param.get('jenis');
-  const awal = { jenis: pj in D.JENIS ? pj : '', judul: '', jenjang: '', kelas: '', mapel: '', topik: '', deskripsi: '', tujuan: '', isi: {}, guru: { nama: '', sekolah: '', kecamatan: '', kontak: '', email: '', kepegawaian: '', nip: '' }, lisensi: 'by-nc-sa', sampul: '' };
+  const awal = { jenis: pj in D.JENIS ? pj : '', judul: '', jenjang: '', kelas: '', mapel: '', topik: '', deskripsi: '', tujuan: '', isi: {}, guru: { nama: '', sekolah: '', kecamatan: '', kontak: '', email: '', kepegawaian: '', nip: '' }, lisensi: 'by-nc-sa', sampul: '', foto: '' };
   const draf = !lama && S.draf();
-  const d = lama ? Object.assign(awal, { jenis: lama.jenis, judul: lama.judul, jenjang: lama.jenjang, kelas: lama.kelas, mapel: lama.mapel, topik: lama.topik, sampul: lama.sampul || '' }, JSON.parse(JSON.stringify(lama.isian))) : Object.assign(awal, draf || {}, { guru: Object.assign(awal.guru, (draf || {}).guru) });
+  const d = lama ? Object.assign(awal, { jenis: lama.jenis, judul: lama.judul, jenjang: lama.jenjang, kelas: lama.kelas, mapel: lama.mapel, topik: lama.topik, sampul: lama.sampul || '', foto: lama.foto || '' }, JSON.parse(JSON.stringify(lama.isian))) : Object.assign(awal, draf || {}, { guru: Object.assign(awal.guru, (draf || {}).guru) });
   if (d.jenjang && !D.JENJANG[d.jenjang].kelas.includes(d.kelas)) d.kelas = '';
-  let idKlien = S.uuid(), sampulBaru = false;
+  let idKlien = S.uuid(), sampulBaru = false, fotoBaru = false;
   /* kontak dan NIP lama tidak pernah dikirim server kepada pemegang kode lacak */
   if (lama) { Object.assign(d.guru, { kontak: '', email: '', kepegawaian: '', nip: '' }); document.title = 'Perbaiki karya, Taneyan'; $('#judul-kirim').textContent = 'Perbaiki karya'; $('#ket-kirim').textContent = 'Sesuaikan karya dengan catatan kurator, lalu kirim ulang.'; }
   let langkah = 0, berkas = null;
   const KUNCI = ['jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'lisensi'];
-  const simpanDraf = () => { idKlien = S.uuid(); if (!lama) { const o = {}; KUNCI.forEach((k) => { o[k] = d[k]; }); o.sampul = d.sampul; o.isi = Object.assign({}, d.isi); delete o.isi.berkas; S.simpanDraf(o); } };
+  const simpanDraf = () => { idKlien = S.uuid(); if (!lama) { const o = {}; KUNCI.forEach((k) => { o[k] = d[k]; }); o.sampul = d.sampul; o.foto = d.foto; o.isi = Object.assign({}, d.isi); delete o.isi.berkas; S.simpanDraf(o); } };
 
   const idn = (nama) => 'i-' + nama.replace('.', '-');
   const tx = (nama, label, v, o) => { o = o || {}; const id = idn(nama);
@@ -41,10 +41,10 @@ Kerangka.publik(async function () {
         : s === 'formulir' ? `<fieldset class="isian"><legend>Dimensi profil lulusan</legend><p class="bantu">Pilih satu sampai tiga dimensi yang menjadi fokus.</p><div class="centang">${D.DPL.map((x) => `<label><input type="checkbox" name="dpl" value="${x}" ${(d.isi.dpl || []).includes(x) ? 'checked' : ''}>${x}</label>`).join('')}</div><p class="galat" id="i-dpl-g" hidden></p></fieldset>${Penampil.BAGIAN.map(([j, b]) => `<h3>${j}</h3>` + b.map(([f, t]) => tx('isi.' + f, t, d.isi[f], { baris: 3, opsional: f === 'digital' || f === 'kemitraan', bantu: { memahami: 'Bagaimana murid membangun pengertian dari pengalaman yang dekat dengannya?', mengaplikasi: 'Bagaimana murid memakai pengetahuannya dalam situasi nyata?', merefleksi: 'Bagaimana murid menilai proses dan hasil belajarnya?' }[f] })).join('')).join('')}` : '';
       return `<h2>${D.JENIS[d.jenis].nama}</h2><div class="pilih-sumber" role="radiogroup" aria-label="Cara mengirim isi">${pilihan.map(([v, t, k]) => `<label><input type="radio" name="isi.sumber" value="${v}" ${s === v ? 'checked' : ''}><span><strong>${t}</strong><span>${k}</span></span></label>`).join('')}</div><p class="galat" id="i-isi-sumber-g" hidden></p>${inti}${s && d.jenis === 'gim' ? pl('isi.alat', 'Dibuat dengan', D.ALAT, d.isi.alat) + tx('isi.petunjuk', 'Petunjuk untuk guru lain', d.isi.petunjuk, { baris: 2, opsional: true }) : ''}${s && d.jenis === 'video' ? tx('isi.durasi', 'Durasi', d.isi.durasi, { opsional: true, contoh: 'Misalnya: 6 menit' }) : ''}`;
     },
-    () => `<h2>Data pengirim</h2>${tx('guru.nama', 'Nama lengkap', d.guru.nama, { auto: 'name', maks: 80 })}<div class="kolom-isian">${tx('guru.sekolah', 'Nama sekolah', d.guru.sekolah, { auto: 'organization', maks: 80 })}${pl('guru.kecamatan', 'Kecamatan', D.KECAMATAN, d.guru.kecamatan)}</div><div class="kolom-isian">${tx('guru.kontak', 'Nomor WhatsApp', d.guru.kontak, { maks: 20, tipe: 'tel', auto: 'tel', contoh: '081234567890', opsional: !!lama })}${tx('guru.email', 'Email belajar.id', d.guru.email, { maks: 100, tipe: 'email', auto: 'email', contoh: 'nama@guru.sd.belajar.id', opsional: !!lama })}</div><div class="kolom-isian">${pl('guru.kepegawaian', 'Status kepegawaian', [['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.guru.kepegawaian)}${tx('guru.nip', { asn: 'NIP', non: 'NUPTK' }[d.guru.kepegawaian] || 'NIP atau NUPTK', d.guru.nip, { maks: 24, contoh: { asn: '18 angka', non: '16 angka' }[d.guru.kepegawaian] || 'Pilih status dulu', opsional: !!lama })}</div><p class="bantu isian">${lama ? 'Data ini boleh dikosongkan bila tidak berubah dari kiriman sebelumnya. ' : ''}WhatsApp, email, dan NIP atau NUPTK hanya dilihat admin dan kurator jenjang terkait, tidak tampil di portal.</p>
+    () => `<h2>Data pengirim</h2><div class="isian unggah-foto"><span class="foto besar">${d.foto ? `<img src="${d.foto}" alt="Pratinjau foto">` : ikon('orang')}</span><div><label for="i-foto">Foto pengirim <span>(boleh dikosongkan)</span></label><p class="bantu">Foto wajah Bapak/Ibu Guru, bukan murid. Foto tampil di portal di samping nama.</p><input id="i-foto" type="file" accept="image/jpeg,image/png,image/webp">${d.foto ? '<button class="tautan" type="button" id="hapus-foto">Hapus foto</button>' : ''}<p class="galat" id="i-foto-g" hidden></p></div></div>${tx('guru.nama', 'Nama lengkap', d.guru.nama, { auto: 'name', maks: 80 })}<div class="kolom-isian">${tx('guru.sekolah', 'Nama sekolah', d.guru.sekolah, { auto: 'organization', maks: 80 })}${pl('guru.kecamatan', 'Kecamatan', D.KECAMATAN, d.guru.kecamatan)}</div><div class="kolom-isian">${tx('guru.kontak', 'Nomor WhatsApp', d.guru.kontak, { maks: 20, tipe: 'tel', auto: 'tel', contoh: '081234567890', opsional: !!lama })}${tx('guru.email', 'Email belajar.id', d.guru.email, { maks: 100, tipe: 'email', auto: 'email', contoh: 'nama@guru.sd.belajar.id', opsional: !!lama })}</div><div class="kolom-isian">${pl('guru.kepegawaian', 'Status kepegawaian', [['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.guru.kepegawaian)}${tx('guru.nip', { asn: 'NIP', non: 'NUPTK' }[d.guru.kepegawaian] || 'NIP atau NUPTK', d.guru.nip, { maks: 24, contoh: { asn: '18 angka', non: '16 angka' }[d.guru.kepegawaian] || 'Pilih status dulu', opsional: !!lama })}</div><p class="bantu isian">${lama ? 'Data ini boleh dikosongkan bila tidak berubah dari kiriman sebelumnya. ' : ''}WhatsApp, email, dan NIP atau NUPTK hanya dilihat admin dan kurator jenjang terkait, tidak tampil di portal.</p>
       <fieldset class="isian"><legend>Izin pemakaian</legend>${Object.entries(D.LISENSI).map(([v, t]) => `<label class="baris-radio"><input type="radio" name="lisensi" value="${v}" ${d.lisensi === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>`,
     () => `<h2>Periksa sebelum dikirim</h2><dl class="rincian">${[['Judul', d.judul], ['Jenis', D.JENIS[d.jenis].nama], ['Untuk', `${d.mapel}, ${d.kelas}`], ['Topik', d.topik], ['Tujuan', d.tujuan], ['Isi', { tautan: d.isi.tautan, berkas: (berkas && berkas.name) || (d.isi.berkas && d.isi.berkas.nama), formulir: 'Diisi lewat formulir', bawaan: 'Isi yang lama' }[d.isi.sumber]], ['Pengirim', d.guru.nama], ['Sekolah', `${d.guru.sekolah}, ${d.guru.kecamatan}`], ['WhatsApp', d.guru.kontak || 'Seperti sebelumnya'], ['Email', d.guru.email || 'Seperti sebelumnya'], [d.guru.kepegawaian === 'non' ? 'NUPTK' : 'NIP', d.guru.nip || 'Seperti sebelumnya']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
-      <fieldset class="isian"><legend>Pernyataan</legend>${['Karya ini buatan saya atau tim saya, dan sumber gambar atau suara sudah dicantumkan.', 'Wajah dan data pribadi murid hanya ditampilkan dengan izin orang tua.', 'Karya ini tidak memuat unsur SARA, kekerasan, atau iklan.'].map((t, i) => `<label class="baris-radio"><input type="checkbox" name="nyata" value="${i}"><span>${t}</span></label>`).join('')}<p class="galat" id="i-nyata-g" hidden></p></fieldset><div class="jebakan" aria-hidden="true"><label>Situs<input name="situs" tabindex="-1" autocomplete="off"></label></div>`
+      <fieldset class="isian"><legend>Pernyataan</legend>${['Karya ini buatan saya atau tim saya, dan sumber gambar atau suara sudah dicantumkan.', 'Foto pengirim, bila diisi, adalah foto saya sendiri dan boleh ditampilkan di portal.', 'Wajah dan data pribadi murid hanya ditampilkan dengan izin orang tua.', 'Karya ini tidak memuat unsur SARA, kekerasan, atau iklan.'].map((t, i) => `<label class="baris-radio"><input type="checkbox" name="nyata" value="${i}"><span>${t}</span></label>`).join('')}<p class="galat" id="i-nyata-g" hidden></p></fieldset><div class="jebakan" aria-hidden="true"><label>Situs<input name="situs" tabindex="-1" autocomplete="off"></label></div>`
   ];
 
   function periksa(n, form) {
@@ -59,7 +59,7 @@ Kerangka.publik(async function () {
       if (d.jenis === 'gim' && s) wajib('isi-alat', d.isi.alat, 'Pilih alat pembuat.');
     }
     if (n === 3) { wajib('guru-nama', d.guru.nama, 'Isi nama lengkap.'); wajib('guru-sekolah', d.guru.sekolah, 'Isi nama sekolah.'); wajib('guru-kecamatan', d.guru.kecamatan, 'Pilih kecamatan.'); const c = d.guru.kontak.trim(); if (!(lama && !c) && !/^((?:\+?62|0|8)[\d\s-]{8,15})$/.test(c)) g['guru-kontak'] = 'Isi nomor WhatsApp yang aktif. Contoh: 081234567890.'; const em = d.guru.email.trim(); if (!(lama && !em) && !/^[a-z0-9][a-z0-9._-]*@([a-z0-9-]+\.)*belajar\.id$/i.test(em)) g['guru-email'] = 'Isi email yang berakhiran belajar.id.'; const ni = d.guru.nip.replace(/[\s.-]/g, ''), sp = d.guru.kepegawaian; if (!(lama && !ni && !sp)) { wajib('guru-kepegawaian', sp, 'Pilih status kepegawaian.'); if (!(lama && !ni) && !(sp === 'non' ? /^\d{16}$/ : /^\d{18}$/).test(ni)) g['guru-nip'] = sp === 'non' ? 'NUPTK terdiri dari 16 angka.' : 'NIP terdiri dari 18 angka.'; } }
-    if (n === 4 && $$('[name=nyata]:checked', form).length < 3) g.nyata = 'Centang ketiga pernyataan untuk mengirim karya.';
+    if (n === 4 && $$('[name=nyata]:checked', form).length < 4) g.nyata = 'Centang keempat pernyataan untuk mengirim karya.';
     $$('.galat', form).forEach((e) => { e.hidden = true; }); $$('[aria-invalid]', form).forEach((e) => { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); });
     Object.entries(g).forEach(([k, t]) => { const e = $(`#i-${k}-g`, form), i = $('#i-' + k, form); if (e) { e.textContent = t; e.hidden = false; } if (i) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', `i-${k}-g`); } });
     const p = $('.galat:not([hidden])', form);
@@ -68,12 +68,12 @@ Kerangka.publik(async function () {
   }
 
   /* sampul diperkecil sampai muat di satu sel Spreadsheet */
-  async function kecilkan(f) {
+  async function kecilkan(f, persegi) {
     const b = await createImageBitmap(f), c = document.createElement('canvas');
-    for (const [w, mutu] of [[720, 0.78], [640, 0.7], [560, 0.6], [480, 0.5], [360, 0.45]]) {
-      c.width = w; c.height = Math.round(w * 5 / 8);
+    for (const [w, mutu] of persegi ? [[360, 0.82], [300, 0.7], [240, 0.6]] : [[720, 0.78], [640, 0.7], [560, 0.6], [480, 0.5], [360, 0.45]]) {
+      c.width = w; c.height = persegi ? w : Math.round(w * 5 / 8);
       const s = Math.max(c.width / b.width, c.height / b.height), bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) / 2, bw, bh);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
       let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
       if (u.length < 44000) return u;
     }
@@ -85,6 +85,8 @@ Kerangka.publik(async function () {
     KUNCI.forEach((k) => { kiriman[k] = d[k]; });
     delete kiriman.isi.berkas;
     if (d.sampul && (!lama || sampulBaru)) kiriman.sampul = d.sampul;
+    if (d.foto && (!lama || fotoBaru)) kiriman.foto = d.foto;
+    if (lama && lama.foto && !d.foto) kiriman.hapusFoto = true;
     const kirimBerkas = d.isi.sumber === 'berkas' ? berkas : null;
     let h;
     const jadi = await U.tekan(tombol, kirimBerkas ? 'Mengunggah berkas…' : 'Mengirim…', async () => { h = await S.kirim(kiriman, kirimBerkas, lama ? kodeRevisi : ''); });
@@ -98,10 +100,11 @@ Kerangka.publik(async function () {
 
   wadah.innerHTML = `<div class="kirim"><div>${lama ? `<div class="catatan"><h2>Catatan kurator</h2><p>${esc(lama.catatan)}</p></div>` : ''}${draf && draf.jenis ? '<p class="info-draf">Melanjutkan draf yang tersimpan di perangkat ini. <button class="tautan" type="button" id="buang">Mulai dari awal</button></p>' : ''}<ol class="langkah">${LANGKAH.map((l) => `<li>${l}</li>`).join('')}</ol><form id="f-kirim" novalidate></form></div><aside class="pratinjau"><h2>Tampilan di portal</h2><div id="prat"></div></aside></div>`;
   const form = $('#f-kirim');
-  const prat = () => { $('#prat').innerHTML = d.jenis ? `<div class="kartu">${Grafis.sampul(Object.assign({}, d, { id: d.judul || 'a', contoh: false }))}<span class="kartu-isi">${lencana(d.jenis)}<strong>${esc(d.judul || 'Judul karya')}</strong><span>${esc([d.mapel, d.kelas].filter(Boolean).join(', ') || 'Mata pelajaran, fase')}</span><span class="kartu-guru">${esc(d.guru.nama || 'Nama guru')}<br>${esc(d.guru.sekolah || 'Nama sekolah')}</span></span></div>` : '<p class="bantu">Pilih jenis karya untuk melihat tampilannya di portal.</p>'; };
+  const prat = () => { $('#prat').innerHTML = d.jenis ? `<div class="kartu">${Grafis.sampul(Object.assign({}, d, { id: d.judul || 'a', contoh: false }))}<span class="kartu-isi">${lencana(d.jenis)}<strong>${esc(d.judul || 'Judul karya')}</strong><span>${esc([d.mapel, d.kelas].filter(Boolean).join(', ') || 'Mata pelajaran, fase')}</span><span class="kartu-guru">${d.foto ? `<span class="foto"><img src="${d.foto}" alt=""></span>` : ''}<span>${esc(d.guru.nama || 'Nama guru')}<br>${esc(d.guru.sekolah || 'Nama sekolah')}</span></span></span></div>` : '<p class="bantu">Pilih jenis karya untuk melihat tampilannya di portal.</p>'; };
   function gambar(fokus) {
     $$('.langkah li').forEach((l, i) => { l.className = i < langkah ? 'lewat' : i === langkah ? 'kini' : ''; if (i === langkah) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
     form.innerHTML = isiLangkah[langkah]() + `<div class="aksi langkah-aksi">${langkah ? '<button class="tbl" type="button" id="mundur">Kembali</button>' : ''}<button class="tbl utama" type="submit">${langkah === 4 ? (lama ? 'Kirim revisi' : 'Kirim karya') : 'Lanjut'}</button></div>`;
+    const hf = $('#hapus-foto'); if (hf) hf.onclick = () => { d.foto = ''; fotoBaru = false; simpanDraf(); gambar(); $('#i-foto').focus(); };
     if (langkah) $('#mundur').onclick = () => { langkah--; gambar(true); };
     const hs = $('#hapus-sampul'); if (hs) hs.onclick = () => { d.sampul = ''; gambar(); };
     const h = $('h2', form); h.tabIndex = -1; if (fokus) { h.focus({ preventScroll: true }); const y = $('.langkah').getBoundingClientRect().top; if (y < 0 || y > innerHeight * 0.7) scrollTo(0, scrollY + y - 20); }
@@ -110,6 +113,7 @@ Kerangka.publik(async function () {
   form.addEventListener('input', async (e) => {
     const t = e.target, n = t.name;
     if (t.id === 'i-sampul') { const f = t.files[0], g = $('#i-sampul-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.sampul = await kecilkan(f); sampulBaru = true; g.hidden = true; t.removeAttribute('aria-invalid'); simpanDraf(); prat(); } catch (x) { g.textContent = 'Gambar tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
+    if (t.id === 'i-foto') { const f = t.files[0], g = $('#i-foto-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.foto = await kecilkan(f, true); fotoBaru = true; simpanDraf(); gambar(); } catch (x) { g.textContent = 'Foto tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
     if (t.id === 'i-berkas') { const f = t.files[0], g = $('#i-berkas-g'); if (!f) return; const ok = TERIMA[d.jenis].some((x) => f.name.toLowerCase().endsWith(x));
       if (!ok || f.size > MAKS) { g.textContent = ok ? `Berkas ${U.ukuran(f.size)} terlalu besar. Perkecil hingga ${atur.maksMb} MB${d.jenis === 'rpm' ? '' : ' atau kirim sebagai tautan'}.` : `Format tidak sesuai. Pilih berkas ${TERIMA[d.jenis].join(' atau ')}.`; g.hidden = false; t.value = ''; berkas = null; return; } berkas = f; g.hidden = true; return; }
     if (!n || n === 'nyata' || n === 'situs') return;

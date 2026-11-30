@@ -13,7 +13,7 @@ Kerangka.publik(async function () {
   const r = [['Mata pelajaran', k.mapel], ['Fase', D.FASE_KET[k.kelas] || k.kelas], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
   wadah.innerHTML = `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html', { jenis: k.jenis })}">${D.JENIS[k.jenis].nama}</a></li><li aria-current="page">${esc(k.judul)}</li></ol></nav>
     <div class="detail"><div><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>
-    <aside>${jenis(k.jenis)}<h1>${esc(k.judul)}</h1><div class="pembuat"><span class="inisial" aria-hidden="true">${esc(k.guru.nama.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join(''))}</span><span><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}<br>Kecamatan ${esc(k.guru.kecamatan)}</span></span></div>
+    <aside>${jenis(k.jenis)}<h1>${esc(k.judul)}</h1><div class="pembuat">${U.foto(k)}<span><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}<br>Kecamatan ${esc(k.guru.kecamatan)}</span></span></div>
     <p>${esc(k.deskripsi)}</p><dl class="rincian">${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
     <div class="pakai"><p><strong id="jml">${angka(k.dipakai)}</strong> guru sudah memakainya di kelas</p><button class="tbl" id="pakai" type="button"></button></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
