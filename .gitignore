@@ -2,3 +2,5 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+# PNG asli disimpan di komputer, yang terbit versi ringannya
+aset/gambar/**/*.png
