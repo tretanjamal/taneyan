@@ -1,0 +1,15 @@
+(function () {
+  'use strict';
+  const a = Kerangka.dasbor(); if (!a) return;
+  const { $ } = U, { J, JID, kepala, tabel, legenda, periode, main } = Dsb, T = S.db.target;
+  main.innerHTML = kepala('Wilayah', '<span id="capaian"></span>', `<button class="tbl" type="button" id="cetak">${ikon('cetak')}Cetak laporan</button>`) + '<div id="saring"></div><div id="isi"></div>';
+  $('#cetak').onclick = () => window.print();
+  periode($('#saring'), (data) => {
+    const r = D.KECAMATAN.map((kec) => { const l = data.filter((k) => k.guru.kecamatan === kec), t = l.filter((k) => k.status === 'terbit'); return { kec, masuk: l.length, terbit: t.length, guru: new Set(l.map((k) => k.guru.nama)).size, sekolah: new Set(l.map((k) => k.guru.sekolah)).size, j: JID.map((x) => t.filter((k) => k.jenis === x).length), pakai: t.reduce((x, k) => x + k.dipakai, 0) }; });
+    const m = Math.max(1, ...r.map((x) => x.terbit)), kelas = (n) => n === 0 ? 0 : Math.max(1, Math.ceil(n / m * 4)), urut = r.slice().sort((x, y) => y.terbit - x.terbit || x.kec.localeCompare(y.kec)), skl = Math.max(T, m) * 1.05;
+    $('#capaian').textContent = `${r.filter((x) => x.terbit >= T).length} dari 14 kecamatan sudah mencapai target ${T} karya terbit.`;
+    $('#isi').innerHTML = `<div class="dua-kolom rata"><section class="panel"><h2>Karya terbit per kecamatan</h2><p class="bantu">Ubin disusun mendekati letak sebenarnya, utara di atas. Pilih ubin untuk melihat karyanya.</p><div class="ubin">${r.map((x) => `<a href="karya.html?kec=${encodeURIComponent(x.kec)}" class="r${kelas(x.terbit)}" style="grid-column:${D.PETA[x.kec][0]};grid-row:${D.PETA[x.kec][1]}" data-tip="${x.kec}|${x.terbit} terbit dari ${x.masuk} karya masuk|${x.guru} guru, ${x.sekolah} sekolah|${JID.map((j, i) => J[j].pendek + ': ' + x.j[i]).join('|')}"><span>${x.kec}</span><b>${x.terbit}</b></a>`).join('')}</div><div class="skala-ubin" aria-hidden="true"><span>0</span><i class="r0"></i><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="r4"></i><span>${m}</span></div></section>
+      <section class="panel"><h2>Capaian target</h2><p class="bantu">Garis tegak menandai target ${T} karya.</p><ul class="capai">${urut.map((x) => `<li data-tip="${x.kec}|${x.terbit} dari target ${T} karya" tabindex="0"><span>${x.kec}</span><span class="batang-rel"><i class="${x.terbit >= T ? 'penuh' : ''}" style="width:${x.terbit / skl * 100}%"></i><u style="left:${T / skl * 100}%"></u></span><b>${x.terbit}</b></li>`).join('')}</ul>${legenda([['#153F4D', 'Target tercapai'], ['#8FB7C3', 'Belum tercapai']])}</section></div>
+      <section class="panel"><h2>Rincian kecamatan</h2>${tabel(['Kecamatan', ['Karya masuk', 'ang'], ['Terbit', 'ang'], ...JID.map((j) => [J[j].pendek, 'ang']), ['Guru', 'ang'], ['Sekolah', 'ang'], ['Dipakai', 'ang']], urut.map((x) => `<tr><th scope="row">${x.kec}</th><td class="ang">${x.masuk}</td><td class="ang">${x.terbit}</td>${x.j.map((y) => `<td class="ang">${y}</td>`).join('')}<td class="ang">${x.guru}</td><td class="ang">${x.sekolah}</td><td class="ang">${x.pakai}</td></tr>`).join(''))}</section>`;
+  });
+})();

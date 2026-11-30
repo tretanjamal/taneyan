@@ -1,0 +1,65 @@
+/* Kepala dan kaki portal, serta menu dan penjaga akses dashboard. */
+(function () {
+  'use strict';
+  const { ke, esc, $, akar } = U, aktif = document.body.dataset.halaman || '';
+  const logo = (terang) => `<img src="${akar}aset/logo/lambang${terang ? '-terang' : ''}.svg" alt="" width="42" height="42"><span><strong>${D.NAMA.nama}</strong><span>${D.NAMA.panjang}</span></span>`;
+  const taut = (l) => l.map(([id, href, t]) => `<a href="${ke(href)}"${aktif === id ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+
+  /* gambar buatan sendiri menutupi ilustrasi bawaan bila berkasnya ada */
+  U.$$('[data-gambar]').forEach((el) => { el.insertAdjacentHTML('beforeend', Grafis.gambarAset(el.dataset.gambar)); });
+
+  function pasangMenu() {
+    const t = $('.tbl-menu'); if (!t) return;
+    const m = document.getElementById(t.getAttribute('aria-controls'));
+    t.onclick = () => { const b = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', b); m.classList.toggle('buka', b); };
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.classList.contains('buka')) { t.click(); t.focus(); } });
+  }
+
+  /* ---------- portal ---------- */
+  const kepala = document.getElementById('kepala');
+  if (kepala) {
+    const a = S.akun();
+    kepala.innerHTML = `<div class="bilah"><div class="lebar"><p>Demo usulan. Semua nama guru, sekolah, dan angka hanya contoh.</p><a href="${ke(a ? 'dasbor/index.html' : 'halaman/masuk.html')}">${ikon('kunci')}${a ? 'Buka dashboard' : 'Masuk dashboard'}</a></div></div>
+      <div class="kepala-utama"><div class="lebar"><a class="merek" href="${ke('index.html')}">${logo()}</a><button class="tbl-menu" type="button" aria-expanded="false" aria-controls="nav">${ikon('menu')}<span class="sr">Menu</span></button>
+      <nav id="nav" aria-label="Utama">${taut([['beranda', 'index.html', 'Beranda'], ['jelajah', 'halaman/jelajah.html', 'Jelajahi karya'], ['panduan', 'halaman/panduan.html', 'Panduan'], ['tentang', 'halaman/tentang.html', 'Tentang'], ['lacak', 'halaman/lacak.html', 'Lacak karya']])}<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a></nav></div></div>`;
+    const kaki = document.getElementById('kaki');
+    kaki.innerHTML = `<div class="lebar kaki-kisi"><div><a class="merek" href="${ke('index.html')}">${logo(true)}</a><p>Wadah bersama karya pembelajaran guru PAUD, SD, dan SMP di Kabupaten Sampang.</p></div>
+      <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a></nav>
+      <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
+      <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
+      <div class="kaki-bawah"><div class="lebar"><p>Demo usulan, belum menjadi situs resmi pemerintah.</p><p>Data tersimpan di perangkat ini saja.</p></div></div>`;
+    pasangMenu();
+  }
+
+  /* ---------- dashboard ---------- */
+  const MENU = [
+    ['', [['ringkasan', 'index.html', 'Ringkasan', 'ringkasan', ['admin', 'kurator', 'pimpinan']], ['antrean', 'antrean.html', 'Antrean verifikasi', 'periksa', ['admin', 'kurator']], ['karya', 'karya.html', 'Semua karya', 'daftar', ['admin', 'kurator', 'pimpinan']], ['wilayah', 'wilayah.html', 'Wilayah', 'peta', ['admin', 'kurator', 'pimpinan']]]],
+    ['Pengelolaan', [['akun', 'akun.html', 'Akun dan akses', 'orang', ['admin']], ['pengaturan', 'pengaturan.html', 'Pengaturan', 'setelan', ['admin']], ['aktivitas', 'aktivitas.html', 'Catatan aktivitas', 'riwayat', ['admin']]]]
+  ];
+  const SEMUA = MENU.flatMap((m) => m[1]);
+  const antrean = (a) => S.db.karya.filter((k) => k.status === 'baru' && S.bolehPeriksa(a, k)).sort((x, y) => x.tgl - y.tgl);
+
+  function dasbor() {
+    const a = S.akun(), sini = location.pathname.split('/').pop() || 'index.html';
+    if (!a) { location.replace(ke('halaman/masuk.html', { ke: sini + location.search })); return null; }
+    const ini = SEMUA.find((m) => m[0] === aktif), n = antrean(a).length;
+    document.getElementById('sisi').innerHTML = `<a class="merek" href="index.html">${logo(true)}</a><div id="menu">${MENU.map(([j, l]) => { const b = l.filter((m) => m[4].includes(a.peran)); return b.length ? `<nav aria-label="${j || 'Utama'}">${j ? `<h2>${j}</h2>` : ''}${b.map((m) => `<a href="${m[1]}"${aktif === m[0] ? ' aria-current="page"' : ''}>${ikon(m[3])}<span>${m[2]}</span>${m[0] === 'antrean' && n ? `<b>${n}</b>` : ''}</a>`).join('')}</nav>` : ''; }).join('')}<nav class="sisi-bawah" aria-label="Lainnya"><a href="../index.html">${ikon('luar')}<span>Lihat portal</span></a><button type="button" id="keluar">${ikon('keluar')}<span>Keluar</span></button></nav></div>`;
+    document.getElementById('atas').innerHTML = `<button class="tbl-menu" type="button" aria-expanded="false" aria-controls="menu">${ikon('menu')}<span class="sr">Menu</span></button><p class="atas-demo">Demo usulan, semua data contoh</p><form action="karya.html" role="search"><label class="sr" for="cari-atas">Cari karya</label>${ikon('cari')}<input id="cari-atas" name="q" type="search" placeholder="Cari judul, guru, atau kode"></form><div class="pengguna"><span class="inisial" aria-hidden="true">${esc(a.nama.split(' ').slice(0, 2).map((x) => x[0]).join(''))}</span><span><strong>${esc(a.nama)}</strong><span>${D.PERAN[a.peran].nama}${a.peran === 'kurator' ? ' ' + a.jenjang.map((x) => D.JENJANG[x].nama).join(', ') : ''}</span></span></div>`;
+    document.getElementById('keluar').onclick = () => { S.catat(a.nama, 'Keluar'); S.simpan(); S.keluar(); location.href = '../index.html'; };
+    pasangMenu(); tooltip();
+    document.body.classList.add('siap');
+    if (ini && !ini[4].includes(a.peran) && aktif !== 'tinjau') {
+      document.getElementById('utama').innerHTML = `<div class="kosong">${ikon('kunci', 'besar')}<h1>Akses dibatasi</h1><p>Peran ${D.PERAN[a.peran].nama} tidak bisa membuka halaman ${ini[2].toLowerCase()}. Minta admin mengubah akses bila diperlukan.</p><a class="tbl utama" href="index.html">Ke ringkasan</a></div>`;
+      return null;
+    }
+    return a;
+  }
+  function tooltip() {
+    const tip = document.createElement('div'); tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.append(tip);
+    const buka = (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.hidden = true; return; }
+      tip.replaceChildren(...t.dataset.tip.split('|').map((x, i) => { const s = document.createElement(i ? 'span' : 'strong'); s.textContent = x; return s; })); tip.hidden = false;
+      const r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top - h - 8 > 4 ? r.top - h - 8 : r.bottom + 8) + 'px'; };
+    document.addEventListener('mouseover', buka); document.addEventListener('focusin', buka); addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+  }
+  window.Kerangka = { dasbor, antrean, halamanDasbor: SEMUA.map((m) => m[1]).concat('tinjau.html') };
+})();

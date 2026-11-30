@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt gambar, Taneyan</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="../logo/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../../css/dasar.css">
+<link rel="stylesheet" href="../../css/komponen.css">
+<style>
+header.atas{background:var(--garam2);border-bottom:1px solid var(--garis);padding:36px 0}header.atas h1{margin:18px 0 8px}header.atas p{color:var(--redup);max-width:70ch}
+.cara{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:26px;counter-reset:c}.cara li{counter-increment:c;font-size:15px;color:var(--redup)}.cara li::before{content:counter(c);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--dalam);color:#fff;font-weight:700;margin-bottom:8px}.cara strong{display:block;color:var(--tinta)}
+.alat{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:26px 0 0}.grup{margin-top:40px}.grup h2{margin-bottom:16px}
+.slot{display:grid;grid-template-columns:260px minmax(0,1fr);gap:26px;background:#fff;border:1px solid var(--garis);border-radius:var(--r);padding:20px;margin-bottom:14px}.slot h3{margin-bottom:6px}.slot pre{font:400 14px/1.55 var(--huruf);white-space:pre-wrap;background:var(--garam);border-radius:6px;padding:14px 16px;margin:12px 0;max-height:148px;overflow:auto}
+.slot .gmb{display:grid;place-items:center;background:var(--garam2);border-radius:6px;min-height:150px;overflow:hidden;align-self:start;text-align:center;font-size:14px;color:var(--redup);padding:0}.slot .gmb img{display:block;width:100%}
+.meta{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px;color:var(--redup)}.meta b{color:var(--tinta);font-weight:600}code{font:500 14px/1.5 Consolas,monospace;background:var(--garam);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:800px){.slot{grid-template-columns:1fr}.cara{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body data-akar="../../">
+<header class="atas"><div class="lebar"><a class="merek" href="../../index.html"><img src="../logo/lambang.svg" alt="" width="42" height="42"><span><strong>Taneyan</strong><span>Tempat Aneka Karya Pembelajaran</span></span></a>
+<h1>Prompt gambar siap pakai</h1><p>Semua halaman sudah punya ilustrasi bawaan. Gambar yang kamu buat dari prompt ini otomatis menggantikannya.</p>
+<ol class="cara"><li><strong>Salin prompt</strong>Tekan tombol salin, lalu tempel di pembuat gambar seperti ChatGPT, Gemini, atau Leonardo.</li><li><strong>Atur rasio</strong>Pilih rasio yang tertulis. Unduh dengan ukuran sebesar mungkin.</li><li><strong>Simpan dengan nama yang sama</strong>Taruh di folder yang tertulis, akhiran .webp, .png, atau .jpg.</li><li><strong>Muat ulang halaman</strong>Gambar langsung tampil. Hapus berkasnya untuk kembali ke ilustrasi bawaan.</li></ol></div></header>
+<main class="lebar"><div class="alat"><label class="baris-radio"><input type="checkbox" id="p1"><span>Tampilkan yang disarankan lebih dulu saja</span></label><p id="jumlah" role="status"></p></div><div id="daftar"></div><p style="height:72px"></p></main>
+<script src="../../js/data/gambar.js"></script>
+<script>
+(function () {
+  'use strict';
+  const aman = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ada = {};
+  function gambar() {
+    const l = ASET.filter((x) => !document.getElementById('p1').checked || x.prioritas === 1);
+    document.getElementById('daftar').innerHTML = [...new Set(l.map((x) => x.grup))].map((g) => `<section class="grup"><h2>${g}</h2>${l.filter((x) => x.grup === g).map((x) => `<article class="slot"><div class="gmb" data-b="${x.berkas}">${ada[x.berkas] ? `<img src="${ada[x.berkas]}" alt="">` : 'Memakai ilustrasi bawaan'}</div><div><h3>${aman(x.judul)}</h3><p class="meta"><span>Rasio <b>${x.rasio}</b></span><span>Ukuran <b>${x.ukuran}</b> piksel</span><span>${x.prioritas === 1 ? '<b>Disarankan lebih dulu</b>' : 'Pelengkap'}</span></p><pre tabindex="0">${aman(x.prompt)}</pre><p class="meta" style="margin-bottom:12px"><span>Simpan sebagai <code>aset/gambar/${x.berkas}.png</code></span></p><button class="tbl utama" type="button" data-salin="${x.berkas}">Salin prompt</button></div></article>`).join('')}</section>`).join('');
+    jumlah();
+  }
+  const jumlah = () => { document.getElementById('jumlah').textContent = `${Object.keys(ada).length} dari ${ASET.length} gambar sudah terpasang`; };
+  document.getElementById('p1').onchange = gambar;
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-salin]'); if (!b) return;
+    const t = ASET.find((x) => x.berkas === b.dataset.salin).prompt; let ok = true;
+    try { await navigator.clipboard.writeText(t); } catch (x) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+    b.textContent = ok ? 'Prompt disalin' : 'Salin manual dari kotak'; setTimeout(() => { b.textContent = 'Salin prompt'; }, 2200);
+  });
+  gambar();
+  ASET.forEach((x) => { const coba = (f) => { if (!f.length) return; const i = new Image(), u = `../gambar/${x.berkas}.${f[0]}`; i.onload = () => { ada[x.berkas] = u; const w = document.querySelector(`[data-b="${x.berkas}"]`); if (w) w.innerHTML = `<img src="${u}" alt="">`; jumlah(); }; i.onerror = () => coba(f.slice(1)); i.src = u; }; coba(['webp', 'png', 'jpg']); });
+})();
+</script>
+</body>
+</html>

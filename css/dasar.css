@@ -1,0 +1,25 @@
+/* Token dan dasar. Warna: laut dalam, garam, mengkudu, kuningan, daun, biru. */
+:root{
+  --dalam:#0D2E3A;--dalam2:#153F4D;--dalam3:#24505F;
+  --garam:#F4F7F6;--garam2:#E9EFED;--putih:#fff;
+  --tinta:#10262E;--redup:#51656D;--garis:#D5DFDE;--garis2:#E6EDEB;--tepi:#A9BBBD;
+  --mengkudu:#B8352F;--mengkudu2:#8C2724;--biru:#1F6FA8;--biru2:#15507B;--kuning:#D0951F;--kuning2:#7A540A;--daun:#1D6B4F;
+  --huruf:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+  --r:10px;--r2:8px;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:100px}
+body{margin:0;background:var(--garam);color:var(--tinta);font:400 16px/1.6 var(--huruf);word-spacing:.04em;min-height:100vh}
+h1,h2,h3,h4,p,ul,ol,dl,dd,fieldset,figure{margin:0}ul,ol{padding:0;list-style:none}fieldset{border:0;padding:0;min-width:0}
+h1,h2,h3{line-height:1.18;letter-spacing:-.02em;word-spacing:.09em;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(32px,3.6vw,44px);font-weight:800}h2{font-size:28px}h3{font-size:19px}
+img{max-width:100%}a{color:var(--biru2);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--biru);outline-offset:2px;border-radius:4px}
+main:focus,h2:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lompat{position:absolute;left:12px;top:-80px;background:var(--putih);padding:10px 16px;z-index:60}.lompat:focus{top:12px}
+.lebar{width:min(1200px,100% - 48px);margin-inline:auto}.sempit{width:min(720px,100% - 48px)}
+.ikon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ikon.besar{width:48px;height:48px}
+.bantu{color:var(--redup);font-size:14px;line-height:1.5}
+@media(max-width:760px){.lebar,.sempit{width:calc(100% - 32px)}h2{font-size:24px}}
