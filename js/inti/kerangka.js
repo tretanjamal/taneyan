@@ -8,6 +8,9 @@
   /* gambar buatan sendiri menutupi ilustrasi bawaan bila berkasnya ada */
   U.$$('[data-gambar]').forEach((el) => { el.insertAdjacentHTML('beforeend', Grafis.gambarAset(el.dataset.gambar)); });
 
+  /* menu bawah di HP */
+  const bawah = (l, utama) => `<nav class="menu-bawah" aria-label="Menu bawah">${l.map(([id, href, t, i, n]) => `<a href="${ke(href)}"${aktif === id ? ' aria-current="page"' : ''}${id === utama ? ' class="tengah"' : ''}><span>${ikon(i)}${n ? `<b>${n}</b>` : ''}</span>${t}</a>`).join('')}</nav>`;
+
   function pasangMenu() {
     const t = $('.tbl-menu'); if (!t) return;
     const m = document.getElementById(t.getAttribute('aria-controls'));
@@ -30,6 +33,7 @@
       <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
       <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
       <div class="kaki-bawah"><div class="lebar"><p>Usulan, belum menjadi situs resmi pemerintah.</p>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
+    document.body.insertAdjacentHTML('beforeend', bawah([['beranda', 'index.html', 'Beranda', 'rumah'], ['jelajah', 'halaman/jelajah.html', 'Jelajah', 'cari'], ['kirim', 'halaman/kirim.html', 'Kirim', 'kirim'], ['lacak', 'halaman/lacak.html', 'Lacak', 'jam'], ['panduan', 'halaman/panduan.html', 'Panduan', 'buku']], 'kirim'));
     pasangMenu();
   }
   /* pengumuman dari Pengaturan tampil setelah data dimuat */
@@ -48,6 +52,8 @@
   function gambarDasbor(a, n) {
     document.getElementById('sisi').innerHTML = `<a class="merek" href="index.html">${logo(true)}</a><div id="menu">${MENU.map(([j, l]) => { const b = l.filter((m) => m[4].includes(a.peran)); return b.length ? `<nav aria-label="${j || 'Utama'}">${j ? `<h2>${j}</h2>` : ''}${b.map((m) => `<a href="${m[1]}"${aktif === m[0] ? ' aria-current="page"' : ''}>${ikon(m[3])}<span>${m[2]}</span>${m[0] === 'antrean' && n ? `<b>${n}</b>` : ''}</a>`).join('')}</nav>` : ''; }).join('')}<nav class="sisi-bawah" aria-label="Lainnya"><a href="../index.html">${ikon('luar')}<span>Lihat portal</span></a><a href="sandi.html"${aktif === 'sandi' ? ' aria-current="page"' : ''}>${ikon('kunci')}<span>Ganti kata sandi</span></a><button type="button" id="keluar">${ikon('keluar')}<span>Keluar</span></button></nav></div>`;
     document.getElementById('atas').innerHTML = `<button class="tbl-menu" type="button" aria-expanded="false" aria-controls="menu">${ikon('menu')}<span class="sr">Menu</span></button>${S.contoh ? '<p class="atas-demo">Mode contoh, semua data rekaan</p>' : ''}<form action="karya.html" role="search"><label class="sr" for="cari-atas">Cari karya</label>${ikon('cari')}<input id="cari-atas" name="q" type="search" placeholder="Cari judul, guru, atau kode"></form><div class="pengguna"><span class="inisial" aria-hidden="true">${esc(a.nama.split(/\s+/).slice(0, 2).map((x) => x[0] || '').join(''))}</span><span><strong>${esc(a.nama)}</strong><span>${D.PERAN[a.peran].nama}${a.peran === 'kurator' ? ' ' + a.jenjang.map((x) => D.JENJANG[x].nama).join(', ') : ''}</span></span></div>`;
+    const mb = document.querySelector('.menu-bawah'); if (mb) mb.remove();
+    document.body.insertAdjacentHTML('beforeend', bawah([['ringkasan', 'dasbor/index.html', 'Ringkasan', 'ringkasan'], ['antrean', 'dasbor/antrean.html', 'Antrean', 'periksa', n], ['karya', 'dasbor/karya.html', 'Karya', 'daftar'], ['wilayah', 'dasbor/wilayah.html', 'Wilayah', 'peta'], a.peran === 'admin' ? ['pengaturan', 'dasbor/pengaturan.html', 'Atur', 'setelan'] : ['portal', 'index.html', 'Portal', 'rumah']].filter((m) => m[0] !== 'antrean' || a.peran !== 'pimpinan')));
     const k = document.getElementById('keluar');
     k.onclick = async () => { k.disabled = true; await S.keluar(); location.href = '../index.html'; };
     pasangMenu();

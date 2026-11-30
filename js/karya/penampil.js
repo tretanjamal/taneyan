@@ -15,7 +15,7 @@
   ];
   function dokumen(k) {
     const i = k.isi;
-    return `<article class="rpm"><header><h2>${esc(k.judul)}</h2><dl><div><dt>Mata pelajaran</dt><dd>${esc(k.mapel)}</dd></div><div><dt>Kelas dan fase</dt><dd>${esc(k.kelas)}, fase ${esc(D.FASE[k.kelas] || '')}</dd></div><div><dt>Topik</dt><dd>${esc(k.topik)}</dd></div><div><dt>Penyusun</dt><dd>${esc(k.guru.nama)}</dd></div></dl></header>
+    return `<article class="rpm"><header><h2>${esc(k.judul)}</h2><dl><div><dt>Mata pelajaran</dt><dd>${esc(k.mapel)}</dd></div><div><dt>Fase</dt><dd>${esc(D.FASE_KET[k.kelas] || k.kelas)}</dd></div><div><dt>Topik</dt><dd>${esc(k.topik)}</dd></div><div><dt>Penyusun</dt><dd>${esc(k.guru.nama)}</dd></div></dl></header>
       <section><h3>Tujuan pembelajaran</h3><p>${esc(k.tujuan)}</p></section>
       <section><h3>Dimensi profil lulusan</h3><ul class="dpl">${(i.dpl || []).map((d) => `<li>${esc(d)}</li>`).join('')}</ul></section>
       ${BAGIAN.map(([j, b]) => { const ada = b.filter(([f]) => i[f]); return ada.length ? `<section><h3>${j}</h3>${ada.map(([f, t]) => `<h4>${t}</h4><p>${esc(i[f])}</p>`).join('')}</section>` : ''; }).join('')}</article>`;

@@ -37,4 +37,4 @@ Untuk mengganti kata sandi, ketik di kolom **sandi_baru** pada tab Akun, lalu te
 
 ## Data pribadi
 
-Tab Karya memuat nomor WhatsApp dan NIP guru. Bagikan Spreadsheet hanya kepada orang yang memang bertugas. Keduanya tidak pernah tampil di portal, dan di dashboard hanya terlihat oleh admin dan kurator jenjang terkait.
+Tab Karya memuat nomor WhatsApp, email belajar.id, dan NIP atau NUPTK guru. Bagikan Spreadsheet hanya kepada orang yang memang bertugas. Semuanya tidak pernah tampil di portal, dan di dashboard hanya terlihat oleh admin dan kurator jenjang terkait.

@@ -49,7 +49,12 @@
     });
   }
   const jenis = (j) => `<span class="jenis j-${j}">${ikon(j)}${D.JENIS[j].pendek}</span>`;
-  const kartu = (k) => `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span></a>`;
+  /* tautan lengkap; di mode contoh penerima ikut membuka mode contoh */
+  const tautanKarya = (k) => new URL(ke('halaman/karya.html', Object.assign({ id: k.id }, S.contoh && Api.sambung ? { contoh: 1 } : {})), location.href).href;
+  const wa = (k) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].pendek}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautanKarya(k)}`);
+  const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
+  const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span></a>`);
   /* garis pemuat di atas halaman */
   let sibuk = 0;
   const pemuat = (n) => { sibuk = Math.max(0, sibuk + n); let el = document.getElementById('pemuat'); if (!el) { el = document.createElement('div'); el.id = 'pemuat'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); } el.className = sibuk ? 'jalan' : ''; };
@@ -69,5 +74,5 @@
   const skrip = (p) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = akar + p + '?v=' + KONFIG.VERSI; s.onload = ok; s.onerror = no; document.head.append(s); });
   const kosong = (judul, teks, href, tombol) => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><h2>${esc(judul)}</h2><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip };
+  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, bungkus };
 })();

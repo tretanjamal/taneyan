@@ -22,17 +22,19 @@
   };
 
   const JENJANG = {
-    PAUD: { nama: 'PAUD/TK', kelas: ['Kelompok A', 'Kelompok B'], mapel: ['Pengembangan PAUD'] },
-    SD: { nama: 'SD', kelas: ['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6'],
+    PAUD: { nama: 'PAUD/TK', kelas: ['Fase Fondasi'], mapel: ['Pengembangan PAUD'] },
+    SD: { nama: 'SD', kelas: ['Fase A', 'Fase B', 'Fase C'],
       mapel: ['Matematika', 'Bahasa Indonesia', 'IPAS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Koding dan KA'] },
-    SMP: { nama: 'SMP', kelas: ['Kelas 7', 'Kelas 8', 'Kelas 9'],
+    SMP: { nama: 'SMP', kelas: ['Fase D'],
       mapel: ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA'] }
   };
   const FASE = { 'Kelompok A': 'Fondasi', 'Kelompok B': 'Fondasi', 'Kelas 1': 'A', 'Kelas 2': 'A', 'Kelas 3': 'B', 'Kelas 4': 'B',
     'Kelas 5': 'C', 'Kelas 6': 'C', 'Kelas 7': 'D', 'Kelas 8': 'D', 'Kelas 9': 'D' };
 
+  const FASE_KET = { 'Fase Fondasi': 'Fase Fondasi (PAUD/TK)', 'Fase A': 'Fase A (kelas 1 dan 2)', 'Fase B': 'Fase B (kelas 3 dan 4)', 'Fase C': 'Fase C (kelas 5 dan 6)', 'Fase D': 'Fase D (kelas 7 sampai 9)' };
+
   const DPL = ['Keimanan dan ketakwaan', 'Kewargaan', 'Penalaran kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
-  const ALAT = ['Buatan sendiri (HTML5)', 'Canva', 'Scratch', 'Construct', 'GDevelop', 'Unity', 'Godot', 'Articulate Storyline', 'iSpring', 'Genially', 'Wordwall', 'Lainnya'];
+  const ALAT = ['Buatan sendiri (HTML5)', 'Gemini', 'Claude', 'Canva', 'Scratch', 'Construct', 'GDevelop', 'Unity', 'Godot', 'Articulate Storyline', 'iSpring', 'Genially', 'Wordwall', 'Lainnya'];
   const LISENSI = {
     'by-nc-sa': 'Boleh dipakai dan diubah untuk tujuan nonkomersial, dengan menyebut nama pembuat (CC BY-NC-SA)',
     'by-nc-nd': 'Boleh dipakai, tidak boleh diubah, dengan menyebut nama pembuat (CC BY-NC-ND)',
@@ -82,7 +84,7 @@
         ? 'Isi sudah tepat. Mohon perjelas contoh bacaan ikhfa dan tambahkan teks pada menit awal agar terbaca di HP.'
         : 'Langkah verifikasi informasi perlu dirinci. Mohon tambahkan asesmen awal dan contoh pesan yang dipakai.');
       if (status === 'ditolak') beri('Tidak diterbitkan', { kurikulum: 2, isi: 2, sajian: 2, mendalam: 1 }, 'Isinya kumpulan soal tanpa rancangan pembelajaran. Silakan kirim kembali sebagai perencanaan yang lengkap.');
-      return { id: kode(i + 1), contoh: true, jenis, judul, jenjang, kelas, mapel, topik, deskripsi, tujuan, isi,
+      return { id: kode(i + 1), contoh: true, jenis, judul, jenjang, kelas: 'Fase ' + FASE[kelas], mapel, topik, deskripsi, tujuan, isi,
         lisensi: i % 5 === 0 ? 'by' : 'by-nc-sa',
         guru: { nama: G[g][0], sekolah: G[g][1], kecamatan: G[g][2], kontak: '08xx-xxxx-xx' + (10 + g), nip: '' },
         status, tgl, tglTerbit: status === 'terbit' ? selesai : null, nilai, catatan, riwayat,
@@ -90,5 +92,5 @@
     });
   }
 
-  window.D = { NAMA, KECAMATAN, PETA, JENIS, JENJANG, FASE, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
+  window.D = { NAMA, KECAMATAN, PETA, JENIS, JENJANG, FASE_KET, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
 })();

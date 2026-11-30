@@ -29,11 +29,11 @@
       if (!window.GasTiruan) await skrip('js/contoh/gas-tiruan.js');
       if (!window.KODE_GS) await skrip('js/contoh/kode.js');
       let lama = baca();
-      if (lama && lama.skema !== 1) lama = null;
+      if (lama && lama.skema !== 2) lama = null;
       const m = GasTiruan(KODE_GS, lama || undefined);
       if (!lama) {
         if (!window.CONTOH) await skrip('js/data/contoh.js');
-        m.simpanan.skema = 1;
+        m.simpanan.skema = 2;
         m.pasang();
         D.AKUN.forEach((a) => { if (a.user !== 'admin') m.akun({ pengguna: a.user, sandi: a.sandi, nama: a.nama, peran: a.peran, jenjang: a.jenjang.join(',') }); });
         const b = m.simpanan.lembar.Akun.isi, kp = b[0], adm = b.find((x) => x[kp.indexOf('pengguna')] === 'admin'), dm = b.find((x) => x[kp.indexOf('pengguna')] === 'kurator');

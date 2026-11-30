@@ -16,7 +16,7 @@ var MAKS_MB_MUTLAK = 20;
 var MAKS_SAMPUL = 45000; // batas satu sel Spreadsheet 50.000 huruf
 
 /* MASTER:awal (disalin otomatis dari js/data/master.js oleh alat/bangun.mjs) */
-var MASTER = {"status":["baru","revisi","terbit","ditolak"],"jenis":["gim","video","rpm"],"jenjang":{"PAUD":{"kelas":["Kelompok A","Kelompok B"],"mapel":["Pengembangan PAUD"]},"SD":{"kelas":["Kelas 1","Kelas 2","Kelas 3","Kelas 4","Kelas 5","Kelas 6"],"mapel":["Matematika","Bahasa Indonesia","IPAS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Koding dan KA"]},"SMP":{"kelas":["Kelas 7","Kelas 8","Kelas 9"],"mapel":["Matematika","Bahasa Indonesia","IPA","IPS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA"]}},"kecamatan":["Sampang","Torjun","Pangarengan","Camplong","Omben","Kedungdung","Jrengik","Sreseh","Tambelangan","Banyuates","Robatal","Karang Penang","Ketapang","Sokobanah"],"dpl":["Keimanan dan ketakwaan","Kewargaan","Penalaran kritis","Kreativitas","Kolaborasi","Kemandirian","Kesehatan","Komunikasi"],"alat":["Buatan sendiri (HTML5)","Canva","Scratch","Construct","GDevelop","Unity","Godot","Articulate Storyline","iSpring","Genially","Wordwall","Lainnya"],"lisensi":["by-nc-sa","by-nc-nd","by"]};
+var MASTER = {"status":["baru","revisi","terbit","ditolak"],"jenis":["gim","video","rpm"],"jenjang":{"PAUD":{"kelas":["Fase Fondasi"],"mapel":["Pengembangan PAUD"]},"SD":{"kelas":["Fase A","Fase B","Fase C"],"mapel":["Matematika","Bahasa Indonesia","IPAS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Koding dan KA"]},"SMP":{"kelas":["Fase D"],"mapel":["Matematika","Bahasa Indonesia","IPA","IPS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA"]}},"kecamatan":["Sampang","Torjun","Pangarengan","Camplong","Omben","Kedungdung","Jrengik","Sreseh","Tambelangan","Banyuates","Robatal","Karang Penang","Ketapang","Sokobanah"],"dpl":["Keimanan dan ketakwaan","Kewargaan","Penalaran kritis","Kreativitas","Kolaborasi","Kemandirian","Kesehatan","Komunikasi"],"alat":["Buatan sendiri (HTML5)","Gemini","Claude","Canva","Scratch","Construct","GDevelop","Unity","Godot","Articulate Storyline","iSpring","Genially","Wordwall","Lainnya"],"lisensi":["by-nc-sa","by-nc-nd","by"]};
 /* MASTER:akhir */
 
 var RENCANA = [['kesiapan', true], ['pedagogis', true], ['kemitraan', false], ['lingkungan', true], ['digital', false], ['memahami', true], ['mengaplikasi', true], ['merefleksi', true], ['asesmen', true]];
@@ -28,7 +28,7 @@ var BERKAS = {
 
 var TAB = {
   Pengaturan: ['kunci', 'nilai', 'keterangan'],
-  Karya: ['id', 'status', 'jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'sekolah', 'kecamatan', 'kontak', 'nip', 'lisensi', 'sumber', 'tautan', 'alat', 'durasi', 'petunjuk', 'berkas_nama', 'berkas_ukuran', 'dikirim', 'terbit', 'nilai_kurikulum', 'nilai_isi', 'nilai_sajian', 'nilai_mendalam', 'catatan', 'kurator', 'dipakai', 'pilihan', 'contoh', 'sampul', 'kode', 'berkas_id', 'rencana', 'isi_contoh', 'riwayat', 'id_klien'],
+  Karya: ['id', 'status', 'jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'sekolah', 'kecamatan', 'kontak', 'nip', 'lisensi', 'sumber', 'tautan', 'alat', 'durasi', 'petunjuk', 'berkas_nama', 'berkas_ukuran', 'dikirim', 'terbit', 'nilai_kurikulum', 'nilai_isi', 'nilai_sajian', 'nilai_mendalam', 'catatan', 'kurator', 'dipakai', 'pilihan', 'contoh', 'sampul', 'kode', 'berkas_id', 'rencana', 'isi_contoh', 'riwayat', 'id_klien', 'email', 'kepegawaian'],
   Sampul: ['id', 'gambar'],
   Akun: ['pengguna', 'nama', 'peran', 'jenjang', 'aktif', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi'],
   Log: ['waktu', 'pelaku', 'aksi', 'rincian']
@@ -132,6 +132,14 @@ function kepala_(l) {
 
 function kepalaLengkap_(l, nama) {
   var k = kepala_(l);
+  // Kolom yang ditambahkan setelah pemasangan pertama dibuat otomatis.
+  var baru = nama === 'Karya' ? ['email', 'kepegawaian'].filter(function (w) { return k.indexOf(w) < 0; }) : [];
+  if (baru.length) {
+    var lebih = k.length + baru.length - l.getMaxColumns();
+    if (lebih > 0) l.insertColumnsAfter(l.getMaxColumns(), lebih);
+    l.getRange(1, k.length + 1, 1, baru.length).setValues([baru]).setFontWeight('bold').setBackground('#EBBB62');
+    k = k.concat(baru);
+  }
   TAB[nama].forEach(function (w) { if (k.indexOf(w) < 0) throw new Error('Kolom "' + w + '" hilang dari tab ' + nama + '. Jalankan pasang.'); });
   return k;
 }
@@ -251,7 +259,7 @@ function dariBaris_(b) {
   if (r.kurikulum && r.isi && r.sajian && r.mendalam) nilai = r;
   var status = teks_(b.status);
   return {
-    _baris: b._baris, _kode: teks_(b.kode), _kontak: teks_(b.kontak), _nip: teks_(b.nip), _berkas: teks_(b.berkas_id), _klien: teks_(b.id_klien), _kurator: teks_(b.kurator),
+    _baris: b._baris, _kode: teks_(b.kode), _kontak: teks_(b.kontak), _nip: teks_(b.nip), _email: teks_(b.email), _pegawai: teks_(b.kepegawaian), _berkas: teks_(b.berkas_id), _klien: teks_(b.id_klien), _kurator: teks_(b.kurator),
     id: teks_(b.id), status: MASTER.status.indexOf(status) < 0 ? 'baru' : status, jenis: teks_(b.jenis), judul: teks_(b.judul), jenjang: teks_(b.jenjang), kelas: teks_(b.kelas), mapel: teks_(b.mapel),
     topik: teks_(b.topik), deskripsi: teks_(b.deskripsi), tujuan: teks_(b.tujuan), lisensi: teks_(b.lisensi),
     guru: { nama: teks_(b.guru), sekolah: teks_(b.sekolah), kecamatan: teks_(b.kecamatan) },
@@ -345,7 +353,7 @@ function periksaKarya_(m, lama) {
   b.jenis = lama ? lama.jenis : salah_(M.jenis, m.jenis, 'Jenis karya');
   b.judul = wajib_(m.judul, 80, 'Judul');
   b.jenjang = salah_(Object.keys(M.jenjang), m.jenjang, 'Jenjang');
-  b.kelas = salah_(M.jenjang[b.jenjang].kelas, m.kelas, 'Kelas');
+  b.kelas = salah_(M.jenjang[b.jenjang].kelas, m.kelas, 'Fase');
   b.mapel = salah_(M.jenjang[b.jenjang].mapel, m.mapel, 'Mata pelajaran');
   b.topik = wajib_(m.topik, 80, 'Topik');
   b.deskripsi = wajib_(m.deskripsi, 400, 'Deskripsi');
@@ -355,8 +363,10 @@ function periksaKarya_(m, lama) {
   b.sekolah = wajib_(g.sekolah, 80, 'Nama sekolah');
   b.kecamatan = salah_(M.kecamatan, g.kecamatan, 'Kecamatan');
   b.kontak = kontak_(g.kontak) || (lama ? lama._kontak : '');
-  if (!b.kontak) tolak_('isian', 'Nomor WhatsApp atau email belum diisi.');
-  b.nip = teks_(g.nip).replace(/\D/g, '').slice(0, 20) || (lama ? lama._nip : '');
+  if (!b.kontak) tolak_('isian', 'Nomor WhatsApp belum diisi.');
+  b.email = email_(g.email) || (lama ? lama._email : '');
+  if (!b.email) tolak_('isian', 'Email belajar.id belum diisi.');
+  nip_(b, g, lama);
 
   b.sumber = isi.sumber;
   var sah = b.jenis === 'rpm' ? ['formulir', 'berkas'] : ['tautan', 'berkas'];
@@ -377,12 +387,27 @@ function periksaKarya_(m, lama) {
   return b;
 }
 
+/* ASN mengisi NIP (18 angka), non-ASN mengisi NUPTK (16 angka). */
+function nip_(b, g, lama) {
+  var t = teks_(g.nip).replace(/[\s.\-]/g, '');
+  if (!t && lama && lama._nip && lama._pegawai && (!g.kepegawaian || g.kepegawaian === lama._pegawai)) { b.nip = lama._nip; b.kepegawaian = lama._pegawai; return; }
+  b.kepegawaian = salah_(['asn', 'non'], g.kepegawaian, 'Status kepegawaian');
+  if (b.kepegawaian === 'asn' ? !/^\d{18}$/.test(t) : !/^\d{16}$/.test(t)) tolak_('isian', b.kepegawaian === 'asn' ? 'NIP terdiri dari 18 angka.' : 'NUPTK terdiri dari 16 angka.');
+  b.nip = t;
+}
+
+function email_(v) {
+  var t = teks_(v).toLowerCase().slice(0, 100);
+  if (!t) return '';
+  if (!/^[a-z0-9][a-z0-9._-]*@([a-z0-9-]+\.)*belajar\.id$/.test(t)) tolak_('isian', 'Pakai email yang berakhiran belajar.id.');
+  return t;
+}
+
 function kontak_(v) {
   var t = teks_(v).slice(0, 80);
   if (!t) return '';
-  if (/^[^\s@=+\-'"][^\s@]*@[^\s@]+\.[^\s@]+$/.test(t)) return t;
   var n = t.replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628');
-  if (!/^62\d{8,13}$/.test(n)) tolak_('isian', 'Isi nomor WhatsApp atau email yang aktif.');
+  if (!/^62\d{8,13}$/.test(n)) tolak_('isian', 'Nomor WhatsApp tidak sesuai. Contoh: 081234567890.');
   return n;
 }
 
@@ -474,7 +499,9 @@ function kirim_(m) {
   var klien = idKlien_(m.idKlien), sudah = semua_().filter(function (k) { return k._klien === klien; })[0];
   if (sudah) return { kode: sudah._kode, ulang: true };
   batas_('kirim', 60, 600);
-  var d = periksaKarya_(m, null), s = sampulSah_(m.sampul), b = d.sumber === 'berkas' ? siapkanBerkas_(m.berkas, d.jenis) : null;
+  var d = periksaKarya_(m, null), s = sampulSah_(m.sampul);
+  if (!s) tolak_('isian', 'Gambar sampul belum dipilih.');
+  var b = d.sumber === 'berkas' ? siapkanBerkas_(m.berkas, d.jenis) : null;
   var fid = b ? simpanBerkas_(b, d) : '', jadi = false;
   try {
     return kunci_(function () {
@@ -513,6 +540,7 @@ function revisi_(m) {
   if (k._klien === klien && k.status === 'baru') return { kode: k._kode, ulang: true };
   if (k.status !== 'revisi') tolak_('status', 'Karya ini tidak sedang menunggu revisi.');
   var d = periksaKarya_(m, k), s = sampulSah_(m.sampul), lama = k.isi();
+  if (!s && (!k.sampul || m.hapusSampul === true)) tolak_('isian', 'Gambar sampul belum dipilih.');
   var baruBerkas = d.sumber === 'berkas' && m.berkas ? siapkanBerkas_(m.berkas, k.jenis) : null;
   if (d.sumber === 'berkas' && !baruBerkas && !(lama.sumber === 'berkas' && k._berkas)) tolak_('isian', 'Berkas belum dipilih.');
   var fid = baruBerkas ? simpanBerkas_(baruBerkas, d) : '', jadi = false;
@@ -525,7 +553,7 @@ function revisi_(m) {
       if (d.sumber !== 'bawaan') d.isi_contoh = '';
       if (baruBerkas) { d.berkas_id = fid; d.berkas_nama = baruBerkas.nama; d.berkas_ukuran = baruBerkas.isi.length; }
       else if (d.sumber !== 'berkas') { d.berkas_id = ''; d.berkas_nama = ''; d.berkas_ukuran = ''; }
-      if (s) { simpanSampul_(kini.id, s); d.sampul = 's' + Date.now(); } else if (m.hapusSampul === true && kini.sampul) { simpanSampul_(kini.id, ''); d.sampul = ''; }
+      if (s) { simpanSampul_(kini.id, s); d.sampul = 's' + Date.now(); }
       ubah_('Karya', kini._baris, d);
       jadi = true;
       barisLog_(d.guru, 'mengirim revisi', kini.id + ' ' + d.judul);
@@ -643,7 +671,7 @@ function data_(m, siapa) {
 function tinjau_(m, siapa) {
   var k = cari_(m.id), h = ringkasDasbor_(k, siapa);
   h.isi = k.isi(); h.lisensi = k.lisensi; h.catatan = k.catatan; h.riwayat = k.riwayat;
-  if (h.boleh) { h.kontak = k._kontak; h.nip = k._nip; }
+  if (h.boleh) { h.kontak = k._kontak; h.nip = k._nip; h.email = k._email; h.kepegawaian = k._pegawai; }
   return h;
 }
 

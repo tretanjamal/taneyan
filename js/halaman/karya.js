@@ -6,7 +6,7 @@ Kerangka.publik(async function () {
   if (!k) { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; return; }
   document.title = k.judul + ', Taneyan';
   const mirip = S.terbit().filter((x) => x.id !== k.id).map((x) => [x, (x.mapel === k.mapel) * 3 + (x.jenjang === k.jenjang) * 2 + (x.jenis !== k.jenis) + (x.topik === k.topik) * 4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
-  const r = [['Mata pelajaran', k.mapel], ['Kelas', `${k.kelas}, fase ${D.FASE[k.kelas] || ''}`], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
+  const r = [['Mata pelajaran', k.mapel], ['Fase', D.FASE_KET[k.kelas] || k.kelas], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
   wadah.innerHTML = `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html', { jenis: k.jenis })}">${D.JENIS[k.jenis].nama}</a></li><li aria-current="page">${esc(k.judul)}</li></ol></nav>
     <div class="detail"><div><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>
     <aside>${jenis(k.jenis)}<h1>${esc(k.judul)}</h1><div class="pembuat"><span class="inisial" aria-hidden="true">${esc(k.guru.nama.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join(''))}</span><span><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}<br>Kecamatan ${esc(k.guru.kecamatan)}</span></span></div>
@@ -16,7 +16,8 @@ Kerangka.publik(async function () {
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
   const isi = $('#isi'), tp = $('#pakai');
   Penampil.tampil(isi, k);
-  const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(location.href, 'Tautan disalin')]];
+  const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(U.tautanKarya(k), 'Tautan disalin')]];
+  $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan ke WhatsApp</a>`;
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
   const segar = () => { const s = S.sudahPakai(k.id); tp.disabled = s; tp.innerHTML = s ? ikon('cek') + 'Sudah kamu tandai' : 'Saya sudah memakainya'; $('#jml').textContent = angka(k.dipakai); };
   tp.onclick = async () => { if (await U.tekan(tp, 'Menyimpan…', async () => { k.dipakai = await S.pakai(k.id); })) segar(); };

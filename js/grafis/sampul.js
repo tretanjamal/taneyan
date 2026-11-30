@@ -64,5 +64,8 @@
     const nama = k.judul && k.contoh && window.ASET && ASET.some((x) => x.berkas === 'sampul/' + slug(k.judul)) ? 'sampul/' + slug(k.judul) : '';
     return `<span class="sampul">${aman ? `<img src="${k.sampul}" alt="">` : otomatis(k) + (versi ? `<img data-sampul="${k.id}" data-versi="${versi}" alt="" hidden>` : nama ? gambarAset(nama) : '')}</span>`;
   }
-  window.Grafis = { sampul, gambarAset, slug, otomatis };
+  /* kartu mata pelajaran di beranda */
+  const warnaMapel = (m) => { const [d, g] = W[m] || ['#155065', '#0F3F50']; return `--a:${d};--b:${g}`; };
+  const motifMapel = (m) => `<svg viewBox="-95 -95 190 190" aria-hidden="true">${M[m] || M['Pengembangan PAUD']}</svg>`;
+  window.Grafis = { warnaMapel, motifMapel, sampul, gambarAset, slug, otomatis };
 })();
