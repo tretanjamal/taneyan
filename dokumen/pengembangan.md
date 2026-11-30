@@ -1,26 +1,35 @@
-# Batas demo dan kebutuhan versi sungguhan
+# Catatan pengembangan
 
-## Batas demo
+## Cara kerja
 
-- Data tersimpan di peramban masing-masing. Karya dari satu perangkat tidak muncul di perangkat lain.
-- Login hanya simulasi dan bisa dilewati orang yang paham teknis. Jangan masukkan data guru atau murid yang sebenarnya.
+- Halaman mengambil dan mengubah data lewat `js/inti/store.js`, yang memanggil `js/inti/api.js`.
+- **Tersambung:** permintaan dikirim ke `backend/Kode.gs` di Apps Script. Data di Spreadsheet, berkas di Drive.
+- **Mode contoh:** `backend/Kode.gs` yang sama dijalankan di peramban di atas tiruan Google. Data hanya di perangkat itu.
+- Semua izin diperiksa di `Kode.gs`. Aksi dashboard dan peran yang boleh memakainya tertulis di satu tempat, yaitu `DASBOR_`. Yang tidak tertulis selalu ditolak.
+
+## Perintah
+
+```
+node alat/uji.mjs            Uji backend
+node alat/server-lokal.mjs   Jalankan di komputer sendiri (JEDA=1500 meniru server lambat)
+node alat/bangun.mjs         Wajib setelah mengubah master.js, Kode.gs, CSS, atau JS
+node alat/sambung.mjs URL    Sambungkan ke Spreadsheet, lalu terbitkan
+node alat/buat-aset.js       Buat ulang logo, ilustrasi, dan PROMPT-GAMBAR.md
+```
+
+## Penerbitan
+
+- `https://tretanjamal.github.io/taneyan/` diperbarui otomatis setiap ada unggahan ke GitHub.
+- `https://yukmain.id/taneyan/` disusun oleh `terbitkan.yml` di repo `yukmain`: setiap hari pukul 03.00 WIB, atau segera dengan `gh workflow run terbitkan.yml --repo tretanjamal/yukmain`.
+
+## Batas yang perlu diketahui
+
+- Apps Script membatasi 30 permintaan yang berjalan bersamaan untuk satu akun Google. Cukup untuk uji coba, tetapi portal sekabupaten yang ramai sebaiknya pindah ke server dan basis data sendiri.
+- Satu permintaan biasanya selesai dalam 1 sampai 3 detik. Daftar publik disimpan sementara 5 menit supaya tidak terasa lambat.
+- Berkas paling besar 15 MB (bisa dinaikkan sampai 20 MB di tab Pengaturan). Video sebaiknya lewat YouTube.
 - Peta wilayah memakai ubin yang mendekati letak kecamatan, bukan batas wilayah sebenarnya.
-- Diuji di Microsoft Edge (Chromium). Firefox dan Safari belum diuji.
-- Tidak memakai logo resmi pemerintah.
-
-## Yang diperlukan untuk versi sungguhan
-
-- Server, basis data, dan penyimpanan berkas (menggantikan `js/inti/store.js`).
-- Login dengan kata sandi yang di-hash dan pemeriksaan hak akses di server.
-- Pemeriksaan berkas unggahan, dan gim dijalankan dari domain terpisah.
-- Kode lacak yang lebih panjang, atau verifikasi lewat WhatsApp/email sebelum revisi.
-- Notifikasi saat status berubah.
-- Cadangan data, kebijakan privasi, domain, dan logo resmi dengan izin dinas.
+- yukmain.id dan github.io dipakai bersama proyek lain di peramban yang sama. Kalau portal ini menjadi resmi, sebaiknya pakai domain sendiri.
 
 ## Data yang bisa disambungkan
 
 Jumlah guru, sekolah, dan murid per kecamatan tersedia di portal data terbuka Kabupaten Sampang (ckan.sampangkab.go.id). Data itu bisa menjadi dasar target tiap kecamatan.
-
-## Membuat ulang aset
-
-`node alat/buat-aset.js` membuat ulang logo, ilustrasi, dan `aset/prompt/PROMPT-GAMBAR.md`.

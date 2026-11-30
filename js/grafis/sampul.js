@@ -60,9 +60,9 @@
   document.addEventListener('load', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && i.dataset.aset) i.hidden = false; }, true);
 
   function sampul(k) {
-    const aman = typeof k.sampul === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(k.sampul);
+    const versi = typeof k.sampul === 'string' && /^s\d+$/.test(k.sampul) ? k.sampul : '', aman = typeof k.sampul === 'string' && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(k.sampul);
     const nama = k.judul && k.contoh && window.ASET && ASET.some((x) => x.berkas === 'sampul/' + slug(k.judul)) ? 'sampul/' + slug(k.judul) : '';
-    return `<span class="sampul">${aman ? `<img src="${k.sampul}" alt="">` : otomatis(k) + (nama ? gambarAset(nama) : '')}</span>`;
+    return `<span class="sampul">${aman ? `<img src="${k.sampul}" alt="">` : otomatis(k) + (versi ? `<img data-sampul="${k.id}" data-versi="${versi}" alt="" hidden>` : nama ? gambarAset(nama) : '')}</span>`;
   }
   window.Grafis = { sampul, gambarAset, slug, otomatis };
 })();

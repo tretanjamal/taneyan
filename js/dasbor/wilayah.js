@@ -1,7 +1,6 @@
-(function () {
+Kerangka.dasbor(async function (a) {
   'use strict';
-  const a = Kerangka.dasbor(); if (!a) return;
-  const { $ } = U, { J, JID, kepala, tabel, legenda, periode, main } = Dsb, T = S.db.target;
+  const { $ } = U, { J, JID, kepala, tabel, legenda, periode, main } = Dsb, T = S.pengaturan().target;
   main.innerHTML = kepala('Wilayah', '<span id="capaian"></span>', `<button class="tbl" type="button" id="cetak">${ikon('cetak')}Cetak laporan</button>`) + '<div id="saring"></div><div id="isi"></div>';
   $('#cetak').onclick = () => window.print();
   periode($('#saring'), (data) => {
@@ -12,4 +11,4 @@
       <section class="panel"><h2>Capaian target</h2><p class="bantu">Garis tegak menandai target ${T} karya.</p><ul class="capai">${urut.map((x) => `<li data-tip="${x.kec}|${x.terbit} dari target ${T} karya" tabindex="0"><span>${x.kec}</span><span class="batang-rel"><i class="${x.terbit >= T ? 'penuh' : ''}" style="width:${x.terbit / skl * 100}%"></i><u style="left:${T / skl * 100}%"></u></span><b>${x.terbit}</b></li>`).join('')}</ul>${legenda([['#153F4D', 'Target tercapai'], ['#8FB7C3', 'Belum tercapai']])}</section></div>
       <section class="panel"><h2>Rincian kecamatan</h2>${tabel(['Kecamatan', ['Karya masuk', 'ang'], ['Terbit', 'ang'], ...JID.map((j) => [J[j].pendek, 'ang']), ['Guru', 'ang'], ['Sekolah', 'ang'], ['Dipakai', 'ang']], urut.map((x) => `<tr><th scope="row">${x.kec}</th><td class="ang">${x.masuk}</td><td class="ang">${x.terbit}</td>${x.j.map((y) => `<td class="ang">${y}</td>`).join('')}<td class="ang">${x.guru}</td><td class="ang">${x.sekolah}</td><td class="ang">${x.pakai}</td></tr>`).join(''))}</section>`;
   });
-})();
+});

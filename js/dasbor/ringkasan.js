@@ -1,6 +1,5 @@
-(function () {
+Kerangka.dasbor(async function (a) {
   'use strict';
-  const a = Kerangka.dasbor(); if (!a) return;
   const { $, esc, angka, tgl, lalu, ke } = U, { J, JID, kepala, tabel, legenda, periode, csv, main } = Dsb;
   let data = [];
   main.innerHTML = kepala('Ringkasan', `Keadaan per ${tgl(Date.now())}`, `<button class="tbl" type="button" id="cetak">${ikon('cetak')}Cetak laporan</button><button class="tbl" type="button" id="csv">${ikon('unduh')}Unduh data</button>`) + '<div id="saring"></div><div id="isi"></div>';
@@ -34,7 +33,7 @@
     const kpi = [['Karya masuk', angka(d.length), `${n('terbit')} terbit, ${n('revisi')} perlu revisi`], ['Menunggu verifikasi', angka(tunggu.length), tunggu.length ? `Paling lama ${lalu(tunggu[0].tgl)}` : 'Antrean kosong'], ['Guru berkontribusi', angka(guru), `Dari ${sekolah} sekolah`], ['Kecamatan terwakili', `${kec} dari 14`, kec < 14 ? `${14 - kec} belum punya karya terbit` : 'Semua sudah terwakili'], ['Dipakai di kelas', angka(terbit.reduce((t, k) => t + k.dipakai, 0)), 'Kali ditandai guru'], ['Waktu verifikasi', selesai.length ? rata.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' hari' : 'Belum ada', 'Rata-rata kirim sampai terbit']];
     const lihat = a.peran === 'pimpinan';
     $('#isi').innerHTML = `<dl class="kpi">${kpi.map(([t, v, k]) => `<div><dt>${t}</dt><dd>${v}</dd><dd class="kpi-ket">${k}</dd></div>`).join('')}</dl>
-      <div class="dua-kolom"><section class="panel dua"><h2>Karya masuk per bulan</h2>${legenda()}${tren(d)}</section><section class="panel"><h2>${lihat ? 'Menunggu verifikasi' : 'Perlu diperiksa'}</h2>${kecil(tunggu.filter((k) => lihat || S.bolehPeriksa(a, k)).slice(0, 4))}</section></div>
+      <div class="dua-kolom"><section class="panel dua"><h2>Karya masuk per bulan</h2>${legenda()}${tren(d)}</section><section class="panel"><h2>${lihat ? 'Menunggu verifikasi' : 'Perlu diperiksa'}</h2>${kecil(tunggu.filter((k) => lihat || k.boleh).slice(0, 4))}</section></div>
       <div class="dua-kolom"><section class="panel dua"><h2>Ketersediaan karya terbit per mata pelajaran</h2><p class="bantu">Sel “Kosong” menunjukkan mata pelajaran yang belum punya karya.</p>${matriks(terbit, f.jenjang)}</section><section class="panel"><h2>Paling sering dipakai</h2>${palingPakai(terbit)}</section></div>`;
   });
-})();
+});

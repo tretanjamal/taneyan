@@ -8,4 +8,4 @@
 6. **Pimpinan.** Masuk sebagai pimpinan. Tunjukkan Wilayah, mata pelajaran yang masih kosong, dan Cetak laporan.
 7. **Tentang.** Tutup dengan halaman Tentang: manfaat, peran, dan tahap pengembangan.
 
-Sebelum presentasi berikutnya, buka Admin > Pengaturan > Atur ulang demo.
+Pakai mode contoh (`?contoh=1`) supaya data sungguhan tidak tersentuh. Sebelum presentasi berikutnya, buka Admin > Pengaturan > Atur ulang mode contoh.

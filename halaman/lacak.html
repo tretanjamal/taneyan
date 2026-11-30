@@ -14,28 +14,29 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../css/dasar.css">
-<link rel="stylesheet" href="../css/komponen.css">
-<link rel="stylesheet" href="../css/portal.css">
-<link rel="stylesheet" href="../css/cetak.css">
+<link rel="stylesheet" href="../css/dasar.css?v=5">
+<link rel="stylesheet" href="../css/komponen.css?v=5">
+<link rel="stylesheet" href="../css/portal.css?v=5">
+<link rel="stylesheet" href="../css/cetak.css?v=5">
 </head>
 <body data-akar="../" data-halaman="lacak">
 <a class="lompat" href="#utama">Langsung ke isi</a>
 <header id="kepala"></header>
 <main id="utama" tabindex="-1">
-<div class="judul-halaman"><div class="lebar"><div><h1>Lacak karya</h1><p>Masukkan kode lima huruf yang diterima setelah mengirim karya.</p></div></div></div>
-<div class="lebar sempit isi"><form class="lacak" action="lacak.html"><label class="sr" for="kode">Kode lacak</label><input id="kode" name="kode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="tbl utama">Lacak karya</button></form><div id="hasil"></div></div>
+<div class="judul-halaman"><div class="lebar"><div><h1>Lacak karya</h1><p>Masukkan kode yang diterima setelah mengirim karya.</p></div></div></div>
+<div class="lebar sempit isi"><form class="lacak" id="f-lacak"><label class="sr" for="kode">Kode lacak</label><input id="kode" name="kode" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="tbl utama">Lacak karya</button></form><div id="hasil"></div></div>
 </main>
 <footer id="kaki" class="kaki"></footer>
 <noscript>Demo ini memerlukan JavaScript. Aktifkan JavaScript lalu muat ulang halaman.</noscript>
-<script src="../js/data/master.js"></script>
-<script src="../js/data/contoh.js"></script>
-<script src="../js/data/gambar.js"></script>
-<script src="../js/inti/store.js"></script>
-<script src="../js/grafis/ikon.js"></script>
-<script src="../js/grafis/sampul.js"></script>
-<script src="../js/inti/util.js"></script>
-<script src="../js/inti/kerangka.js"></script>
-<script src="../js/halaman/lacak.js"></script>
+<script src="../js/konfigurasi.js?v=5"></script>
+<script src="../js/data/master.js?v=5"></script>
+<script src="../js/data/gambar.js?v=5"></script>
+<script src="../js/grafis/ikon.js?v=5"></script>
+<script src="../js/grafis/sampul.js?v=5"></script>
+<script src="../js/inti/api.js?v=5"></script>
+<script src="../js/inti/store.js?v=5"></script>
+<script src="../js/inti/util.js?v=5"></script>
+<script src="../js/inti/kerangka.js?v=5"></script>
+<script src="../js/halaman/lacak.js?v=5"></script>
 </body>
 </html>

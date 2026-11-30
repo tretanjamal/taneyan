@@ -1,7 +1,9 @@
-(function () {
+Kerangka.publik(async function () {
   'use strict';
-  const { $, esc, angka, tgl, ke, kartu, kosong, param, jenis } = U, k = S.karya(param.get('id')), wadah = $('#wadah');
-  if (!k || k.status !== 'terbit') { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; return; }
+  const { $, esc, angka, tgl, ke, kartu, kosong, param, jenis } = U, wadah = $('#wadah');
+  let k = null;
+  try { k = await S.detail(param.get('id')); } catch (e) { if (e.galat !== 'tidak_ada') throw e; }
+  if (!k) { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; return; }
   document.title = k.judul + ', Taneyan';
   const mirip = S.terbit().filter((x) => x.id !== k.id).map((x) => [x, (x.mapel === k.mapel) * 3 + (x.jenjang === k.jenjang) * 2 + (x.jenis !== k.jenis) + (x.topik === k.topik) * 4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
   const r = [['Mata pelajaran', k.mapel], ['Kelas', `${k.kelas}, fase ${D.FASE[k.kelas] || ''}`], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
@@ -12,12 +14,11 @@
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
     <div class="pakai"><p><strong id="jml">${angka(k.dipakai)}</strong> guru sudah memakainya di kelas</p><button class="tbl" id="pakai" type="button"></button></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
-  k.dilihat++; S.simpan();
   const isi = $('#isi'), tp = $('#pakai');
   Penampil.tampil(isi, k);
   const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(location.href, 'Tautan disalin')]];
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
   const segar = () => { const s = S.sudahPakai(k.id); tp.disabled = s; tp.innerHTML = s ? ikon('cek') + 'Sudah kamu tandai' : 'Saya sudah memakainya'; $('#jml').textContent = angka(k.dipakai); };
-  tp.onclick = () => { k.dipakai++; S.tandaiPakai(k.id); S.simpan(); segar(); };
+  tp.onclick = async () => { if (await U.tekan(tp, 'Menyimpan…', async () => { k.dipakai = await S.pakai(k.id); })) segar(); };
   segar();
-})();
+}, document.getElementById('wadah'));

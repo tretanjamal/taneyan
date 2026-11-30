@@ -22,7 +22,8 @@
   }
   const luar = (u, t) => `<div class="kotak-luar"><p>Karya ini dibuka di situs lain: <strong>${esc((urlAman(u) || {}).hostname || u)}</strong></p>${urlAman(u) ? `<a class="tbl utama" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ikon('luar')}${t}</a>` : ''}</div>`;
 
-  async function tampil(wadah, k) {
+  /* tinjau: dibuka dari dashboard, berkas diambil dengan sesi */
+  async function tampil(wadah, k, tinjau) {
     const i = k.isi;
     /* tanpa allow-same-origin: isi karya tidak bisa membaca data portal */
     const bingkai = (html) => { const f = document.createElement('iframe'); f.title = k.judul; f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.srcdoc = html; wadah.className = 'panggung ' + k.jenis; wadah.replaceChildren(f); };
@@ -35,8 +36,9 @@
       else { wadah.className = 'panggung luar'; wadah.innerHTML = luar(i.tautan, yt ? 'Tonton di YouTube' : 'Buka karya'); }
       return;
     }
-    const b = await S.ambilBerkas(i.berkas && i.berkas.id);
-    if (!b) { wadah.className = 'panggung luar'; wadah.innerHTML = '<div class="kotak-luar"><p>Berkas tidak ditemukan di peramban ini. Dalam demo, berkas unggahan hanya tersimpan di perangkat pengirim.</p></div>'; return; }
+    wadah.className = 'panggung luar'; wadah.innerHTML = '<div class="kotak-luar"><p>Memuat berkas…</p></div>';
+    let b;
+    try { b = await S.berkas(k, tinjau); } catch (e) { wadah.innerHTML = `<div class="kotak-luar"><p>${esc(e.galat ? e.message : 'Berkas belum bisa dimuat.')}</p><button class="tbl" type="button">Coba lagi</button></div>`; wadah.querySelector('button').onclick = () => tampil(wadah, k, tinjau); return; }
     if (k.jenis === 'gim') return bingkai(await b.text());
     if (k.jenis === 'video') { wadah.className = 'panggung video'; wadah.innerHTML = `<video controls playsinline src="${URL.createObjectURL(b)}"></video>`; return; }
     wadah.className = 'panggung luar';

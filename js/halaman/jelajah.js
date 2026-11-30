@@ -1,4 +1,4 @@
-(function () {
+Kerangka.publik(function () {
   'use strict';
   const { $, $$, esc, opsi, kartu, param, alamat, kosong, ke } = U, PER = 12;
   const semuaMapel = (j) => [...new Set((j ? [j] : Object.keys(D.JENJANG)).flatMap((x) => D.JENJANG[x].mapel))];
@@ -38,4 +38,4 @@
   urut.onchange = () => { f.urut = urut.value; gambar(true); };
   const ts = $('.saring-ringkas'); ts.onclick = () => { const b = form.classList.toggle('buka'); ts.setAttribute('aria-expanded', b); ts.textContent = b ? 'Tutup saringan' : 'Saring karya'; };
   isiForm(); gambar();
-})();
+}, document.getElementById('hasil'));

@@ -50,7 +50,24 @@
   }
   const jenis = (j) => `<span class="jenis j-${j}">${ikon(j)}${D.JENIS[j].pendek}</span>`;
   const kartu = (k) => `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span></a>`;
+  /* garis pemuat di atas halaman */
+  let sibuk = 0;
+  const pemuat = (n) => { sibuk = Math.max(0, sibuk + n); let el = document.getElementById('pemuat'); if (!el) { el = document.createElement('div'); el.id = 'pemuat'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); } el.className = sibuk ? 'jalan' : ''; };
+  /* menjalankan pekerjaan yang menunggu server, dengan pesan galat yang bisa dicoba lagi */
+  async function jalankan(kerja, wadah) {
+    pemuat(1);
+    try { await kerja(); } catch (e) {
+      console.error(e);
+      if (wadah) { wadah.innerHTML = kosong('Data belum bisa dimuat', e.galat ? e.message : 'Muat ulang halaman, lalu coba lagi.', '#', 'Coba lagi'); wadah.querySelector('.tbl').onclick = (x) => { x.preventDefault(); location.reload(); }; } else pesan(e.galat ? e.message : 'Terjadi kesalahan. Muat ulang halaman.', true);
+    } finally { pemuat(-1); }
+  }
+  /* tombol yang menunggu server tidak bisa ditekan dua kali */
+  async function tekan(tombol, teks, kerja) {
+    const lama = tombol.innerHTML; tombol.disabled = true; tombol.textContent = teks; pemuat(1);
+    try { await kerja(); return true; } catch (e) { console.error(e); if (tombol.isConnected) { tombol.disabled = false; tombol.innerHTML = lama; } pesan(e.galat ? e.message : 'Terjadi kesalahan. Coba lagi.', true); return false; } finally { pemuat(-1); }
+  }
+  const skrip = (p) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = akar + p + '?v=' + KONFIG.VERSI; s.onload = ok; s.onerror = no; document.head.append(s); });
   const kosong = (judul, teks, href, tombol) => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><h2>${esc(judul)}</h2><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong };
+  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip };
 })();

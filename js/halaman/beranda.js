@@ -1,4 +1,6 @@
-(function () {
+/* ilustrasi tampil dulu, jendelanya menyala setelah data dimuat */
+U.isi('taneyan', gambarTaneyan({}, (k) => U.ke('halaman/jelajah.html', { kec: k })));
+Kerangka.publik(function () {
   'use strict';
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
@@ -23,4 +25,5 @@
 
   const n = t.reduce((o, k) => { o[k.mapel] = (o[k.mapel] || 0) + 1; return o; }, {});
   isi('mapel', Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, x]) => `<a href="${ke('halaman/jelajah.html', { mapel: m })}">${esc(m)}<span>${x} karya</span></a>`).join(''));
-})();
+  $('#bagian-mapel').hidden = !t.length; $('#bagian-baru').hidden = !t.length;
+});

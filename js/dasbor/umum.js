@@ -10,17 +10,17 @@
   function periode(wadah, gambar) {
     const f = { hari: ['30', '90', '180'].includes(param.get('hari')) ? param.get('hari') : '', jenjang: param.get('jenjang') in D.JENJANG ? param.get('jenjang') : '' };
     wadah.innerHTML = `<form class="saring-dasbor"><label>Periode kirim<select name="hari">${opsi([['30', '30 hari terakhir'], ['90', '90 hari terakhir'], ['180', '180 hari terakhir']], f.hari, 'Semua waktu')}</select></label><label>Jenjang<select name="jenjang">${opsi(Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), f.jenjang, 'Semua jenjang')}</select></label></form>`;
-    const jalan = () => gambar(S.db.karya.filter((k) => (!f.hari || k.tgl >= Date.now() - f.hari * D.HARI) && (!f.jenjang || k.jenjang === f.jenjang)), f);
+    const jalan = () => gambar(S.semua().filter((k) => (!f.hari || k.tgl >= Date.now() - f.hari * D.HARI) && (!f.jenjang || k.jenjang === f.jenjang)), f);
     $('form', wadah).onchange = (e) => { f[e.target.name] = e.target.value; alamat(f); jalan(); };
     jalan();
   }
 
   function csv(l) {
     const s = (v) => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    const kep = ['Kode', 'Judul', 'Jenis', 'Jenjang', 'Kelas', 'Mata pelajaran', 'Topik', 'Guru', 'Sekolah', 'Kecamatan', 'Status', 'Dikirim', 'Terbit', 'Dipakai', 'Dilihat', ...D.RUBRIK.map((r) => r[1])], ptg = (t) => t ? new Date(t).toLocaleDateString('sv') : '';
-    const brs = l.map((k) => [k.id, k.judul, J[k.jenis].nama, D.JENJANG[k.jenjang].nama, k.kelas, k.mapel, k.topik, k.guru.nama, k.guru.sekolah, k.guru.kecamatan, D.STATUS[k.status].nama, ptg(k.tgl), ptg(k.tglTerbit), k.dipakai, k.dilihat, ...D.RUBRIK.map((r) => k.nilai ? k.nilai[r[0]] : '')]);
-    U.unduh(`data-karya-${ptg(Date.now())}.csv`, new Blob(['﻿' + [kep, ...brs].map((r) => r.map(s).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    S.catat(S.akun().nama, `Mengunduh data ${l.length} karya`); S.simpan(); U.pesan(`Data ${l.length} karya diunduh`);
+    const kep = ['Kode', 'Judul', 'Jenis', 'Jenjang', 'Kelas', 'Mata pelajaran', 'Topik', 'Guru', 'Sekolah', 'Kecamatan', 'Status', 'Dikirim', 'Terbit', 'Dipakai', ...D.RUBRIK.map((r) => r[1])], ptg = (t) => t ? new Date(t).toLocaleDateString('sv') : '';
+    const brs = l.map((k) => [k.kode || '', k.judul, J[k.jenis].nama, D.JENJANG[k.jenjang].nama, k.kelas, k.mapel, k.topik, k.guru.nama, k.guru.sekolah, k.guru.kecamatan, D.STATUS[k.status].nama, ptg(k.tgl), ptg(k.tglTerbit), k.dipakai, ...D.RUBRIK.map((r) => k.nilai ? k.nilai[r[0]] : '')]);
+    U.unduh(`data-karya-${ptg(Date.now())}.csv`, new Blob([String.fromCharCode(0xfeff) + [kep, ...brs].map((r) => r.map(s).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    U.pesan(`Data ${l.length} karya diunduh`);
   }
   window.Dsb = { J, JID, kepala, tabel, legenda, periode, csv, main: document.getElementById('utama') };
 })();
