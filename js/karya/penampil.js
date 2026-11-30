@@ -22,6 +22,38 @@
   }
   const luar = (u, t) => `<div class="kotak-luar"><p>Karya ini dibuka di situs lain: <strong>${esc((urlAman(u) || {}).hostname || u)}</strong></p>${urlAman(u) ? `<a class="tbl utama" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ikon('luar')}${t}</a>` : ''}</div>`;
 
+  /* alamat yang bisa ditampilkan di dalam halaman, menurut layanan */
+  function tanam(u) {
+    const x = urlAman(u); if (!x) return null;
+    const h = x.hostname.replace(/^www\./, ''), p = x.pathname; let m;
+    const yt = idYT(u); if (yt) return { src: 'https://www.youtube-nocookie.com/embed/' + yt, video: true, yt: true };
+    const dr = idDrive(u); if (dr) return { src: `https://drive.google.com/file/d/${dr}/preview`, video: true };
+    if (h === 'drive.google.com' && /^\/open|^\/uc/.test(p) && /^[\w-]{10,}$/.test(x.searchParams.get('id') || '')) return { src: `https://drive.google.com/file/d/${x.searchParams.get('id')}/preview`, video: true };
+    if (h === 'docs.google.com' && (m = /^\/(presentation|document|spreadsheets)\/d\/([\w-]+)/.exec(p)) && m[2] !== 'e') return { src: `https://docs.google.com/${m[1]}/d/${m[2]}/preview` };
+    if (h === 'vimeo.com' && (m = /^\/(\d+)/.exec(p))) return { src: 'https://player.vimeo.com/video/' + m[1], video: true };
+    if (h === 'canva.com' && (m = /^\/design\/([\w-]+)\/([\w-]+)/.exec(p))) return { src: `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed` };
+    if (h === 'scratch.mit.edu' && (m = /^\/projects\/(\d+)/.exec(p))) return { src: `https://scratch.mit.edu/projects/${m[1]}/embed` };
+    if (h === 'wordwall.net' && (m = /\/(?:resource|play)\/(\d+)/.exec(p))) return { src: 'https://wordwall.net/embed/resource/' + m[1] };
+    if (x.protocol === 'https:' && /\.(mp4|webm)$/i.test(p)) return { src: x.href, berkas: true, video: true };
+    return x.protocol === 'https:' ? { src: x.href, umum: true } : null;
+  }
+  /* situs lain ditampilkan di bingkai terkurung; tidak bisa memindahkan halaman ini */
+  function tautan(wadah, k, u) {
+    const t = tanam(u), x = urlAman(u);
+    if (!t || (t.yt && !location.protocol.startsWith('http'))) { wadah.className = 'panggung luar'; wadah.innerHTML = luar(u, k.jenis === 'video' ? 'Tonton video' : 'Buka karya'); return; }
+    const kotak = document.createElement('div'), bar = document.createElement('div');
+    kotak.className = 'panggung ' + (t.video ? 'video' : 'gim');
+    if (t.berkas) { const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = t.src; kotak.append(v); } else {
+      const f = document.createElement('iframe'), asal = new URL(t.src).origin === location.origin;
+      f.title = k.judul; f.allow = 'fullscreen; encrypted-media; picture-in-picture; autoplay'; f.allowFullscreen = true; f.referrerPolicy = t.yt ? 'strict-origin-when-cross-origin' : 'no-referrer';
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-pointer-lock' + (asal ? '' : ' allow-same-origin'));
+      f.src = t.src; kotak.append(f);
+    }
+    bar.className = 'dok-bar';
+    bar.innerHTML = `<p>${esc(x.hostname)}</p><a class="tbl kecil" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer">${ikon('luar')}Buka di tab baru</a>${t.umum ? '<p class="dok-info">Kalau bingkainya kosong, situs ini tidak mengizinkan ditampilkan di sini. Buka di tab baru.</p>' : ''}`;
+    wadah.className = 'sumber-luar'; wadah.replaceChildren(bar, kotak);
+  }
+
   /* tinjau: dibuka dari dashboard, berkas diambil dengan sesi */
   async function tampil(wadah, k, tinjau) {
     const i = k.isi;
@@ -30,10 +62,7 @@
     if (i.sumber === 'bawaan') return bingkai(k.jenis === 'gim' ? Gim.gim(i) : Gim.video(i));
     if (i.sumber === 'formulir') { wadah.className = 'lembar'; wadah.innerHTML = dokumen(k); return; }
     if (i.sumber === 'tautan') {
-      const yt = idYT(i.tautan), dr = idDrive(i.tautan);
-      if (yt && location.protocol.startsWith('http')) { wadah.className = 'panggung video'; wadah.innerHTML = `<iframe title="${esc(k.judul)}" src="https://www.youtube-nocookie.com/embed/${yt}" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`; }
-      else if (dr) { wadah.className = 'panggung video'; wadah.innerHTML = `<iframe title="${esc(k.judul)}" src="https://drive.google.com/file/d/${dr}/preview" allowfullscreen></iframe>`; }
-      else { wadah.className = 'panggung luar'; wadah.innerHTML = luar(i.tautan, yt ? 'Tonton di YouTube' : 'Buka karya'); }
+      tautan(wadah, k, i.tautan);
       return;
     }
     wadah.className = 'panggung luar'; wadah.innerHTML = '<div class="kotak-luar"><p>Memuat berkas…</p></div>';
@@ -41,9 +70,7 @@
     try { b = await S.berkas(k, tinjau); } catch (e) { wadah.innerHTML = `<div class="kotak-luar"><p>${esc(e.galat ? e.message : 'Berkas belum bisa dimuat.')}</p><button class="tbl" type="button">Coba lagi</button></div>`; wadah.querySelector('button').onclick = () => tampil(wadah, k, tinjau); return; }
     if (k.jenis === 'gim') return bingkai(await b.text());
     if (k.jenis === 'video') { wadah.className = 'panggung video'; wadah.innerHTML = `<video controls playsinline src="${URL.createObjectURL(b)}"></video>`; return; }
-    wadah.className = 'panggung luar';
-    wadah.innerHTML = `<div class="kotak-luar">${ikon('rpm', 'besar')}<p><strong>${esc(i.berkas.nama)}</strong><br>${ukuran(i.berkas.ukuran)}</p><button class="tbl utama" type="button">${ikon('unduh')}Unduh perencanaan</button></div>`;
-    wadah.querySelector('button').onclick = () => U.unduh(i.berkas.nama, b);
+    await Dokumen.tampil(wadah, b, i.berkas);
   }
-  window.Penampil = { tampil, BAGIAN };
+  window.Penampil = { tampil, tanam, BAGIAN };
 })();

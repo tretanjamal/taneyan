@@ -1,6 +1,6 @@
 /* Cetak laporan dan perencanaan */
 @media print{
-  .menu-bawah,.wa-kecil,#kepala,.kaki,#sisi,#atas,.lompat,.remah,.aksi,.saring-dasbor,.lihat-tabel,#tip,#pesan,.detail aside,#wadah .bagian,.pakai{display:none!important}
+  .dokumen,.menu-bawah,.wa-kecil,#kepala,.kaki,#sisi,#atas,.lompat,.remah,.aksi,.saring-dasbor,.lihat-tabel,#tip,#pesan,.detail aside,#wadah .bagian,.pakai{display:none!important}
   body,body.dasbor{display:block;background:#fff}.detail,.dua-kolom{display:block}.lembar,.rpm,#utama,.isi{padding:0;background:#fff;max-width:none;width:100%}
   .panel{break-inside:avoid;border:0;padding:10px 0;height:auto!important}.kpi{grid-template-columns:repeat(3,1fr)!important}.lebar{width:100%}
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
