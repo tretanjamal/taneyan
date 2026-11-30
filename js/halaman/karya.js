@@ -3,8 +3,12 @@ Kerangka.publik(async function () {
   const { $, esc, angka, tgl, ke, kartu, kosong, param, jenis } = U, wadah = $('#wadah');
   let k = null;
   try { k = await S.detail(param.get('id')); } catch (e) { if (e.galat !== 'tidak_ada') throw e; }
-  if (!k) { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; return; }
+  if (!k) { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; $('meta[name=robots]').content = 'noindex'; return; }
   document.title = k.judul + ', Taneyan';
+  /* mesin pencari: alamat utama di yukmain.id, karya contoh tidak diindeks */
+  $('meta[name=description]').content = k.deskripsi;
+  if (k.contoh || S.contoh) $('meta[name=robots]').content = 'noindex';
+  else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://yukmain.id/taneyan/halaman/karya.html?id=${esc(k.id)}">`);
   const mirip = S.terbit().filter((x) => x.id !== k.id).map((x) => [x, (x.mapel === k.mapel) * 3 + (x.jenjang === k.jenjang) * 2 + (x.jenis !== k.jenis) + (x.topik === k.topik) * 4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
   const r = [['Mata pelajaran', k.mapel], ['Fase', D.FASE_KET[k.kelas] || k.kelas], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
   wadah.innerHTML = `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html', { jenis: k.jenis })}">${D.JENIS[k.jenis].nama}</a></li><li aria-current="page">${esc(k.judul)}</li></ol></nav>
