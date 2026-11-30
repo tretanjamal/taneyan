@@ -70,12 +70,15 @@
         getLastRow: () => { let n = d.isi.length; while (n && d.isi[n - 1].every(v => v === '')) n--; return n; },
         getLastColumn: () => Math.max(0, ...d.isi.map(b => b.length)),
         getMaxRows: () => d.maks,
+        getMaxColumns: () => d.kolom || 26,
+        insertColumnsAfter: (n, j) => { d.kolom = (d.kolom || 26) + j; },
         insertRowsAfter: (n, j) => { d.maks += j; },
         setFrozenRows: () => l,
         deleteRow: b => { if (b < 1 || b > d.maks) throw new Error('Those rows are out of bounds.'); d.isi.splice(b - 1, 1); d.maks--; },
         getDataRange: () => l.getRange(1, 1, Math.max(1, l.getLastRow()), Math.max(1, l.getLastColumn())),
         getRange: (b, k, nb, nk) => {
           if (nb < 1 || nk < 1) throw new Error('The number of rows in the range must be at least 1.');
+          if (k + nk - 1 > (d.kolom || 26)) throw new Error('Those columns are out of bounds.');
           if (b + nb - 1 > d.maks) throw new Error('Those rows are out of bounds.');
           const r = {
             getSheet: () => l, getRow: () => b, getColumn: () => k, getLastRow: () => b + nb - 1, getLastColumn: () => k + nk - 1, setNote: () => r,

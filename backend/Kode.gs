@@ -884,7 +884,11 @@ function rapikanTab_() {
   b.setSpreadsheetTimeZone(ZONA);
   Object.keys(TAB).forEach(function (nama) {
     var l = b.getSheetByName(nama);
-    if (!l) { l = b.insertSheet(nama); l.getRange(1, 1, l.getMaxRows(), TAB[nama].length).setNumberFormat('@'); }
+    if (!l) l = b.insertSheet(nama);
+    // Tab baru hanya punya 26 kolom.
+    var tambahKolom = l.getLastColumn() + (l.getLastRow() === 0 ? TAB[nama] : TAB[nama].filter(function (k) { return kepala_(l).indexOf(k) < 0; })).length - l.getMaxColumns();
+    if (tambahKolom > 0) l.insertColumnsAfter(l.getMaxColumns(), tambahKolom);
+    if (l.getLastRow() === 0) { l.getRange(1, 1, l.getMaxRows(), TAB[nama].length).setNumberFormat('@'); }
     if (l.getLastRow() === 0) l.getRange(1, 1, 1, TAB[nama].length).setValues([TAB[nama]]).setFontWeight('bold').setBackground('#EBBB62');
     else {
       var ada = kepala_(l), kurang = TAB[nama].filter(function (k) { return ada.indexOf(k) < 0; });

@@ -2,5 +2,5 @@
    Selama API_URL kosong, situs berjalan dalam mode contoh dan data hanya tersimpan di peramban. */
 window.KONFIG = {
   API_URL: '',
-  VERSI: '5'
+  VERSI: '7'
 };
