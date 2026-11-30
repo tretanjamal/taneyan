@@ -501,7 +501,9 @@ function kirim_(m) {
   batas_('kirim', 60, 600);
   var d = periksaKarya_(m, null), s = sampulSah_(m.sampul);
   if (!s) tolak_('isian', 'Gambar sampul belum dipilih.');
-  var foto = sampulSah_(m.foto), b = d.sumber === 'berkas' ? siapkanBerkas_(m.berkas, d.jenis) : null;
+  var foto = sampulSah_(m.foto);
+  if (!foto) tolak_('isian', 'Foto pengirim belum dipilih.');
+  var b = d.sumber === 'berkas' ? siapkanBerkas_(m.berkas, d.jenis) : null;
   var fid = b ? simpanBerkas_(b, d) : '', jadi = false;
   try {
     return kunci_(function () {
@@ -542,6 +544,7 @@ function revisi_(m) {
   if (k._klien === klien && k.status === 'baru') return { kode: k._kode, ulang: true };
   if (k.status !== 'revisi') tolak_('status', 'Karya ini tidak sedang menunggu revisi.');
   var d = periksaKarya_(m, k), s = sampulSah_(m.sampul), foto = sampulSah_(m.foto), lama = k.isi();
+  if (!foto && !k.foto) tolak_('isian', 'Foto pengirim belum dipilih.');
   if (!s && (!k.sampul || m.hapusSampul === true)) tolak_('isian', 'Gambar sampul belum dipilih.');
   var baruBerkas = d.sumber === 'berkas' && m.berkas ? siapkanBerkas_(m.berkas, k.jenis) : null;
   if (d.sumber === 'berkas' && !baruBerkas && !(lama.sumber === 'berkas' && k._berkas)) tolak_('isian', 'Berkas belum dipilih.');
@@ -556,7 +559,7 @@ function revisi_(m) {
       if (baruBerkas) { d.berkas_id = fid; d.berkas_nama = baruBerkas.nama; d.berkas_ukuran = baruBerkas.isi.length; }
       else if (d.sumber !== 'berkas') { d.berkas_id = ''; d.berkas_nama = ''; d.berkas_ukuran = ''; }
       if (s) { simpanSampul_(kini.id, s); d.sampul = 's' + Date.now(); }
-      if (foto) { simpanSampul_(kini.id + '#foto', foto); d.foto = 's' + Date.now(); } else if (m.hapusFoto === true && kini.foto) { hapusBaris_('Sampul', function (b) { return teks_(b.id) === kini.id + '#foto'; }); d.foto = ''; }
+      if (foto) { simpanSampul_(kini.id + '#foto', foto); d.foto = 's' + Date.now(); }
       ubah_('Karya', kini._baris, d);
       jadi = true;
       barisLog_(d.guru, 'mengirim revisi', kini.id + ' ' + d.judul);
