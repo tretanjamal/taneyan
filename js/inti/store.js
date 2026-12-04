@@ -66,6 +66,7 @@
   }
   new MutationObserver(cariSampul).observe(document.body, { childList: true, subtree: true });
 
+  let kunjungJanji = null;
   const perangkat = () => { let p = lama.ambil('perangkat'); if (!p) { p = uuid(); lama.taruh('perangkat', p); } return p; };
   const urai = (k) => String(k || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
 
@@ -94,6 +95,13 @@
     /* cerita guru yang memakai karya; guru yang masuk memakai nama dan sekolah dari akunnya */
     kirimCerita: (d) => { const s = sesiK(); return Api.panggil('kirimCerita', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' })); },
     tantangan: () => ((dasbor || publik || {}).tantangan || []),
+    /* pengunjung portal: perangkat ini dihitung sekali, lalu ditandai agar tidak dihitung lagi */
+    statistik: () => (publik && publik.statistik) || { pengunjung: 0, sejak: '' },
+    kunjung() {
+      if (!kunjungJanji) kunjungJanji = lama.ambil('terhitung') ? Promise.resolve(null)
+        : Api.panggil('kunjung', { perangkat: perangkat() }).then((h) => { lama.taruh('terhitung', '1'); if (publik) publik.statistik = h; return h; }).catch(() => null);
+      return kunjungJanji;
+    },
     draf: () => json(lama.ambil('draf'), null),
     simpanDraf: (d) => lama.taruh('draf', JSON.stringify(d)),
     hapusDraf: () => lama.buang('draf'),

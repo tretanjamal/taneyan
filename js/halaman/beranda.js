@@ -5,6 +5,19 @@ Kerangka.publik(function () {
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
 
+  /* angka di bawah pencarian: karya terbit, total halaman karya dibuka dan diunduh, dan pengunjung portal */
+  const angkaBeranda = () => {
+    const st = S.statistik();
+    $('#ab-karya').textContent = U.angka(t.length);
+    $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + (k.dilihat || 0), 0));
+    $('#ab-pengunjung').textContent = U.angka(st.pengunjung || 0);
+    $('#ab-pengunjung').parentElement.hidden = !st.sejak; // disembunyikan sampai backend mulai menghitung
+    $('#ab-pengunjung').parentElement.title = st.sejak ? 'Perangkat berbeda yang membuka Taneyan sejak ' + U.tgl(st.sejak) : 'Perangkat berbeda yang membuka Taneyan';
+    $('#angka-beranda').hidden = false;
+  };
+  angkaBeranda();
+  S.kunjung().then((h) => { if (h) angkaBeranda(); });
+
   /* tantangan yang sedang berjalan diumumkan di bawah ilustrasi */
   const hari = new Date().toLocaleDateString('sv'), jalan = S.tantangan().filter((x) => x.mulai <= hari && hari <= x.selesai).sort((a, b) => a.selesai.localeCompare(b.selesai));
   if (jalan.length) {

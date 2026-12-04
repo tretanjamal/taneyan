@@ -383,6 +383,15 @@ uji('tantangan karya: ikut saat dikirim, admin memilih karya terpilih', () => {
   ok(kirim('hapusTantangan', { token: t, id: lewat })); assert.equal(s.buka().data.tantangan.length, 1); assert.equal(ok(kirim('data', { token: t })).tantangan.length, 1);
   galat(kirim('simpanTantangan', { token: t, id: lewat, judul: 'A', deskripsi: 'B', mulai: hari(0), selesai: hari(1) }), 'tidak_ada');
 });
+uji('pengunjung portal dihitung sekali per perangkat', () => {
+  const awal = ok(kirim('kunjung', { perangkat: klien() })).pengunjung, p = klien();
+  assert.ok(awal >= 1); galat(kirim('kunjung', { perangkat: 'bukan perangkat' }), 'permintaan');
+  assert.equal(ok(kirim('kunjung', { perangkat: p })).pengunjung, awal + 1);
+  assert.equal(ok(kirim('kunjung', { perangkat: p })).pengunjung, awal + 1);
+  ok(kirim('daftar', {}));
+  assert.equal(ok(kirim('kunjung', { perangkat: klien() })).pengunjung, awal + 2);
+  const st = ok(kirim('daftar', {})).statistik; assert.equal(st.pengunjung, awal + 2); assert.match(st.sejak, /^\d{4}-\d{2}-\d{2}$/);
+});
 uji('tab Cerita dan Tantangan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Cerita; delete s.simpanan.lembar.Tantangan; assert.deepEqual(s.buka().data.tantangan, []); assert.equal(baris('Tantangan')[0][0], 'id'); const k = daftarBaru(); ok(nilai(admin(), k.id)); assert.deepEqual(ok(kirim('karya', { id: k.id })).cerita, []); assert.equal(baris('Cerita')[0][1], 'karya'); });
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);

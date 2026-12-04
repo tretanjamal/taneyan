@@ -65,7 +65,7 @@ function jawab_(isi) {
 }
 
 /* Aksi tanpa login. */
-var PUBLIK_ = { daftar: daftar_, karya: karya_, berkas: berkas_, sampul: sampul_, kirim: kirim_, lacak: lacak_, revisi: revisi_, pakai: pakai_, lihat: lihat_, masuk: masuk_, masukGoogleDasbor: masukGoogleDasbor_,
+var PUBLIK_ = { daftar: daftar_, karya: karya_, berkas: berkas_, sampul: sampul_, kirim: kirim_, lacak: lacak_, revisi: revisi_, pakai: pakai_, lihat: lihat_, kunjung: kunjung_, masuk: masuk_, masukGoogleDasbor: masukGoogleDasbor_,
   daftarKontributor: daftarKontributor_, masukKontributor: masukKontributor_, masukGoogle: masukGoogle_, hubungkanGoogle: hubungkanGoogle_, putuskanGoogle: putuskanGoogle_, saya: saya_, ubahProfil: ubahProfil_, gantiSandiKontributor: gantiSandiKontributor_,
   ajukanUbahKarya: ajukanUbahKarya_, batalUsulan: batalUsulan_, kirimCerita: kirimCerita_ };
 /* Aksi dashboard dan peran yang boleh memakainya. Yang tidak tertulis di sini selalu ditolak. */
@@ -380,8 +380,9 @@ function segarkan_() { CacheService.getScriptCache().remove('daftar'); }
 
 function daftar_() {
   var t = ambilBesar_('daftar');
-  if (t) { var lama = json_(t, null); if (lama) return lama; }
-  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_), tantangan: semuaTantangan_().map(publikTantangan_) };
+  // angka pengunjung selalu dibaca segar, tidak ikut cache daftar
+  if (t) { var lama = json_(t, null); if (lama) { lama.statistik = statistik_(); return lama; } }
+  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_), tantangan: semuaTantangan_().map(publikTantangan_), statistik: statistik_() };
   simpanBesar_('daftar', JSON.stringify(d), 300);
   return d;
 }
@@ -1014,6 +1015,27 @@ function lihat_(m) {
     ubah_('Karya', k._baris, { dilihat: k._dilihat + 1 });
     return { dilihat: k.dilihat + 1 };
   });
+}
+
+/* Pengunjung portal: tiap perangkat dihitung sekali. Perangkat menandai dirinya setelah terhitung,
+   dan server menolak hitungan ulang dari perangkat yang sama selama 6 jam. */
+function kunjung_(m) {
+  var alat = teks_(m.perangkat), c = CacheService.getScriptCache(), p = PropertiesService.getScriptProperties();
+  if (!/^[0-9a-f-]{32,40}$/.test(alat)) tolak_('permintaan', 'Muat ulang halaman, lalu coba lagi.');
+  var kunci = 'kunjung_' + sidik_(alat).slice(0, 20);
+  if (c.get(kunci)) return statistik_();
+  batas_('kunjung', 3000, 600);
+  return kunci_(function () {
+    if (c.get(kunci)) return statistik_();
+    c.put(kunci, '1', LAMA_SESI);
+    p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + 1));
+    if (!p.getProperty('PENGUNJUNG_SEJAK')) p.setProperty('PENGUNJUNG_SEJAK', hariIni_());
+    return statistik_();
+  });
+}
+function statistik_() {
+  var p = PropertiesService.getScriptProperties();
+  return { pengunjung: Number(p.getProperty('PENGUNJUNG')) || 0, sejak: p.getProperty('PENGUNJUNG_SEJAK') || '' };
 }
 
 /* ---------- Kontributor di dashboard ---------- */

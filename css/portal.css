@@ -211,3 +211,9 @@ dialog.ubah-karya{max-width:min(620px,100vw - 24px);width:100%;max-height:calc(1
 a.ks-angka{text-decoration:none;color:var(--biru2)}a.ks-angka:hover{text-decoration:underline}
 .kepala-bagian h2>.ikon{width:26px;height:26px;margin-right:10px;vertical-align:-3px;color:var(--kuning2)}
 .cerita-kelas .info-draf{display:flex;gap:8px;align-items:center;background:#E6F2EC;color:var(--daun);border-radius:var(--r2);padding:10px 14px;max-width:640px;font-weight:600}.cerita-kelas .info-draf .ikon{flex:none}
+/* angka beranda di bawah pencarian */
+.angka-hero{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)}
+.angka-hero div{display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
+.angka-hero dd{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:#fff}
+.angka-hero dt{font-size:14px;color:#C7D8DB}
+@media(max-width:600px){.angka-hero{gap:12px 22px}.angka-hero dd{font-size:24px}.angka-hero dt{font-size:13px}}

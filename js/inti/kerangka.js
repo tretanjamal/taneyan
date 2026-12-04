@@ -73,7 +73,7 @@
   }
   /* pengumuman dari Pengaturan tampil setelah data dimuat */
   const pengumuman = () => { const t = S.pengaturan().pengumuman, el = document.getElementById('bilah-teks'); if (t && el) { el.textContent = t; document.getElementById('bilah').hidden = false; } };
-  const publik = (kerja, wadah) => U.jalankan(async () => { await S.muatPublik(); pengumuman(); if (S.basi) U.pesan('Server sedang tidak terjangkau. Yang tampil adalah data terakhir di perangkat ini.', true); await kerja(); }, wadah);
+  const publik = (kerja, wadah) => U.jalankan(async () => { await S.muatPublik(); pengumuman(); S.kunjung(); if (S.basi) U.pesan('Server sedang tidak terjangkau. Yang tampil adalah data terakhir di perangkat ini.', true); await kerja(); }, wadah);
 
   /* ---------- dashboard ---------- */
   const MENU = [
