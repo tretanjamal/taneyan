@@ -138,11 +138,12 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 @media(max-width:900px){.guru-produktif{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.guru-produktif{grid-template-columns:1fr;gap:8px}.guru-produktif li>a,.guru-produktif li>div{flex-direction:row;text-align:left;padding:12px 14px;gap:12px}.gp-urut{position:static;flex:none;width:26px;height:26px}.guru-produktif .foto{width:46px;height:46px;font-size:16px}.gp-isi{flex:1}.gp-angka{margin:0;text-align:right;white-space:nowrap}.guru-produktif li:nth-child(n+6){display:none}}
 /* tombol masuk guru di menu atas */
-nav a.tombol-akun{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;border:1.5px solid var(--dalam)!important;border-radius:999px;color:var(--dalam);font-weight:700;background:var(--putih);white-space:nowrap;transition:background .15s,color .15s}
-nav a.tombol-akun .ikon{width:18px;height:18px}
-nav a.tombol-akun:hover,nav a.tombol-akun[aria-current]{background:var(--dalam);color:#fff!important}
-nav a.tombol-akun.masuk{padding-left:5px}
-.inisial-akun{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dalam);color:#fff;font-size:12px;font-weight:800}
-nav a.tombol-akun:hover .inisial-akun,nav a.tombol-akun[aria-current] .inisial-akun{background:#fff;color:var(--dalam)}
-nav a.tombol-akun+.tbl{margin-left:-12px}
-@media(max-width:900px){nav.buka a.tombol-akun{justify-content:center;margin-top:16px;padding:12px 16px;border-bottom:1.5px solid var(--dalam)!important}nav.buka a.tombol-akun+.tbl{margin-left:0;margin-top:10px}}
+#nav a.tombol-akun{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:1.5px solid var(--dalam)!important;border-radius:var(--r2);color:var(--dalam);font-weight:700;font-size:15px;line-height:1;background:var(--putih);white-space:nowrap;transition:background .15s,color .15s}
+#nav a.tombol-akun .ikon{width:18px;height:18px;flex:none}
+#nav a.tombol-akun:hover,#nav a.tombol-akun[aria-current]{background:var(--dalam);color:#fff!important}
+#nav a.tombol-akun.masuk{padding-left:8px}
+.inisial-akun{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dalam);color:#fff;font-size:12px;font-weight:800;flex:none}
+#nav a.tombol-akun:hover .inisial-akun,#nav a.tombol-akun[aria-current] .inisial-akun{background:#fff;color:var(--dalam)}
+#nav a.tombol-akun+.tbl{margin-left:-16px}
+@media(min-width:901px) and (max-width:1120px){#nav a.tombol-akun{padding:0 12px 0 10px}#nav a.tombol-akun+.tbl{margin-left:-6px}}
+@media(max-width:900px){#nav.buka a.tombol-akun{margin-top:16px;padding:12px 16px;border-bottom:1.5px solid var(--dalam)!important}#nav.buka a.tombol-akun+.tbl{margin-left:0;margin-top:10px}}
