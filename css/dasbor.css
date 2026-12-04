@@ -84,6 +84,8 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 /* sebaran sekolah */
 .kpi dd small{font-size:15px;font-weight:500;color:var(--redup);letter-spacing:0}
 .tabel-sekolah th[scope=row] small{display:block;font-weight:400;font-size:13px;color:var(--redup)}
+.tabel-rapikan th[scope=row] small,.tabel-rapikan td small{display:block;font-weight:400;font-size:13px;color:var(--redup)}
+.ganti-sekolah{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ganti-sekolah select{min-width:0;max-width:100%;flex:1 1 220px}
 .tanda-sekolah{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--redup);background:var(--garam);border-radius:20px;padding:2px 10px}
 .tanda-sekolah.sudah{color:var(--daun);background:#E6F2EC}.tanda-sekolah .ikon{width:14px;height:14px}
 .saring-dasbor input[type=search]{min-height:40px;width:min(240px,100%)}

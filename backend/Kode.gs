@@ -79,7 +79,7 @@ var DASBOR_ = {
   simpanPengaturan: [simpanPengaturan_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
   kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
   usulan: [usulan_, ADMIN_], putuskanUsulan: [putuskanUsulan_, ADMIN_],
-  cerita: [cerita_, ADMIN_], putuskanCerita: [putuskanCerita_, ADMIN_],
+  cerita: [cerita_, ADMIN_], putuskanCerita: [putuskanCerita_, ADMIN_], gantiSekolah: [gantiSekolah_, ADMIN_],
   simpanTantangan: [simpanTantangan_, ADMIN_], hapusTantangan: [hapusTantangan_, ADMIN_], pilihTantangan: [pilihTantangan_, ADMIN_]
 };
 
@@ -1046,6 +1046,29 @@ function awaliPengunjung_(p) {
 function statistik_() {
   var p = PropertiesService.getScriptProperties();
   return { pengunjung: Number(p.getProperty('PENGUNJUNG')) || 0, sejak: p.getProperty('PENGUNJUNG_SEJAK') || '' };
+}
+
+/* ---------- Nama sekolah: menyamakan tulisan guru dengan daftar sekolah resmi ---------- */
+
+/* Sama dengan Sekolah.kunci di portal: huruf besar, spasi, tanda baca, "Negeri", dan awalan UPTD diabaikan. */
+function kunciSekolah_(s) {
+  return teks_(s).toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
+}
+/* Mengganti nama sekolah di profil akun guru dan di semua karyanya sekaligus.
+   Yang diganti hanya tulisan yang sama (menurut kunciSekolah_) di kecamatan yang sama. */
+function gantiSekolah_(m, siapa) {
+  var kec = salah_(MASTER.kecamatan, teks_(m.kecamatan), 'Kecamatan'), baru = wajib_(m.baru, 80, 'Nama sekolah resmi'),
+    kecBaru = teks_(m.kecamatanBaru) ? salah_(MASTER.kecamatan, teks_(m.kecamatanBaru), 'Kecamatan baru') : kec, k0 = kunciSekolah_(m.lama);
+  if (!k0) tolak_('isian', 'Nama sekolah lama kosong.');
+  var hasil = { kontributor: 0, karya: 0 };
+  kunci_(function () {
+    var cocok = function (s, k) { return k === kec && kunciSekolah_(s) === k0; }, ganti = { sekolah: baru, kecamatan: kecBaru };
+    semuaKontributor_().forEach(function (p) { if (cocok(p.sekolah, p.kecamatan) && (p.sekolah !== baru || p.kecamatan !== kecBaru)) { ubah_('Kontributor', p._baris, ganti); hasil.kontributor++; } });
+    semua_().forEach(function (k) { if (cocok(k.guru.sekolah, k.guru.kecamatan) && (k.guru.sekolah !== baru || k.guru.kecamatan !== kecBaru)) { ubah_('Karya', k._baris, ganti); hasil.karya++; } });
+    if (hasil.kontributor || hasil.karya) barisLog_(siapa.pengguna, 'merapikan nama sekolah', teks_(m.lama) + ' (' + kec + ') menjadi ' + baru + ' (' + kecBaru + '), ' + hasil.kontributor + ' akun, ' + hasil.karya + ' karya');
+  });
+  segarkan_();
+  return hasil;
 }
 
 /* ---------- Kontributor di dashboard ---------- */

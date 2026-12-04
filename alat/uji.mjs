@@ -394,6 +394,20 @@ uji('pengunjung portal bertambah setiap halaman dibuka atau dimuat ulang', () =>
   assert.equal(ok(kirim('kunjung', { perangkat: p })).pengunjung, awal + 2);
   const st = ok(kirim('daftar', {})).statistik; assert.equal(st.pengunjung, awal + 2); assert.match(st.sejak, /^\d{4}-\d{2}-\d{2}$/);
 });
+uji('admin merapikan nama sekolah di akun guru dan semua karyanya', () => {
+  const id = idAkun(), a = daftarBaru(), b = daftarBaru(), c = daftarBaru();
+  setel('Kontributor', id, 'sekolah', 'UPTD SDN Lepelle 1 Robatal'); setel('Kontributor', id, 'kecamatan', 'Robatal');
+  [[a, 'UPTD SDN LEPELLE 1 ROBATAL', 'Robatal'], [b, 'uptd sdn lepelle 1  robatal.', 'Robatal'], [c, 'UPTD SDN LEPELLE 1 ROBATAL', 'Omben']].forEach(([k, n, kc]) => { setel('Karya', k.id, 'sekolah', n); setel('Karya', k.id, 'kecamatan', kc); });
+  const isi = { lama: 'UPTD SDN LEPELLE 1 ROBATAL', kecamatan: 'Robatal', baru: 'UPTD SDN LEPELLE 1' };
+  galat(kirim('gantiSekolah', { token: buat('pim', 'pimpinan'), ...isi }), 'akses'); galat(kirim('gantiSekolah', { token: guru, ...isi }), 'sesi');
+  galat(kirim('gantiSekolah', { token: admin(), ...isi, kecamatan: 'Bukan' }), 'isian');
+  assert.deepEqual(ok(kirim('gantiSekolah', { token: admin(), ...isi })), { kontributor: 1, karya: 2 });
+  assert.equal(kolom('Kontributor', id, 'sekolah'), 'UPTD SDN LEPELLE 1'); assert.equal(kolom('Karya', a.id, 'sekolah'), 'UPTD SDN LEPELLE 1'); assert.equal(kolom('Karya', b.id, 'sekolah'), 'UPTD SDN LEPELLE 1');
+  assert.equal(kolom('Karya', c.id, 'sekolah'), 'UPTD SDN LEPELLE 1 ROBATAL', 'kecamatan lain tidak ikut diganti');
+  assert.deepEqual(ok(kirim('gantiSekolah', { token: admin(), ...isi })), { kontributor: 0, karya: 0 });
+  ok(kirim('gantiSekolah', { token: admin(), lama: 'SDN Lepelle 1', kecamatan: 'Robatal', baru: 'UPTD SDN P.MANDANGIN 2', kecamatanBaru: 'Sampang' }));
+  assert.equal(kolom('Kontributor', id, 'kecamatan'), 'Sampang'); assert.equal(kolom('Karya', a.id, 'kecamatan'), 'Sampang');
+});
 uji('tab Cerita dan Tantangan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Cerita; delete s.simpanan.lembar.Tantangan; assert.deepEqual(s.buka().data.tantangan, []); assert.equal(baris('Tantangan')[0][0], 'id'); const k = daftarBaru(); ok(nilai(admin(), k.id)); assert.deepEqual(ok(kirim('karya', { id: k.id })).cerita, []); assert.equal(baris('Cerita')[0][1], 'karya'); });
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);

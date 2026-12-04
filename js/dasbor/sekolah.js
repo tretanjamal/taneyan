@@ -1,5 +1,5 @@
 /* Sebaran sekolah: sekolah resmi di Kabupaten Sampang yang sudah dan belum punya guru berkontribusi. */
-Kerangka.dasbor(async function () {
+Kerangka.dasbor(async function (akun) {
   'use strict';
   const { $, esc, angka, opsi, param, alamat, tgl } = U, { kepala, tabel, legenda, idGuru, main } = Dsb;
   const W_SUDAH = '#1D6B4F', W_BELUM = '#A9C9BC', BATAS = 300;
@@ -18,6 +18,26 @@ Kerangka.dasbor(async function () {
     const kn = Sekolah.kunci(k.guru.sekolah) + '|' + k.guru.kecamatan, a = asing.get(kn) || { nama: k.guru.sekolah, kec: k.guru.kecamatan, guru: [] };
     a.guru.push(k.guru.nama); asing.set(kn, a);
   });
+  /* Rapikan nama sekolah: semua karya (bukan hanya yang terakhir) dikelompokkan per tulisan dan kecamatan.
+     Yang tidak ada di daftar resmi diberi saran; yang ada tetapi tulisannya beda bisa disamakan. */
+  const admin = akun.peran === 'admin', rapikan = new Map();
+  S.semua().filter((k) => !k.contoh).forEach((k) => {
+    const kn = Sekolah.kunci(k.guru.sekolah) + '|' + k.guru.kecamatan, s = Sekolah.cari(k.guru.sekolah, k.guru.kecamatan);
+    if (s && s.nama === k.guru.sekolah && s.kecamatan === k.guru.kecamatan) return;
+    const r = rapikan.get(kn) || { id: 'r' + rapikan.size, nama: k.guru.sekolah, kec: k.guru.kecamatan, resmi: s, guru: new Set(), karya: 0 };
+    r.guru.add(k.guru.nama); r.karya++; rapikan.set(kn, r);
+  });
+  const kata = (t) => String(t).toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/\./g, ' ').split(/[^a-z0-9]+/).filter((x) => x && x !== 'uptd');
+  /* saran memakai kata khas (nama desa atau yayasan); kata umum seperti SDN atau angka hanya penentu urutan */
+  const UMUM = new Set(['tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'negeri', 'swasta', 'satu', 'atap']);
+  const saran = (r) => {
+    const a = kata(r.nama), khas = a.filter((x) => !UMUM.has(x) && !/^\d+$/.test(x));
+    const nilai = (s) => { const b = kata(s.nama), k = khas.filter((x) => b.includes(x)).length; return k ? k * 10 + a.filter((x) => b.includes(x)).length - Math.abs(a.length - b.length) / 10 : 0; };
+    const lain = Sekolah.semua().filter((s) => s.kunci === Sekolah.kunci(r.nama) && s.kecamatan !== r.kec);
+    const atas = lain.concat(Sekolah.diKecamatan(r.kec).map((s) => [nilai(s), s]).filter(([n]) => n > 0).sort((x, y) => y[0] - x[0]).slice(0, 6).map(([, s]) => s));
+    return { atas, semua: atas.concat(Sekolah.diKecamatan(r.kec).filter((s) => !atas.includes(s)).sort((x, y) => x.nama.localeCompare(y.nama, 'id', { numeric: true }))) };
+  };
+  rapikan.forEach((r) => { if (!r.resmi) Object.assign(r, { saran: saran(r) }); });
   const semua = Sekolah.semua(), ada = (s) => ikut.has(s), persen = (a, b) => !b ? 0 : a && a / b < 0.005 ? '<1' : Math.round(a / b * 100);
 
   const STATUS = [['negeri', 'Negeri'], ['swasta', 'Swasta']], KEADAAN = [['belum', 'Belum berkontribusi'], ['sudah', 'Sudah berkontribusi']];
@@ -42,17 +62,44 @@ Kerangka.dasbor(async function () {
     const r = D.KECAMATAN.filter((k) => !f.kec || k === f.kec).map((k) => { const x = dasar.filter((s) => s.kecamatan === k), n = x.filter(ada).length; return { k, n, t: x.length, p: persen(n, x.length) }; }).sort((a, b) => (b.t ? b.n / b.t : 0) - (a.t ? a.n / a.t : 0) || a.k.localeCompare(b.k));
     const m = Math.max(1, ...r.map((x) => x.t));
     const baris = l.slice(0, BATAS).map((s) => { const a = ikut.get(s); return `<tr><th scope="row">${esc(s.nama)}<small>${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}, NPSN ${esc(s.npsn)}</small></th><td>${esc(s.kecamatan)}</td><td>${a ? `<span class="tanda-sekolah sudah">${ikon('cek')}Sudah</span>` : '<span class="tanda-sekolah">Belum</span>'}</td><td class="ang">${a ? a.guru : ''}</td><td class="ang">${a ? a.terbit : ''}</td></tr>`; }).join('');
-    const sa = [...asing.values()].filter((a) => !f.kec || a.kec === f.kec).sort((a, b) => a.kec.localeCompare(b.kec) || a.nama.localeCompare(b.nama));
+    const rp = [...rapikan.values()].filter((r) => !f.kec || r.kec === f.kec).sort((a, b) => a.kec.localeCompare(b.kec) || a.nama.localeCompare(b.nama));
+    const ejaan = rp.filter((r) => r.resmi), belum = rp.filter((r) => !r.resmi);
+    const nm = (r, s, i) => `<option value="${i}">${esc(s.nama)}${s.kecamatan !== r.kec ? ' (Kec. ' + esc(s.kecamatan) + ')' : ''}</option>`;
+    const pilihan = (r) => { const n = r.saran.atas.length; return (n ? '' : '<option value="" selected disabled>Pilih nama resmi</option>') + (n ? `<optgroup label="Paling mirip">${r.saran.atas.map((s, i) => nm(r, s, i)).join('')}</optgroup>` : '')
+      + `<optgroup label="Sekolah lain di Kecamatan ${esc(r.kec)}">${r.saran.semua.slice(n).map((s, i) => nm(r, s, i + n)).join('')}</optgroup>`; };
+    const kecBaru = (r, s) => s.kecamatan !== r.kec ? ` <small>(pindah ke Kecamatan ${esc(s.kecamatan)})</small>` : '';
     $('#isi').innerHTML = `<section class="panel"><h2>Sekolah berkontribusi per kecamatan</h2><p class="bantu">${f.jenjang || f.status ? `Hanya ${[f.jenjang && D.JENJANG[f.jenjang].nama, f.status && 'sekolah ' + f.status].filter(Boolean).join(', ')}. ` : ''}Panjang batang menunjukkan jumlah sekolah, angka di kanan menunjukkan persentase yang sudah berkontribusi.</p>
         ${legenda([[W_SUDAH, 'Sudah berkontribusi'], [W_BELUM, 'Belum berkontribusi']])}<ul class="batang-kec" aria-label="Sekolah berkontribusi per kecamatan">${r.map((x) => `<li tabindex="0" data-tip="${x.k}|${x.n} dari ${x.t} sekolah sudah berkontribusi|${x.t - x.n} sekolah belum"><span class="bk-nama">${x.k}</span><span class="bk-rel">${x.n ? `<i style="width:${x.n / m * 100}%;background:${W_SUDAH}"></i>` : ''}${x.t - x.n ? `<i style="width:${(x.t - x.n) / m * 100}%;background:${W_BELUM}"></i>` : ''}</span><b>${x.p}%</b></li>`).join('')}</ul>
         <details class="lihat-tabel"><summary>Lihat sebagai tabel</summary>${tabel(['Kecamatan', ['Sekolah', 'ang'], ['Sudah', 'ang'], ['Belum', 'ang'], ['Persen', 'ang']], r.map((x) => `<tr><th scope="row">${x.k}</th><td class="ang">${x.t}</td><td class="ang">${x.n}</td><td class="ang">${x.t - x.n}</td><td class="ang">${x.p}%</td></tr>`).join(''))}</details></section>
+      ${belum.length ? `<section class="panel" id="rapikan-belum"><h2>Nama sekolah yang belum cocok dengan daftar resmi (${belum.length})</h2><p class="bantu">Tulisan ini tidak ada di daftar resmi, sehingga belum dihitung di atas.${admin ? ' Pilih nama resmi yang benar, lalu ganti. Nama di akun guru dan di semua karyanya ikut diganti.' : ' Admin bisa menggantinya dengan nama resmi.'}</p>
+        ${tabel(['Tertulis', 'Kecamatan', 'Guru', admin ? 'Ganti dengan nama resmi' : 'Saran nama resmi'], belum.map((r) => `<tr data-r="${r.id}"><th scope="row">${esc(r.nama)}</th><td>${esc(r.kec)}</td><td>${esc([...r.guru].join(', '))}<small>${r.karya} karya</small></td>
+          <td>${admin ? `<div class="ganti-sekolah"><select aria-label="Nama resmi untuk ${esc(r.nama)}">${pilihan(r)}</select><button class="tbl kecil" type="button" data-ganti="${r.id}">Ganti</button></div>`
+            : r.saran.atas.length ? esc(r.saran.atas[0].nama) + kecBaru(r, r.saran.atas[0]) : '<span class="bantu">Tidak ada saran</span>'}</td></tr>`).join(''), 'tabel-rapikan')}</section>` : ''}
+      ${ejaan.length ? `<section class="panel" id="rapikan-ejaan"><div class="kepala-panel"><h2>Tulisan sekolah yang berbeda dari nama resmi (${ejaan.length})</h2>${admin ? `<button class="tbl" type="button" data-samakan-semua>${ikon('cek')}Samakan semua</button>` : ''}</div><p class="bantu">Sudah dikenali dan dihitung di atas, tetapi tulisannya belum persis sama dengan nama resmi.</p>
+        ${tabel(['Tertulis', 'Nama resmi', 'Guru', ...(admin ? [''] : [])], ejaan.map((r) => `<tr data-r="${r.id}"><th scope="row">${esc(r.nama)}<small>${esc(r.kec)}</small></th><td>${esc(r.resmi.nama)}${kecBaru(r, r.resmi)}</td><td>${esc([...r.guru].join(', '))}<small>${r.karya} karya</small></td>${admin ? `<td><button class="tbl kecil" type="button" data-samakan="${r.id}">Samakan</button></td>` : ''}</tr>`).join(''), 'tabel-rapikan')}</section>` : ''}
       <section class="panel"><div class="kepala-panel"><h2>${f.keadaan === 'belum' ? 'Sekolah yang belum berkontribusi' : f.keadaan === 'sudah' ? 'Sekolah yang sudah berkontribusi' : 'Daftar sekolah'} (${angka(l.length)})</h2></div>
         ${l.length ? tabel(['Sekolah', 'Kecamatan', 'Keadaan', ['Guru', 'ang'], ['Karya terbit', 'ang']], baris, 'tabel-sekolah') : '<p class="bantu">Tidak ada sekolah yang cocok dengan saringan ini.</p>'}
-        ${l.length > BATAS ? `<p class="bantu">Menampilkan ${BATAS} dari ${angka(l.length)} sekolah. Persempit dengan saringan, atau unduh CSV untuk daftar lengkap.</p>` : ''}</section>
-      ${sa.length ? `<section class="panel"><h2>Nama sekolah yang belum cocok dengan daftar resmi (${sa.length})</h2><p class="bantu">Ejaan nama sekolah di akun guru ini berbeda dari daftar resmi, sehingga belum dihitung di atas. Minta guru memilih nama sekolah dari daftar saat mengubah data diri.</p>
-        ${tabel(['Nama sekolah tertulis', 'Kecamatan', 'Guru'], sa.map((a) => `<tr><th scope="row">${esc(a.nama)}</th><td>${esc(a.kec)}</td><td>${esc(a.guru.join(', '))}</td></tr>`).join(''))}</section>` : ''}`;
+        ${l.length > BATAS ? `<p class="bantu">Menampilkan ${BATAS} dari ${angka(l.length)} sekolah. Persempit dengan saringan, atau unduh CSV untuk daftar lengkap.</p>` : ''}</section>`;
     return l;
   }
+
+  /* mengganti tulisan sekolah lewat backend, lalu memuat ulang data */
+  const cariR = (id) => [...rapikan.values()].find((r) => r.id === id);
+  const kirimGanti = (r, s) => S.ubah('gantiSekolah', { lama: r.nama, kecamatan: r.kec, baru: s.nama, kecamatanBaru: s.kecamatan });
+  $('#isi').addEventListener('click', async (e) => {
+    const g = e.target.closest('[data-ganti]'), sm = e.target.closest('[data-samakan]'), semuaB = e.target.closest('[data-samakan-semua]');
+    if (!g && !sm && !semuaB) return;
+    let daftar;
+    if (g) { const r = cariR(g.dataset.ganti), v = g.previousElementSibling.value; if (v === '') { U.pesan('Pilih dulu nama sekolah resmi.'); return; } daftar = [[r, r.saran.semua[Number(v)]]]; }
+    else if (sm) { const r = cariR(sm.dataset.samakan); daftar = [[r, r.resmi]]; }
+    else daftar = [...rapikan.values()].filter((r) => r.resmi).map((r) => [r, r.resmi]);
+    const [r0, s0] = daftar[0];
+    if (!await U.tanya({ judul: daftar.length > 1 ? `Samakan ${daftar.length} tulisan sekolah?` : 'Ganti nama sekolah?', isi: daftar.length > 1 ? 'Setiap tulisan diganti dengan nama resminya, di akun guru dan di semua karyanya.' : `"${r0.nama}" (${r0.kec}) diganti menjadi "${s0.nama}" (${s0.kecamatan}), di akun guru dan di semua karyanya.`, ya: 'Ganti' })) return;
+    const b = g || sm || semuaB; let n = 0;
+    if (await U.tekan(b, 'Menyimpan…', async () => { for (const [r, s] of daftar) { const h = await kirimGanti(r, s); n += h.karya; } })) {
+      U.titip(`Nama sekolah dirapikan di ${n} karya.`); location.reload();
+    }
+  });
 
   let l = gambar(), jeda = 0;
   const saring = $('#saring');
