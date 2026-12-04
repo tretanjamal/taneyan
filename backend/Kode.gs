@@ -73,7 +73,7 @@ var DASBOR_ = {
   pilihan: [pilihan_, ADMIN_], tarik: [tarik_, ADMIN_], hapus: [hapus_, ADMIN_],
   akun: [akun_, ADMIN_], tambahAkun: [tambahAkun_, ADMIN_], ubahAkun: [ubahAkun_, ADMIN_], sandiAkun: [sandiAkun_, ADMIN_],
   simpanPengaturan: [simpanPengaturan_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
-  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_]
+  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_]
 };
 
 function jalankan_(minta) {
@@ -791,9 +791,9 @@ function lihat_(m) {
 /* ---------- Kontributor di dashboard ---------- */
 
 function kontributor_() {
-  var hitung = {}, belum = 0;
+  var hitung = {}, belum = 0, surel = typeof kirimSurel_ === 'function';
   semua_().forEach(function (k) { if (k._kontributor) hitung[k._kontributor] = (hitung[k._kontributor] || 0) + 1; else if (!k.contoh) belum++; });
-  return { belumBerakun: belum, kontributor: semuaKontributor_().map(function (p) {
+  return { belumBerakun: belum, surel: surel, sisaSurel: surel ? sisaSurel_() : 0, kontributor: semuaKontributor_().map(function (p) {
     return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, pesanWa: p.pesanWa };
   }) };
 }
@@ -830,6 +830,39 @@ function ubahKontributor_(m, siapa) {
 function tandaiWa_(m, siapa) {
   kunci_(function () { var x = kontributorAda_(m.id); ubah_('Kontributor', x._baris, { pesan_wa: teksWaktu_() }); });
   return true;
+}
+
+/* Kata sandi sementara dikirim langsung ke email guru lewat Gmail pemilik Spreadsheet (perlu berkas Surel.gs).
+   Dashboard memanggilnya per kelompok kecil supaya tidak melewati batas waktu Apps Script.
+   Kata sandi diganti dulu baru email dikirim, jadi email yang sampai selalu berisi sandi yang berlaku. */
+var ALAMAT_AKUN = 'https://yukmain.id/taneyan/halaman/akun.html';
+function pesanAkun_(x, sandi, n) {
+  return "Assalamu'alaikum Bapak/Ibu " + x.nama + ',\n\nTaneyan (Tempat Aneka Karya Pembelajaran) kini memakai akun guru.' +
+    (n ? ' Semua karya yang pernah Bapak/Ibu kirim (' + n + ' karya) sudah dikumpulkan dalam satu akun.' : '') +
+    '\n\nAlamat: ' + ALAMAT_AKUN + '\nNama pengguna: ' + x.pengguna + '\nKata sandi sementara: ' + sandi +
+    '\n\nSetelah masuk, Bapak/Ibu diminta membuat kata sandi sendiri. Di Akun saya, Bapak/Ibu bisa melengkapi data, memantau status karya, dan mengirim karya baru.\n\nSalam,\nAdmin Taneyan';
+}
+function surelSandi_(m, siapa) {
+  if (typeof kirimSurel_ !== 'function') tolak_('tutup', 'Kirim email otomatis belum dipasang. Tempel berkas Surel.gs dulu.');
+  var ids = (Array.isArray(m.ids) ? m.ids : []).slice(0, 10).map(teks_), hitung = {}, hasil = [], sisa = sisaSurel_();
+  semua_().forEach(function (k) { if (k._kontributor) hitung[k._kontributor] = (hitung[k._kontributor] || 0) + 1; });
+  ids.forEach(function (id) {
+    var x = semuaKontributor_().filter(function (y) { return y.id === id; })[0];
+    if (!x) return hasil.push({ id: id, ok: false, pesan: 'Akun tidak ditemukan' });
+    if (!x.aktif) return hasil.push({ id: id, ok: false, pesan: 'Akun nonaktif' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)) return hasil.push({ id: id, ok: false, pesan: 'Email kosong atau tidak sah' });
+    if (sisa < 1) return hasil.push({ id: id, ok: false, pesan: 'Kuota email hari ini habis' });
+    var sandi = acak_(10), isi = sandiAcak_(sandi);
+    isi.wajib_ganti = 'ya'; isi.pesan_wa = '';
+    kunci_(function () { var y = kontributorAda_(id); ubah_('Kontributor', y._baris, isi); CacheService.getScriptCache().remove('gagal_k_' + sidik_(y.pengguna).slice(0, 24)); });
+    try { kirimSurel_(x.email, 'Akun guru Taneyan', pesanAkun_(x, sandi, hitung[x.id] || 0)); } catch (e) { return hasil.push({ id: id, ok: false, pesan: 'Email gagal dikirim, coba lagi nanti' }); }
+    sisa--;
+    kunci_(function () { var y = kontributorAda_(id); ubah_('Kontributor', y._baris, { pesan_wa: teksWaktu_() }); });
+    hasil.push({ id: id, ok: true });
+  });
+  var n = hasil.filter(function (h) { return h.ok; }).length;
+  if (n) barisLog_(siapa.pengguna, 'mengirim kata sandi lewat email', n + ' guru');
+  return { hasil: hasil, sisa: sisa };
 }
 
 /* Kiriman lama tanpa akun dikelompokkan per guru (email belajar.id, atau nomor WhatsApp bila email kosong).

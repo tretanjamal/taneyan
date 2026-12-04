@@ -15,7 +15,7 @@ const gs = baca('backend/Kode.gs').replace(/(\/\* MASTER:awal[^\n]*\n)[\s\S]*?(\
 tulis('backend/Kode.gs', gs);
 
 /* mode contoh menjalankan Kode.gs yang sama; dibungkus teks supaya bisa dibuka langsung dari berkas */
-tulis('js/contoh/kode.js', '/* Dibuat oleh alat/bangun.mjs dari backend/Kode.gs. Jangan diubah di sini. */\nwindow.KODE_GS = ' + JSON.stringify(gs).replace(/</g, '\\u003c') + ';\n');
+tulis('js/contoh/kode.js', '/* Dibuat oleh alat/bangun.mjs dari backend/Kode.gs. Jangan diubah di sini. */\nwindow.KODE_GS = ' + JSON.stringify(gs + '\n' + baca('backend/Surel.gs')).replace(/</g, '\\u003c') + ';\n');
 
 /* angka versi supaya peramban dan service worker memakai berkas terbaru */
 const k = baca('js/konfigurasi.js'), v = Number(/VERSI: '(\d+)'/.exec(k)[1]) + 1;

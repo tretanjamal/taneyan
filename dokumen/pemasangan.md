@@ -26,6 +26,16 @@ Guru masuk ke akun untuk mengirim karya. Satu guru satu akun, semua karyanya ter
 - Guru wajib mengganti kata sandi sementara saat pertama masuk.
 - Setelah memutuskan karya (terbit, perlu revisi, ditolak), halaman tinjau menampilkan tombol **Kabari guru** untuk mengirim kabar lewat WhatsApp.
 
+## Kirim kata sandi lewat email sekaligus (opsional)
+
+Dengan berkas ini, **Dashboard > Akun guru** punya tombol untuk mengirim kata sandi sementara ke email semua guru sekaligus. Emailnya dikirim otomatis dari Gmail akun pemilik Spreadsheet.
+
+1. Di Apps Script, tambah berkas skrip bernama **Surel**, tempel isi `backend/Surel.gs`, simpan.
+2. Pilih fungsi **izinkanSurel**, **Jalankan**, dan setujui izin tambahan (mengirim email atas nama Anda).
+3. Baru setelah itu **Terapkan > Kelola deployment > Edit > Versi baru**. Jangan terbalik: versi baru yang belum diberi izin membuat semua permintaan ke backend gagal.
+
+Kuota Gmail biasa sekitar 100 penerima per hari. Bila guru lebih banyak, sisanya dikirim keesokan harinya dengan tombol yang sama. WhatsApp tidak bisa dikirim sekaligus tanpa layanan berbayar WhatsApp Business, jadi tetap satu per satu lewat tombol Kirim WhatsApp.
+
 ## Masuk dengan Google (opsional)
 
 1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials) buat **OAuth client ID** jenis *Web application*. Pada *Authorized JavaScript origins* isi `https://yukmain.id` dan `https://tretanjamal.github.io`.

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import '../js/contoh/gas-tiruan.js';
 
+const kodeSurel = '\n' + fs.readFileSync(new URL('../backend/Surel.gs', import.meta.url), 'utf8');
 const kode = fs.readFileSync(new URL('../backend/Kode.gs', import.meta.url), 'utf8'), kodeGoogle = '\n' + fs.readFileSync(new URL('../backend/Google.gs', import.meta.url), 'utf8');
 let s, sandi, guru, lulus = 0;
 const baris = (n) => s.simpanan.lembar[n].isi, klien = () => crypto.randomUUID();
@@ -61,7 +62,7 @@ uji('aksi bawaan objek ditolak', () => ['constructor', '__proto__', 'toString', 
 uji('permintaan rusak ditolak', () => { galat(s.kirim('bukan json'), 'permintaan'); galat(s.kirim('null'), 'permintaan'); galat(s.kirim('[]'), 'permintaan'); });
 uji('pimpinan hanya melihat', () => {
   const k = daftarBaru(), t = buat('kabid', 'pimpinan'); ok(kirim('data', { token: t }));
-  [['nilai', { id: k.id, putusan: 'terbit', nilai: N, versi: 1 }], ['pilihan', { id: k.id }], ['tarik', { id: k.id }], ['hapus', { id: k.id }], ['akun', {}], ['tambahAkun', {}], ['ubahAkun', {}], ['sandiAkun', {}], ['simpanPengaturan', {}], ['log', {}], ['imporContoh', {}], ['hapusContoh', {}], ['kabari', { id: k.id }], ['kontributor', {}], ['sandiKontributor', {}], ['ubahKontributor', {}], ['tandaiWa', {}], ['pindahkanLama', {}]].forEach(([a, d]) => galat(kirim(a, { ...d, token: t }), 'akses'));
+  [['nilai', { id: k.id, putusan: 'terbit', nilai: N, versi: 1 }], ['pilihan', { id: k.id }], ['tarik', { id: k.id }], ['hapus', { id: k.id }], ['akun', {}], ['tambahAkun', {}], ['ubahAkun', {}], ['sandiAkun', {}], ['simpanPengaturan', {}], ['log', {}], ['imporContoh', {}], ['hapusContoh', {}], ['kabari', { id: k.id }], ['kontributor', {}], ['sandiKontributor', {}], ['ubahKontributor', {}], ['tandaiWa', {}], ['pindahkanLama', {}], ['surelSandi', { ids: [] }]].forEach(([a, d]) => galat(kirim(a, { ...d, token: t }), 'akses'));
   const teks = JSON.stringify(kirim('data', { token: t })) + JSON.stringify(kirim('tinjau', { token: t, id: k.id })); ['6281234567890', '199001012020121001', k.kode].forEach((x) => assert.ok(!teks.includes(x), 'bocor: ' + x));
 });
 uji('kurator hanya menilai jenjangnya', () => {
@@ -216,6 +217,20 @@ uji('daftar publik memuat kreator tanpa data akun', () => {
 });
 uji('kabari guru dicatat setelah keputusan', () => { const k = daftarBaru(), t = admin(), kur = buat('kur', 'kurator', ['SMP']); galat(kirim('kabari', { token: t, id: k.id }), 'status'); ok(nilai(t, k.id)); galat(kirim('kabari', { token: kur, id: k.id }), 'akses'); ok(kirim('kabari', { token: t, id: k.id })); const r = JSON.parse(kolom('Karya', k.id, 'riwayat')); assert.equal(r.pop().aksi, 'Guru dikabari lewat WhatsApp'); });
 uji('Google tertutup tanpa berkas Google.gs', () => { setel('Pengaturan', 'google_client_id', 'nilai', GID); globalThis.KREDENSIAL_GOOGLE = { 'a.b.c': GT() }; assert.equal(s.buka().data.pengaturan.googleClientId, ''); galat(kirim('masukGoogle', { kredensial: 'a.b.c' }), 'tutup'); galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.c' }), 'tutup'); });
+uji('email sandi massal tertutup tanpa Surel.gs', () => { const t = admin(); assert.equal(ok(kirim('kontributor', { token: t })).surel, false); galat(kirim('surelSandi', { token: t, ids: [idAkun()] }), 'tutup'); });
+uji('email sandi massal: sandi baru sampai ke email guru', () => {
+  const t = admin(); lama(rpm(), { guru: 'Rina', email: 'rina@guru.smp.belajar.id', kontak: '6285700000009' }); lama(rpm(), { guru: 'Rina', email: 'rina@guru.smp.belajar.id', kontak: '6285700000009' }); lama(rpm(), { guru: 'Tanpa Email', email: '', kontak: '6285700000001' });
+  const h = ok(kirim('pindahkanLama', { token: t })), ri = h.akun.find((x) => x.pengguna === 'rina@guru.smp.belajar.id'), wa = h.akun.find((x) => x.pengguna === 'wa6285700000001');
+  const d = ok(kirim('kontributor', { token: t })); assert.equal(d.surel, true); assert.equal(d.sisaSurel, 100);
+  const r = ok(kirim('surelSandi', { token: t, ids: [ri.id, wa.id, 'TIDAKADA'] }));
+  assert.deepEqual(r.hasil.map((x) => x.ok), [true, false, false]); assert.equal(r.sisa, 99);
+  const m = s.simpanan.surel[0]; assert.equal(m.ke, 'rina@guru.smp.belajar.id'); assert.ok(m.isi.includes('Nama pengguna: rina@guru.smp.belajar.id') && m.isi.includes('(2 karya)') && m.isi.includes('https://yukmain.id/taneyan/halaman/akun.html'));
+  const sandiEmail = /Kata sandi sementara: (\S+)/.exec(m.isi)[1]; galat(kirim('masukKontributor', { pengguna: ri.pengguna, sandi: ri.sandi }), 'login');
+  assert.equal(ok(kirim('masukKontributor', { pengguna: ri.pengguna, sandi: sandiEmail })).profil.wajibGanti, true);
+  assert.ok(ok(kirim('kontributor', { token: t })).kontributor.find((x) => x.id === ri.id).pesanWa > 0);
+  s.simpanan.surel.length = 100; assert.equal(ok(kirim('surelSandi', { token: t, ids: [ri.id] })).hasil[0].pesan, 'Kuota email hari ini habis');
+  assert.ok(!JSON.stringify(baris('Log')).includes(sandiEmail));
+}, kodeSurel);
 uji('masuk dengan Google: kontributor dan petugas', () => {
   globalThis.KREDENSIAL_GOOGLE = { 'a.b.c': GT(), 'a.b.d': GT({ aud: 'lain' }), 'a.b.f': GT({ exp: '1000' }), 'a.b.g': GT({ email_verified: 'false' }), 'a.b.h': GT({ iss: 'https://jahat.example' }), 'a.b.s': GT({ email: 'siti.aminah12@guru.sd.belajar.id', sub: '5555555' }), 'a.b.k': GT({ email: 'kabid@gmail.com', sub: '9999999' }) };
   galat(kirim('masukGoogle', { kredensial: 'a.b.c' }), 'tutup');
