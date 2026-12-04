@@ -5,10 +5,12 @@ Kerangka.publik(function () {
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
 
-  /* angka di bawah pencarian: karya terbit, kunjungan ke halaman karya, dan kunjungan ke semua halaman Taneyan */
+  /* angka di bawah pencarian: karya terbit, guru kontributor, kunjungan ke halaman karya, dan kunjungan ke semua halaman Taneyan */
   const angkaBeranda = () => {
     const st = S.statistik();
     $('#ab-karya').textContent = U.angka(t.length);
+    /* guru dengan karya terbit: satu akun kreator, atau nama dan sekolah untuk karya lama */
+    $('#ab-guru').textContent = U.angka(new Set(t.map((k) => k.kreator || (k.guru.nama + '|' + k.guru.sekolah).toLowerCase())).size);
     /* hanya kunjungan ke halaman karya; hitungan unduhan lama (dipakai) tidak ikut */
     $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + Math.max(0, (k.dilihat || 0) - (k.dipakai || 0)), 0));
     $('#ab-pakai').parentElement.title = 'Jumlah kunjungan ke halaman semua karya';

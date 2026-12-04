@@ -216,4 +216,4 @@ a.ks-angka{text-decoration:none;color:var(--biru2)}a.ks-angka:hover{text-decorat
 .angka-hero div{display:flex;flex-direction:column-reverse;gap:2px;min-width:0}
 .angka-hero dd{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;color:#fff}
 .angka-hero dt{font-size:14px;color:#C7D8DB}
-@media(max-width:600px){.angka-hero{gap:12px 22px}.angka-hero dd{font-size:24px}.angka-hero dt{font-size:13px}}
+@media(max-width:600px){.angka-hero{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}.angka-hero dd{font-size:24px}.angka-hero dt{font-size:13px}}
