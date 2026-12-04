@@ -33,7 +33,7 @@ Kerangka.publik(async function () {
         <p class="sert-kecil">${esc(k.mapel)}, ${esc(k.kelas)}, ${esc(jenjang)}. Telah diperiksa kurator dan diterbitkan di Taneyan pada ${tgl(k.tglTerbit)}.</p>
         <footer class="sert-kaki">
           <div class="sert-qr">${qr}<span>Pindai untuk memeriksa keaslian sertifikat</span></div>
-          <div class="sert-ttd"><span>${tgl(k.tglTerbit)}</span><strong>Pengelola Taneyan</strong><span>${esc(D.NAMA.panjang)}</span></div>
+          <div class="sert-ttd"><span>${tgl(k.tglTerbit)}</span><strong>Jamaluddin</strong><span>Pengelola Taneyan</span></div>
         </footer>
       </div>
     </article></div>`;

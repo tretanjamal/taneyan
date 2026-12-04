@@ -75,6 +75,7 @@
     muatPublik, async muatDasbor() { dasbor = await minta('data', {}); return dasbor; },
     terbit: () => publik.karya,
     semua: () => dasbor.karya,
+    usulanMenunggu: () => (dasbor && dasbor.usulan) || 0,
     pengaturan: () => (dasbor || publik || {}).pengaturan || { terima: true, target: 4, pengumuman: '', maksMb: 15 },
     /* ---- publik ---- */
     detail: (id) => Api.panggil('karya', { id }),
@@ -105,6 +106,8 @@
     async masukGoogle(kredensial) { const h = await Api.panggil('masukGoogle', { kredensial }); return h.token ? simpanK(h) : h; },
     async saya() { const h = await mintaK('saya', {}); profilK(h.profil); return h; },
     async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); lama.buang('publik'); return h; },
+    ajukanUbahKarya: (d) => mintaK('ajukanUbahKarya', d, 60000),
+    batalUsulan: (id) => mintaK('batalUsulan', { id }),
     async hubungkanGoogle(kredensial) { return simpanK(await mintaK('hubungkanGoogle', { kredensial })); },
     async putuskanGoogle() { return simpanK(await mintaK('putuskanGoogle', {})); },
     async gantiSandiAkun(l, b) { return simpanK(await mintaK('gantiSandiKontributor', { lama: l, baru: b })); },

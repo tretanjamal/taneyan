@@ -1,7 +1,7 @@
 /* Akun guru: masuk, daftar (juga dengan Google), data diri, karya saya, dan kata sandi. */
 Kerangka.publik(async function () {
   'use strict';
-  const { $, $$, esc, opsi, ke, angka, tgl, param } = U, wadah = $('#wadah');
+  const { $, $$, esc, opsi, ke, angka, tgl, lalu, param } = U, wadah = $('#wadah');
   /* hanya halaman portal sendiri yang boleh menjadi tujuan setelah masuk */
   const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
   const galat = (f, t) => { const g = $('.galat', f); g.textContent = t || ''; g.hidden = !t; if (t) g.scrollIntoView({ block: 'nearest' }); };
@@ -32,6 +32,7 @@ Kerangka.publik(async function () {
         <p class="bantu kecil">Pernah mengirim karya sebelum ada akun? Nama penggunanya adalah email belajar.id Bapak/Ibu, dan kata sandi sementara dikirim admin lewat email belajar.id atau WhatsApp. Bisa juga langsung <b>Lanjutkan dengan Google</b> memakai email belajar.id.</p></form>
       <form id="f-daftar" class="formulir" role="tabpanel" aria-labelledby="t-daftar" novalidate><label>Nama lengkap<input name="nama" autocomplete="name" maxlength="80" required></label><label>Nama pengguna<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required><span class="bantu">Huruf kecil, angka, titik, atau garis bawah. Contoh: siti.aminah</span></label><label>Kata sandi<input name="sandi" type="password" autocomplete="new-password" required><span class="bantu">Paling sedikit 8 karakter.</span></label><label>Ulangi kata sandi<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Buat akun</button></form>
       <div class="atau" id="atau" hidden><span>atau</span></div><div id="google" class="tombol-google" hidden></div><p class="galat" id="g-google" role="alert" hidden></p>
+      <p class="bantu kecil masuk-petugas">Admin atau kurator? <a href="${ke('halaman/masuk.html')}">Masuk dashboard</a></p>
     </div><figure class="gerbang-video"><video class="datar" controls playsinline preload="none" width="1280" height="720" poster="${U.akar}aset/video/kenalan-taneyan-datar.webp"><source src="${U.akar}aset/video/kenalan-taneyan-datar.mp4" type="video/mp4"></video><video class="tegak" controls playsinline preload="none" width="720" height="1280" poster="${U.akar}aset/video/kenalan-taneyan.webp"><source src="${U.akar}aset/video/kenalan-taneyan.mp4" type="video/mp4"></video><figcaption><strong>Baru kenal Taneyan?</strong>Tonton cara membuat akun dan mengirim karya, 2 menit.</figcaption></figure></div>`;
     const pilih = (t) => ['masuk', 'daftar'].forEach((x) => { $('#t-' + x).setAttribute('aria-selected', x === t); $('#f-' + x).hidden = x !== t; });
     pilih(awal); $('#t-masuk').onclick = () => pilih('masuk'); $('#t-daftar').onclick = () => pilih('daftar');
@@ -109,20 +110,25 @@ Kerangka.publik(async function () {
   /* ---------- sudah masuk ---------- */
   function halamanAkun(h) {
     const p = h.profil, d = Object.assign({}, p), terbit = h.karya.filter((k) => k.status === 'terbit');
+    /* usulan perubahan: berlaku setelah disetujui admin */
+    const usulan = h.usulan || [], usulanKarya = (id) => usulan.find((u) => u.jenis === 'karya' && u.sasaran === id), up = usulan.find((u) => u.jenis === 'profil');
+    const infoUsulan = (u) => !u ? '' : u.status === 'menunggu' ? `<p class="ks-usulan">${ikon('jam')}<span>Perubahan dikirim ${lalu(u.diajukan)}, menunggu persetujuan admin. <button class="tautan" type="button" data-batal="${u.id}">Batalkan</button></span></p>`
+      : u.status === 'ditolak' ? `<p class="ks-catatan"><b>Perubahan ditolak admin:</b> ${esc(u.catatan)}</p>` : `<p class="ks-usulan ok">${ikon('cek')}<span>Perubahan disetujui admin ${lalu(u.diputuskan)}.</span></p>`;
+    if (up && up.status === 'menunggu') Object.keys(up.data).forEach((n) => { if (n !== 'foto') d[n] = up.data[n]; });
     let foto = '';
     document.title = 'Akun saya, Taneyan';
     const muka = (g) => g ? `<img src="${g}" alt="">` : esc(U.inisial(p.nama));
     const jumlah = (f) => h.karya.reduce((n, k) => n + (k[f] || 0), 0);
     const tx = (n, label, o) => `<div class="isian"><label for="a-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}<input id="a-${n}" name="${n}" value="${esc(d[n] || '')}" type="${o.tipe || 'text'}" maxlength="${o.maks || 80}" ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.contoh ? `placeholder="${esc(o.contoh)}"` : ''}></div>`;
-    const daftar = h.karya.length ? `<ul class="karya-saya">${h.karya.map((k) => `<li>${Grafis.sampul(Object.assign({}, k, { contoh: false }))}<div class="ks-isi">${U.status(k.status)}<strong>${esc(k.judul)}</strong><span>${D.JENIS[k.jenis].tag}, ${esc(k.mapel)} ${esc(k.kelas)}. Dikirim ${tgl(k.tgl)}</span>${k.catatan ? `<p class="ks-catatan"><b>Catatan kurator:</b> ${esc(k.catatan)}</p>` : ''}</div>
-        <div class="ks-aksi"><span class="ks-angka">${ikon('orang')}${angka(k.dilihat || 0)} kali dipakai</span><span class="ks-kode">Kode lacak ${S.rapikanKode(k.kode)}</span>${k.status === 'terbit' ? `<a class="tbl kecil" href="${ke('halaman/karya.html', { id: k.id })}">Lihat</a><a class="tbl kecil" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>` : ''}${k.status === 'revisi' ? `<a class="tbl kecil utama" href="${ke('halaman/kirim.html')}#revisi=${k.kode}">Perbaiki</a>` : ''}</div></li>`).join('')}</ul>`
+    const daftar = h.karya.length ? `<ul class="karya-saya">${h.karya.map((k) => `<li>${Grafis.sampul(Object.assign({}, k, { contoh: false }))}<div class="ks-isi">${U.status(k.status)}<strong>${esc(k.judul)}</strong><span>${D.JENIS[k.jenis].tag}, ${esc(k.mapel)} ${esc(k.kelas)}. Dikirim ${tgl(k.tgl)}</span>${k.catatan ? `<p class="ks-catatan"><b>Catatan kurator:</b> ${esc(k.catatan)}</p>` : ''}${infoUsulan(usulanKarya(k.id))}</div>
+        <div class="ks-aksi"><span class="ks-angka">${ikon('orang')}${angka(k.dilihat || 0)} kali dipakai</span><span class="ks-kode">Kode lacak ${S.rapikanKode(k.kode)}</span>${k.status === 'terbit' ? `<a class="tbl kecil" href="${ke('halaman/karya.html', { id: k.id })}">Lihat</a><a class="tbl kecil" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>` : ''}${k.status === 'terbit' || k.status === 'baru' ? `<button class="tbl kecil" type="button" data-ubah="${k.id}">${ikon('setelan')}Ubah</button>` : ''}${k.status === 'revisi' ? `<a class="tbl kecil utama" href="${ke('halaman/kirim.html')}#revisi=${k.kode}">Perbaiki</a>` : ''}</div></li>`).join('')}</ul>`
       : `<div class="kosong kecil"><p>Belum ada karya. Karya yang Bapak/Ibu kirim akan muncul di sini beserta statusnya.</p>${p.lengkap ? `<a class="tbl utama" href="${ke('halaman/kirim.html')}">Kirim karya pertama</a>` : ''}</div>`;
     wadah.innerHTML = `<section class="profil-kepala"><span class="foto profil-foto" aria-hidden="true">${muka(p.fotoGambar)}</span><div><h1>${esc(p.nama)}</h1><p>${esc([p.sekolah, p.kecamatan && 'Kecamatan ' + p.kecamatan].filter(Boolean).join(', ') || 'Data sekolah belum diisi')}</p><p class="bantu">Masuk sebagai ${esc(p.pengguna)}${p.google ? ' (tertaut ke Google)' : ''}</p></div>
         <div class="profil-aksi">${p.lengkap ? `<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a>` : ''}${terbit.length ? `<a class="tbl" href="${ke('halaman/kreator.html', { id: p.id })}">Halaman kreator saya</a>` : ''}<button class="tbl" type="button" id="keluar">${ikon('keluar')}Keluar</button></div></section>
       ${p.lengkap ? '' : '<p class="info-draf penting">Lengkapi data diri di bawah, termasuk foto, agar bisa mengirim karya.</p>'}
       <dl class="profil-angka"><div><dt>Karya</dt><dd>${angka(h.karya.length)}</dd></div><div><dt>Terbit</dt><dd>${angka(terbit.length)}</dd></div><div><dt>Dipakai di kelas</dt><dd>${angka(jumlah('dilihat'))}</dd></div></dl>
       <div class="akun-kisi"><section class="panel-akun" id="karya-saya"><h2>Karya saya</h2>${daftar}</section>
-      <div><section class="panel-akun" id="data-diri"><h2>Data diri</h2><form id="f-profil" class="formulir-akun" novalidate>
+      <div><section class="panel-akun" id="data-diri"><h2>Data diri</h2>${p.lengkap ? '<p class="bantu">Perubahan data diri diperiksa admin dulu, lalu berlaku setelah disetujui.</p>' : ''}${infoUsulan(up)}<form id="f-profil" class="formulir-akun" novalidate>
         <div class="isian unggah-foto"><span class="foto besar" id="pra-foto">${p.fotoGambar ? `<img src="${p.fotoGambar}" alt="Foto saat ini">` : ikon('orang')}</span><div><label for="a-foto">Foto</label><p class="bantu">Foto wajah Bapak/Ibu Guru. Tampil di portal di samping nama.</p><input id="a-foto" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
         ${tx('nama', 'Nama lengkap', { auto: 'name' })}${tx('sekolah', 'Nama sekolah', { auto: 'organization' })}
         <div class="isian"><label for="a-kecamatan">Kecamatan</label><select id="a-kecamatan" name="kecamatan">${opsi(D.KECAMATAN, d.kecamatan, 'Pilih')}</select></div>
@@ -130,7 +136,7 @@ Kerangka.publik(async function () {
         <div class="isian"><label for="a-kepegawaian">Status kepegawaian</label><select id="a-kepegawaian" name="kepegawaian">${opsi([['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.kepegawaian, 'Pilih')}</select></div>
         ${tx('nip', 'NIP atau NUPTK', { maks: 24, contoh: 'NIP 18 angka, NUPTK 16 angka' })}
         <p class="bantu">WhatsApp, email, dan NIP atau NUPTK hanya dilihat admin dan kurator, tidak tampil di portal. Perubahan nama, sekolah, dan foto ikut memperbarui semua karya Bapak/Ibu.</p>
-        <p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Simpan data diri</button></form></section>
+        <p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">${p.lengkap ? 'Kirim perubahan ke admin' : 'Simpan data diri'}</button></form></section>
       <section class="panel-akun" id="akun-google" hidden><h2>Masuk dengan Google</h2>${p.google
         ? `<p>Akun ini sudah terhubung dengan Google. Bapak/Ibu bisa masuk dengan tombol <b>Lanjutkan dengan Google</b>${p.punyaSandi ? ' atau dengan nama pengguna dan kata sandi' : ''}.</p>${p.punyaSandi ? '<button class="tbl kecil" type="button" id="putus-google">Putuskan dari Google</button>' : ''}`
         : '<p class="bantu">Hubungkan akun Google, misalnya email belajar.id, agar bisa masuk tanpa mengetik kata sandi. Akun tetap satu dan semua karya tetap di sini.</p><div id="taut-google" class="tombol-google" hidden></div>'}<p class="galat" role="alert" hidden></p></section>
@@ -170,7 +176,7 @@ Kerangka.publik(async function () {
       if (foto) isi.foto = foto;
       kirimForm(fp, 'Menyimpan…', async () => {
         const baru = await S.ubahProfil(isi);
-        U.pesan('Data diri disimpan.');
+        U.pesan(p.lengkap ? 'Perubahan data diri dikirim. Berlaku setelah disetujui admin.' : 'Data diri disimpan.');
         if (lanjut && baru.profil.lengkap) { location.href = lanjut; return; }
         halamanAkun(baru);
       });
@@ -183,7 +189,50 @@ Kerangka.publik(async function () {
       if (v('baru') !== v('ulang')) return galat(fg, 'Kedua kata sandi baru belum sama.');
       kirimForm(fg, 'Menyimpan…', async () => { await S.gantiSandiAkun(v('lama'), v('baru')); U.pesan('Kata sandi diganti. Perangkat lain perlu masuk lagi.'); tampil(); });
     };
+    wadah.onclick = (e) => { const b = e.target.closest('[data-ubah],[data-batal]'); if (!b) return; if (b.dataset.ubah) ubahKarya(h.karya.find((k) => k.id === b.dataset.ubah), usulanKarya(b.dataset.ubah)); else batalUsulan(b.dataset.batal); };
     if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+  }
+
+  async function batalUsulan(id) {
+    if (!await U.tanya({ judul: 'Batalkan usulan perubahan?', isi: 'Data tetap seperti yang tampil sekarang.', ya: 'Batalkan usulan' })) return;
+    try { const h = await S.batalUsulan(id); U.pesan('Usulan perubahan dibatalkan.'); halamanAkun(h); } catch (e) { U.pesan(e.galat ? e.message : 'Belum berhasil. Coba lagi.', true); }
+  }
+
+  /* Ubah karya: dikirim ke admin sebagai usulan, karya di portal tetap sampai disetujui. */
+  function ubahKarya(k, u) {
+    const v = Object.assign({}, k, u && u.status === 'menunggu' ? u.data : {});
+    let sampul = '';
+    const isian = (n, label, o = {}) => `<div class="isian"><label for="u-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}${o.baris ? `<textarea id="u-${n}" name="${n}" rows="${o.baris}" maxlength="${o.maks}">${esc(v[n] || '')}</textarea>` : `<input id="u-${n}" name="${n}" maxlength="${o.maks}" value="${esc(v[n] || '')}">`}</div>`;
+    const pl = (n, label, daftar, pilih) => `<div class="isian"><label for="u-${n}">${label}</label><select id="u-${n}" name="${n}">${opsi(daftar, pilih, 'Pilih')}</select></div>`;
+    const fase = (j) => D.JENJANG[j].kelas.map((x) => [x, D.FASE_KET && D.FASE_KET[x] ? D.FASE_KET[x] : x]);
+    const d = document.createElement('dialog'); d.className = 'ubah-karya'; d.setAttribute('aria-labelledby', 'u-judul-dialog');
+    d.innerHTML = `<form class="formulir-akun" novalidate><h2 id="u-judul-dialog">Ubah karya</h2><p class="bantu">Perubahan dikirim ke admin. Karya di Taneyan tetap seperti sekarang sampai disetujui.${u && u.status === 'menunggu' ? ' Usulan sebelumnya yang belum diputuskan akan diganti.' : ''}</p>
+      ${isian('judul', 'Judul karya', { maks: 80 })}<div class="kolom-isian">${pl('jenjang', 'Jenjang', Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), v.jenjang)}${pl('kelas', 'Fase', fase(v.jenjang), v.kelas)}${pl('mapel', 'Mata pelajaran', D.JENJANG[v.jenjang].mapel, v.mapel)}</div>
+      ${isian('topik', 'Topik atau materi', { maks: 80 })}${isian('deskripsi', 'Deskripsi singkat', { baris: 3, maks: 400 })}${isian('tujuan', 'Tujuan pembelajaran', { baris: 2, maks: 400 })}
+      ${k.jenis === 'gim' && !k.bawaan ? isian('petunjuk', 'Petunjuk bermain', { baris: 3, maks: 600 }) : ''}${k.jenis === 'video' ? isian('durasi', 'Durasi video', { maks: 40 }) : ''}
+      <div class="isian"><label for="u-sampul">Gambar sampul baru</label><p class="bantu">Biarkan kosong bila sampul tidak diganti.${u && u.status === 'menunggu' && u.data.sampul ? ' Sampul baru yang sudah diusulkan tetap dipakai.' : ''}</p><input id="u-sampul" type="file" accept="image/jpeg,image/png,image/webp"><img id="u-pra" class="u-pra" alt="Pratinjau sampul baru" hidden></div>
+      <p class="galat" role="alert" hidden></p><div class="aksi"><button class="tbl" type="button" id="u-batal">Batal</button><button class="tbl utama" type="submit">Kirim ke admin</button></div></form>`;
+    const f = $('form', d);
+    f.addEventListener('change', async (e) => {
+      const t = e.target;
+      if (t.name === 'jenjang') { const m = D.JENJANG[t.value]; f.elements.kelas.innerHTML = opsi(fase(t.value), '', 'Pilih'); f.elements.mapel.innerHTML = opsi(m.mapel, m.mapel.length === 1 ? m.mapel[0] : '', 'Pilih'); }
+      if (t.id === 'u-sampul') {
+        const x = t.files[0], i = $('#u-pra', d); if (!x) return;
+        try { if (!/^image\/(jpeg|png|webp)$/.test(x.type)) throw 0; sampul = await U.kecilkan(x); i.src = sampul; i.hidden = false; galat(f, ''); } catch (y) { t.value = ''; sampul = ''; i.hidden = true; galat(f, 'Gambar tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'); }
+      }
+    });
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const n = (x) => f.elements[x] ? f.elements[x].value.trim() : '';
+      const isi = { id: k.id, judul: n('judul'), jenjang: n('jenjang'), kelas: n('kelas'), mapel: n('mapel'), topik: n('topik'), deskripsi: n('deskripsi'), tujuan: n('tujuan'), petunjuk: n('petunjuk'), durasi: n('durasi') };
+      const salah = !isi.judul ? 'Isi judul karya.' : !isi.kelas ? 'Pilih fase.' : !isi.mapel ? 'Pilih mata pelajaran.' : !isi.topik ? 'Isi topik atau materi.' : !isi.deskripsi ? 'Isi deskripsi singkat.' : !isi.tujuan ? 'Isi tujuan pembelajaran.' : '';
+      if (salah) return galat(f, salah);
+      if (sampul) isi.sampul = sampul;
+      kirimForm(f, 'Mengirim…', async () => { const h = await S.ajukanUbahKarya(isi); d.close(); U.pesan('Perubahan dikirim. Tampil di Taneyan setelah disetujui admin.'); halamanAkun(h); });
+    };
+    $('#u-batal', d).onclick = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal();
   }
 
   await tampil();

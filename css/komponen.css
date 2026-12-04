@@ -26,7 +26,7 @@ label{font-weight:600;font-size:14px}
 input:not([type=radio],[type=checkbox],[type=file]),select,textarea{border:1px solid var(--tepi);border-radius:var(--r2);background:var(--putih);min-height:46px;padding:8px 12px;font-weight:400;font-size:16px;width:100%}
 select{cursor:pointer}input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--dalam)}textarea{resize:vertical;line-height:1.5}input::placeholder{color:#6A7C82;opacity:1}
 input[type=file]{width:100%;padding:12px;border:1px dashed var(--tepi);border-radius:var(--r2);background:var(--garam)}
-.berkas-asli{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+input.berkas-asli{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;min-width:0!important;margin:-1px!important;padding:0!important;border:0!important;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
 .pilih-berkas{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;width:100%;padding:12px;border:1px dashed var(--tepi);border-radius:var(--r2);background:var(--garam);cursor:pointer}
 .pilih-berkas label.tbl{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0;padding:0 16px;gap:8px;font-size:15px;font-weight:700;cursor:pointer}.pilih-berkas .ikon{width:18px;height:18px}
 .nama-berkas{min-width:0;color:var(--redup);font-size:15px;overflow-wrap:anywhere}.nama-berkas.ada{color:var(--teks,inherit);font-weight:600}

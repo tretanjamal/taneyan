@@ -28,6 +28,9 @@ const idAkun = (t = guru) => ok(kirim('saya', { token: t })).profil.id;
 const daftarBaru = (d = rpm()) => { const k = ok(kirim('kirim', d)).kode, b = baris('Karya'), kp = b[0]; return { kode: k, id: b.find((x) => x[kp.indexOf('kode')] === k)[0] }; };
 /* karya lama sebelum ada akun: tanpa kontributor, foto tersimpan per karya */
 const lama = (d = rpm(), ubah = {}) => { const k = daftarBaru(d); setel('Karya', k.id, 'kontributor', ''); setel('Karya', k.id, 'foto', 's1'); Object.entries(ubah).forEach(([n, v]) => setel('Karya', k.id, n, v)); baris('Sampul').push([k.id + '#foto', FOTO]); return k; };
+/* data diri yang sudah lengkap berubah lewat usulan yang disetujui admin */
+const setujuiSemua = () => { const t = admin(); ok(kirim('usulan', { token: t })).filter((u) => u.status === 'menunggu').forEach((u) => ok(kirim('putuskanUsulan', { token: t, id: u.id, setuju: true }))); };
+const profilDisetujui = (isi) => { ok(kirim('ubahProfil', isi)); setujuiSemua(); };
 const GID = '123-abc.apps.googleusercontent.com';
 const GT = (x = {}) => ({ aud: GID, iss: 'https://accounts.google.com', email_verified: 'true', email: 'Guru.Baru@guru.sd.belajar.id', name: 'Guru Baru', sub: '1234567890', exp: String(Math.floor(Date.now() / 1000) + 3600), ...x });
 const N = { kurikulum: 4, isi: 4, sajian: 4, mendalam: 4 };
@@ -108,9 +111,9 @@ uji('revisi dengan berkas baru membuang berkas lama', () => { const k = daftarBa
 uji('revisi tanpa berkas baru memakai berkas lama', () => { const k = daftarBaru(gim()), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Perbaiki judulnya.' })); ok(kirim('revisi', { ...gim(null), berkas: undefined, kode: k.kode })); assert.equal(Object.keys(s.simpanan.berkas).length, 1); assert.equal(kolom('Karya', k.id, 'berkas_nama'), 'a.html'); });
 uji('isian di luar pilihan ditolak', () => [{ jenis: 'lain' }, { jenis: '__proto__' }, { jenjang: 'SMA' }, { jenjang: 'constructor' }, { kelas: 'Kelas 9' }, { mapel: 'Sihir' }, { lisensi: 'x' }, { judul: '   ' }, { idKlien: 'x' }, { sampul: '' }, { isi: null }, { isi: { ...rencana, dpl: [] } }, { isi: { ...rencana, dpl: ['a', 'b'] } }, { isi: { ...rencana, memahami: '' } }, { isi: { sumber: 'bawaan' } }, { isi: { sumber: 'tautan', tautan: 'https://a.id' } }].forEach((x, i) => { const r = kirim('kirim', rpm(x)); assert.equal(r.ok, false, 'lolos ke-' + i); assert.ok(['isian', 'permintaan'].includes(r.galat), i + ' ' + r.galat + ' ' + r.pesan); }));
 uji('tautan berbahaya ditolak', () => ['javascript:alert(1)', 'data:text/html,x', 'ftp://a.id', 'https://', 'https://a.id/"onload=', 'https://a.id/<b>', 'http://localhost/x', ' '].forEach((t) => galat(kirim('kirim', video({ isi: { sumber: 'tautan', tautan: t } })), 'isian')));
-uji('rumus tidak pernah masuk ke sel', () => { ok(kirim('ubahProfil', { token: guru, ...G, nama: '=A1', sekolah: "'=B1", kecamatan: 'Omben', kontak: '+62 812-3456-7890' })); const k = daftarBaru(rpm({ judul: '=IMPORTXML("x")', topik: '+1', deskripsi: '-2', tujuan: '@SUM(A1)', isi: { ...rencana, kesiapan: '=1+1' } })); assert.equal(kolom('Karya', k.id, 'judul'), 'IMPORTXML("x")'); assert.equal(kolom('Karya', k.id, 'kontak'), '6281234567890'); ['Karya', 'Log', 'Kontributor'].forEach((n) => baris(n).flat().forEach((v) => assert.ok(!/^[=+\-@]/.test(String(v)), 'sel: ' + v))); });
+uji('rumus tidak pernah masuk ke sel', () => { profilDisetujui({ token: guru, ...G, nama: '=A1', sekolah: "'=B1", kecamatan: 'Omben', kontak: '+62 812-3456-7890' }); const k = daftarBaru(rpm({ judul: '=IMPORTXML("x")', topik: '+1', deskripsi: '-2', tujuan: '@SUM(A1)', isi: { ...rencana, kesiapan: '=1+1' } })); assert.equal(kolom('Karya', k.id, 'judul'), 'IMPORTXML("x")'); assert.equal(kolom('Karya', k.id, 'kontak'), '6281234567890'); ['Karya', 'Log', 'Kontributor'].forEach((n) => baris(n).flat().forEach((v) => assert.ok(!/^[=+\-@]/.test(String(v)), 'sel: ' + v))); });
 uji('sampul hanya gambar dan muat di satu sel', () => { galat(kirim('kirim', rpm({ sampul: 'data:text/html;base64,AAAA' })), 'isian'); galat(kirim('kirim', rpm({ sampul: 'data:image/png;base64,"><script>' })), 'isian'); galat(kirim('kirim', rpm({ sampul: 'data:image/png;base64,' + 'A'.repeat(50000) })), 'isian'); const k = daftarBaru(rpm({ sampul: 'data:image/png;base64,AAAA' })); assert.deepEqual(ok(kirim('sampul', { ids: [k.id] })), {}); ok(nilai(admin(), k.id)); assert.equal(ok(kirim('sampul', { ids: [k.id] }))[k.id], 'data:image/png;base64,AAAA'); });
-uji('guru non-ASN memakai NUPTK', () => { ok(kirim('ubahProfil', { token: guru, ...G, kepegawaian: 'non', nip: '1234 5678 9012 3456' })); const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'nip'), '1234567890123456'); assert.equal(kolom('Karya', k.id, 'kepegawaian'), 'non'); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); const t = admin(); assert.equal(ok(kirim('tinjau', { token: t, id: k.id })).email, 'siti.aminah12@guru.sd.belajar.id'); ok(nilai(t, k.id)); assert.ok(!JSON.stringify(kirim('karya', { id: k.id })).includes('belajar.id') && !JSON.stringify(s.buka()).includes('belajar.id')); });
+uji('guru non-ASN memakai NUPTK', () => { profilDisetujui({ token: guru, ...G, kepegawaian: 'non', nip: '1234 5678 9012 3456' }); const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'nip'), '1234567890123456'); assert.equal(kolom('Karya', k.id, 'kepegawaian'), 'non'); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); const t = admin(); assert.equal(ok(kirim('tinjau', { token: t, id: k.id })).email, 'siti.aminah12@guru.sd.belajar.id'); ok(nilai(t, k.id)); assert.ok(!JSON.stringify(kirim('karya', { id: k.id })).includes('belajar.id') && !JSON.stringify(s.buka()).includes('belajar.id')); });
 uji('Spreadsheet lama mendapat kolom baru tanpa memasang ulang', () => {
   const b = baris('Karya')[0]; b.splice(b.indexOf('email'), 5); s.simpanan.lembar.Karya.kolom = 41; const i = baris('Akun')[0].indexOf('email'); baris('Akun').forEach((x) => x.splice(i, 1));
   const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); assert.equal(kolom('Karya', k.id, 'kontributor'), idAkun()); const t = admin(); ok(nilai(t, k.id));
@@ -122,7 +125,7 @@ uji('foto akun: wajib, tampil setelah karya terbit, tidak ikut terhapus', () => 
   const t = admin(), id = '@' + idAkun(), k = daftarBaru(), B = 'data:image/webp;base64,BBBB';
   assert.deepEqual(ok(kirim('sampul', { ids: [id] })), {}); assert.equal(ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], FOTO);
   ok(nilai(t, k.id)); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], FOTO); assert.equal(s.buka().data.karya[0].fotoId, id);
-  ok(kirim('ubahProfil', { token: guru, ...G, foto: B })); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], B);
+  profilDisetujui({ token: guru, ...G, foto: B }); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], B);
   ok(kirim('hapus', { token: t, id: k.id })); assert.ok(baris('Sampul').some((x) => x[0] === id));
 });
 uji('foto karya lama saat revisi: lama dipakai, bisa diganti, wajib bila kosong', () => {
@@ -165,7 +168,7 @@ uji('akun kontributor: daftar, lengkapi data, lalu kirim', () => {
 uji('data akun diperiksa seperti formulir', () => [{ kecamatan: 'Bangkalan' }, { kontak: 'abc' }, { kontak: 'a@guru.sd.belajar.id' }, { email: '' }, { email: 'a@gmail.com' }, { email: 'a@palsubelajar.id' }, { email: 'a@belajar.id.evil.com' }, { nip: '' }, { nip: '123' }, { kepegawaian: 'non' }, { kepegawaian: 'lain' }, { nama: ' ' }, { sekolah: '' }, { foto: 'data:text/html;base64,AAAA' }].forEach((x, i) => { const r = kirim('ubahProfil', { token: guru, ...G, ...x }); assert.equal(r.ok, false, 'lolos ke-' + i); assert.equal(r.galat, 'isian', i + ' ' + r.pesan); }));
 uji('mengubah data akun memperbarui semua karyanya', () => {
   const a = daftarBaru(), b = daftarBaru(), t = admin(); ok(nilai(t, a.id));
-  ok(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Baru', kecamatan: 'Omben' }));
+  profilDisetujui({ token: guru, ...G, sekolah: 'SDN Baru', kecamatan: 'Omben' });
   [a, b].forEach((k) => { assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Baru'); assert.equal(kolom('Karya', k.id, 'kecamatan'), 'Omben'); });
   assert.equal(s.buka().data.karya[0].guru.sekolah, 'SDN Baru');
   const h = ok(kirim('saya', { token: guru })); assert.equal(h.karya.length, 2); assert.equal(h.profil.fotoGambar, FOTO); assert.equal(h.karya.find((x) => x.id === a.id).status, 'terbit'); assert.ok(h.karya[0].kode);
@@ -285,5 +288,35 @@ uji('akun manual dan akun Google tersambung, tidak ganda', () => {
   // email belajar.id di data diri cukup untuk tersambung otomatis
   const sid = idAkun(); assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.r' })).profil.id, sid);
 }, kodeGoogle);
+
+uji('usulan data diri baru berlaku setelah disetujui admin', () => {
+  const k = daftarBaru(), t = admin(); ok(nilai(t, k.id));
+  const h = ok(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Usulan' }));
+  assert.equal(h.profil.sekolah, 'SDN Uji'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Uji'); assert.equal(h.usulan[0].status, 'menunggu'); assert.deepEqual(h.usulan[0].data, { sekolah: 'SDN Usulan' });
+  galat(kirim('ubahProfil', { token: guru, ...G }), 'isian');
+  galat(kirim('usulan', { token: buat('kur', 'kurator', ['SD']) }), 'akses');
+  const u = ok(kirim('usulan', { token: t })); assert.equal(u.length, 1); assert.equal(u[0].lama.sekolah, 'SDN Uji'); assert.equal(u[0].guru.nama, 'Siti Aminah'); assert.equal(ok(kirim('data', { token: t })).usulan, 1);
+  galat(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: false }), 'isian');
+  ok(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: true })); galat(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: true }), 'isian');
+  assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'SDN Usulan'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Usulan'); assert.equal(ok(kirim('saya', { token: guru })).usulan[0].status, 'disetujui');
+});
+uji('usulan ubah karya: hanya pemiliknya, ditolak dengan alasan, sampul ikut', () => {
+  const k = daftarBaru(video()), t = admin(), lain = akunBaru('budi', { ...G, email: 'budi@guru.sd.belajar.id' }); ok(nilai(t, k.id));
+  const isi = { id: k.id, judul: 'Air Bersih Baru', jenjang: 'SD', kelas: 'Fase C', mapel: 'IPAS', topik: 'Air', deskripsi: 'D', tujuan: 'T', durasi: '5 menit' };
+  galat(kirim('ajukanUbahKarya', { token: lain, ...isi }), 'tidak_ada'); galat(kirim('ajukanUbahKarya', { token: guru, ...isi, mapel: 'Sihir' }), 'isian');
+  galat(kirim('ajukanUbahKarya', { token: guru, ...isi, judul: 'Air Bersih', durasi: '' }), 'isian');
+  let h = ok(kirim('ajukanUbahKarya', { token: guru, ...isi })); assert.equal(h.usulan.length, 1); assert.equal(kolom('Karya', k.id, 'judul'), 'Air Bersih');
+  let u = ok(kirim('usulan', { token: t }))[0]; ok(kirim('putuskanUsulan', { token: t, id: u.id, setuju: false, catatan: 'Judul kurang jelas.' }));
+  h = ok(kirim('saya', { token: guru })); assert.equal(h.usulan[0].status, 'ditolak'); assert.equal(h.usulan[0].catatan, 'Judul kurang jelas.'); assert.equal(kolom('Karya', k.id, 'judul'), 'Air Bersih');
+  const B = 'data:image/webp;base64,BBBB';
+  ok(kirim('ajukanUbahKarya', { token: guru, ...isi, sampul: B })); ok(kirim('ajukanUbahKarya', { token: guru, ...isi, judul: 'Air Bersih Kedua' }));
+  u = ok(kirim('usulan', { token: t })).filter((x) => x.status === 'menunggu'); assert.equal(u.length, 1); assert.equal(u[0].gambarBaru, B); assert.equal(u[0].gambarLama, PNG); assert.equal(u[0].data.judul, 'Air Bersih Kedua');
+  ok(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: true }));
+  assert.equal(kolom('Karya', k.id, 'judul'), 'Air Bersih Kedua'); assert.equal(kolom('Karya', k.id, 'durasi'), '5 menit'); assert.equal(ok(kirim('sampul', { ids: [k.id] }))[k.id], B); assert.ok(!baris('Sampul').some((x) => x[0].startsWith('u:') && x[1]));
+  assert.equal(ok(kirim('karya', { id: k.id })).judul, 'Air Bersih Kedua');
+  ok(kirim('ajukanUbahKarya', { token: guru, ...isi, judul: 'Batal' })); u = ok(kirim('saya', { token: guru })).usulan.find((x) => x.status === 'menunggu');
+  ok(kirim('batalUsulan', { token: guru, id: u.id })); assert.equal(ok(kirim('data', { token: t })).usulan, 0); galat(kirim('batalUsulan', { token: guru, id: u.id }), 'isian');
+});
+uji('tab Usulan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Usulan; ok(kirim('ubahProfil', { token: guru, ...G, nama: 'Siti A' })); assert.equal(baris('Usulan')[0][0], 'id'); });
 
 console.log('\n' + lulus + ' uji lulus' + (process.exitCode ? ', ada yang gagal.' : '.'));

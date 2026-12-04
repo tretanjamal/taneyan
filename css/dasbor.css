@@ -70,3 +70,13 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 .ganda-akun span{display:grid;gap:1px}.ganda-akun small{color:var(--redup);font-size:13px;overflow-wrap:anywhere}
 .ganda>.teks{justify-self:start;margin:8px 0 4px;background:none;border:0;color:var(--redup);text-decoration:underline;padding:0;min-height:0}
 @media(max-width:700px){.ganda-akun{grid-template-columns:auto minmax(0,1fr)}.ganda-akun .tbl{grid-column:1/-1;justify-self:start}}
+.judul-panel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:6px}.judul-panel h2{margin:0}
+.saklar{display:inline-flex;padding:3px;border-radius:10px;background:var(--garam);border:1px solid var(--garis2)}.saklar button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--redup);padding:6px 12px;min-height:34px;border-radius:7px;cursor:pointer}.saklar button[aria-pressed=true]{background:var(--putih);color:var(--tinta);box-shadow:0 1px 2px rgba(13,46,58,.14)}.saklar button:focus-visible{outline:2px solid var(--mengkudu);outline-offset:1px}
+.usulan h2{margin:2px 0 2px}.usulan .bantu{margin-bottom:10px}.us-jenis{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--redup);margin:0}
+.us-tabel{width:100%}.us-tabel th[scope=row]{width:170px;white-space:nowrap}.us-tabel td{vertical-align:top;white-space:pre-line}.us-lama{color:var(--redup)}.us-baru{background:#EEF6F1;font-weight:500}
+.us-tabel img{display:block;border-radius:8px;border:1px solid var(--garis)}.us-tabel .us-sampul{width:200px;aspect-ratio:8/5;object-fit:cover}.us-tabel .us-foto{width:96px;height:96px;object-fit:cover;border-radius:50%}
+.us-putus{margin-top:16px;display:grid;gap:8px}.us-putus textarea{width:100%}.us-putus .aksi{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.us-putusan{display:flex;gap:8px;align-items:flex-start;margin:14px 0 0;font-size:15px}.us-putusan .ikon{flex:none;width:18px;height:18px;margin-top:3px}.us-putusan.disetujui{color:var(--daun)}.us-putusan.ditolak{color:var(--mengkudu2)}
+.us-riwayat summary{cursor:pointer;font-weight:700}.us-riwayat .usulan{border:0;border-top:1px solid var(--garis2);border-radius:0;padding:18px 0 4px;margin:14px 0 0}
+@media(max-width:700px){.us-tabel th[scope=row]{width:auto;white-space:normal}.us-tabel .us-sampul{width:140px}}
+.info-usulan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#EAF2F8;color:var(--biru2);border-radius:var(--r);padding:12px 16px;margin:0 0 18px;font-weight:600}.info-usulan .ikon{flex:none}.info-usulan span{flex:1;min-width:200px}
