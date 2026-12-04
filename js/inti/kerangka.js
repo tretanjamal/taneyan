@@ -35,9 +35,17 @@
       <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a></nav>
       <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/akun.html', 'Akun guru'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
       <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/privasi.html', 'Kebijakan privasi'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
-      <div class="kaki-bawah"><div class="lebar"><p>© ${new Date().getFullYear()} Taneyan. Hak cipta setiap karya milik guru pembuatnya dan dipakai sesuai izin yang dipilih.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
+      <div class="kaki-bawah"><div class="lebar"><p>© ${new Date().getFullYear()} Taneyan. Hak cipta setiap karya milik guru pembuatnya dan dipakai sesuai izin yang dipilih.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p><button type="button" class="tbl pasang-aplikasi" id="pasang-aplikasi" hidden>${ikon('unduh')}Pasang aplikasi Taneyan</button>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
     document.body.insertAdjacentHTML('beforeend', bawah([['beranda', 'index.html', 'Beranda', 'rumah'], ['jelajah', 'halaman/jelajah.html', 'Jelajah', 'cari'], ['kirim', 'halaman/kirim.html', 'Kirim', 'kirim'], ['lacak', 'halaman/lacak.html', 'Lacak', 'jam'], ['akun', 'halaman/akun.html', 'Akun', 'orang']], 'kirim'));
     pasangMenu();
+    /* aplikasi: bisa dipasang di HP, hemat kuota, tetap terbuka saat sinyal hilang (sw.js) */
+    if ('serviceWorker' in navigator && !S.contoh && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      addEventListener('load', () => navigator.serviceWorker.register(U.akar + 'sw.js?v=' + KONFIG.VERSI, { scope: U.akar }).catch(() => {}));
+      let ajak = null; const tp = document.getElementById('pasang-aplikasi');
+      addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ajak = e; if (tp) tp.hidden = false; });
+      addEventListener('appinstalled', () => { if (tp) tp.hidden = true; U.pesan('Taneyan sudah terpasang di layar utama.'); });
+      if (tp) tp.onclick = async () => { if (!ajak) return; ajak.prompt(); await ajak.userChoice.catch(() => {}); ajak = null; tp.hidden = true; };
+    }
   }
   /* pengumuman dari Pengaturan tampil setelah data dimuat */
   const pengumuman = () => { const t = S.pengaturan().pengumuman, el = document.getElementById('bilah-teks'); if (t && el) el.textContent = t; };

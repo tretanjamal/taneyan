@@ -51,7 +51,9 @@
   const jenis = (j) => `<span class="jenis j-${j}">${ikon(j)}${D.JENIS[j].tag}</span>`;
   /* tautan lengkap; di mode contoh penerima ikut membuka mode contoh */
   const tautanKarya = (k) => new URL(ke('halaman/karya.html', Object.assign({ id: k.id }, S.contoh && Api.sambung ? { contoh: 1 } : {})), location.href).href;
-  const wa = (k) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautanKarya(k)}`);
+  /* halaman bagikan k/<ID>/ (dibuat saat terbit) memberi pratinjau judul dan sampul di WhatsApp */
+  const tautanBagikan = (k) => new URL(ke('k/' + k.id + '/'), location.href).href;
+  const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautan || tautanKarya(k)}`);
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
   const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
@@ -99,5 +101,22 @@
   const skrip = (p) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = akar + p + '?v=' + KONFIG.VERSI; s.onload = ok; s.onerror = no; document.head.append(s); });
   const kosong = (judul, teks, href, tombol) => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><h2>${esc(judul)}</h2><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, bungkus, foto, inisial, kecilkan, tombolGoogle };
+  /* tombol unggah berbahasa Indonesia menggantikan tombol bawaan peramban ("Choose File") */
+  const rapikanBerkas = () => document.querySelectorAll('input[type=file]:not([data-rapi])').forEach((i) => {
+    if (!i.id) i.id = 'berkas-' + Math.random().toString(36).slice(2, 8);
+    i.dataset.rapi = '1'; i.classList.add('berkas-asli');
+    const w = document.createElement('span'); w.className = 'pilih-berkas'; w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = `<label class="tbl" for="${i.id}">${typeof ikon === 'function' ? ikon('kirim') : ''}Pilih file</label><span class="nama-berkas">Belum ada file dipilih</span>`;
+    w.onclick = (e) => { if (e.target === w) i.click(); };
+    i.after(w);
+  });
+  document.addEventListener('change', (e) => {
+    const i = e.target; if (!i.matches || !i.matches('input[type=file][data-rapi]')) return;
+    const s = i.nextElementSibling && i.nextElementSibling.querySelector('.nama-berkas'), f = i.files && i.files[0];
+    if (s) { s.textContent = f ? `${f.name} (${ukuran(f.size)})` : 'Belum ada file dipilih'; s.classList.toggle('ada', !!f); }
+  });
+  if (typeof MutationObserver === 'function') new MutationObserver(rapikanBerkas).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', rapikanBerkas);
+
+  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, bungkus, foto, inisial, kecilkan, tombolGoogle };
 })();

@@ -22,6 +22,8 @@ Kerangka.publik(async function () {
   Penampil.tampil(isi, k);
   const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(U.tautanKarya(k), 'Tautan disalin')]];
   $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan ke WhatsApp</a>`;
+  // karya yang baru terbit belum punya halaman bagikan sampai situs diterbitkan ulang
+  if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok && a) a.href = U.wa(k, U.tautanBagikan(k)); }).catch(() => {});
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
   if (!k.kreator) { const p = $('.pembuat'); p.removeAttribute('href'); $('.lihat-kreator').remove(); }
   if (!k.contoh) S.lihat(k.id).then((n) => { if (n !== null) $('#jml').textContent = angka(n); });

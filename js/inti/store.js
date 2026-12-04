@@ -78,7 +78,7 @@
     pengaturan: () => (dasbor || publik || {}).pengaturan || { terima: true, target: 4, pengumuman: '', maksMb: 15 },
     /* ---- publik ---- */
     detail: (id) => Api.panggil('karya', { id }),
-    async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id }, 180000))); },
+    async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: [k.tglTerbit, k.isi && k.isi.berkas && k.isi.berkas.nama, k.isi && k.isi.berkas && k.isi.berkas.ukuran].join('|') }, 180000))); },
     lacak: (kode) => Api.panggil('lacak', { kode: urai(kode) }),
     async kirim(d, berkas, kode) {
       const isi = JSON.parse(JSON.stringify(d));
