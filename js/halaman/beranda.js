@@ -29,7 +29,18 @@ Kerangka.publik(function () {
     <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span></span></a>`)).join('')}</div>`);
   else $('#bagian-pilihan').hidden = true;
 
-  isi('baru', t.slice().sort((a, b) => b.tglTerbit - a.tglTerbit).slice(0, 8).map(kartu).join(''));
+  /* baru terbit: 8 karya dulu, tombol menambah 8 lagi */
+  const urutBaru = t.slice().sort((a, b) => b.tglTerbit - a.tglTerbit), wadahBaru = $('#baru');
+  let tampil = 0;
+  const tombolLagi = document.createElement('p'); tombolLagi.className = 'lagi';
+  const tambahBaru = () => {
+    wadahBaru.insertAdjacentHTML('beforeend', urutBaru.slice(tampil, tampil + 8).map(kartu).join(''));
+    tampil = Math.min(urutBaru.length, tampil + 8);
+    const sisa = urutBaru.length - tampil;
+    tombolLagi.innerHTML = sisa > 0 ? `<button class="tbl" type="button">Tampilkan ${Math.min(8, sisa)} karya lagi</button><span>${tampil} dari ${urutBaru.length} karya</span>` : `<a class="tbl" href="${ke('halaman/jelajah.html')}">Jelajahi semua dengan saringan</a><span>Semua ${urutBaru.length} karya sudah tampil</span>`;
+    const tb = $('button', tombolLagi); if (tb) tb.onclick = () => { const k = wadahBaru.children.length; tambahBaru(); const el = wadahBaru.children[k]; if (el) { const a = el.querySelector('a') || el; a.focus({ preventScroll: true }); } };
+  };
+  wadahBaru.innerHTML = ''; wadahBaru.after(tombolLagi); tambahBaru();
 
   const n = t.reduce((o, k) => { o[k.mapel] = (o[k.mapel] || 0) + 1; return o; }, {});
   isi('mapel', Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, x]) => `<a href="${ke('halaman/jelajah.html', { mapel: m })}" style="${Grafis.warnaMapel(m)}">${Grafis.motifMapel(m)}<strong>${esc(m)}</strong><span>${x} karya</span></a>`).join(''));
