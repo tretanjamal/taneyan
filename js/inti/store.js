@@ -101,10 +101,12 @@
     /* ---- akun guru ---- */
     kontributor: sesiK,
     async daftarAkun(d) { return simpanK(await Api.panggil('daftarKontributor', d)); },
-    async masukAkun(pengguna, sandi) { return simpanK(await Api.panggil('masukKontributor', { pengguna, sandi })); },
+    async masukAkun(pengguna, sandi, kredensial) { return simpanK(await Api.panggil('masukKontributor', kredensial ? { pengguna, sandi, kredensial } : { pengguna, sandi })); },
     async masukGoogle(kredensial) { const h = await Api.panggil('masukGoogle', { kredensial }); return h.token ? simpanK(h) : h; },
     async saya() { const h = await mintaK('saya', {}); profilK(h.profil); return h; },
     async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); lama.buang('publik'); return h; },
+    async hubungkanGoogle(kredensial) { return simpanK(await mintaK('hubungkanGoogle', { kredensial })); },
+    async putuskanGoogle() { return simpanK(await mintaK('putuskanGoogle', {})); },
     async gantiSandiAkun(l, b) { return simpanK(await mintaK('gantiSandiKontributor', { lama: l, baru: b })); },
     keluarAkun: () => lama.buang('kontributor'),
     async gantiSandi(l, b) { const s = await minta('gantiSandi', { lama: l, baru: b }); tab.taruh('sesi', JSON.stringify(s)); return s; },

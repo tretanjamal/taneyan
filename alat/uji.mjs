@@ -257,4 +257,31 @@ uji('masuk dengan Google: kontributor dan petugas', () => {
   ok(kirim('ubahAkun', { token: t, pengguna: 'kabid', aktif: false })); galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.k' }), 'login');
 }, kodeGoogle);
 
+uji('akun manual dan akun Google tersambung, tidak ganda', () => {
+  globalThis.KREDENSIAL_GOOGLE = { 'a.b.p': GT({ sub: '2222222222', email: 'budi.pribadi@gmail.com', name: 'Budi Santoso' }), 'a.b.q': GT({ sub: '3333333333', email: 'ani.lain@gmail.com', name: 'Orang Lain' }), 'a.b.r': GT({ sub: '4444444444', email: 'siti.aminah12@guru.sd.belajar.id', name: 'Siti' }) };
+  setel('Pengaturan', 'google_client_id', 'nilai', GID);
+  const m = ok(kirim('daftarKontributor', { nama: 'Budi Santoso, S.Pd', pengguna: 'budi.s', sandi: 'rahasia123' }));
+  const h = ok(kirim('masukGoogle', { kredensial: 'a.b.p' })); assert.equal(h.baru, true); assert.deepEqual(h.mirip, [{ akun: 'bu***s', sekolah: '' }]);
+  galat(kirim('masukKontributor', { pengguna: 'budi.s', sandi: 'salah12345', kredensial: 'a.b.p' }), 'login');
+  const t = ok(kirim('masukKontributor', { pengguna: 'budi.s', sandi: 'rahasia123', kredensial: 'a.b.p' }));
+  assert.deepEqual(t.google, { ok: true }); assert.equal(t.profil.google, true); assert.equal(t.profil.id, m.profil.id); assert.equal(t.profil.email, '');
+  assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.p' })).profil.id, m.profil.id);
+  galat(kirim('daftarKontributor', { kredensial: 'a.b.p' }), 'kembar');
+  assert.equal(ok(kirim('masukKontributor', { pengguna: 'budi.s', sandi: 'rahasia123' })).profil.id, m.profil.id);
+  // akun Google yang sama tidak bisa ditautkan ke akun lain; masuk dengan sandi tetap berhasil
+  const ani = ok(kirim('daftarKontributor', { nama: 'Ani', pengguna: 'ani.w', sandi: 'rahasia123' }));
+  galat(kirim('hubungkanGoogle', { token: ani.token, kredensial: 'a.b.p' }), 'kembar');
+  const x = ok(kirim('masukKontributor', { pengguna: 'ani.w', sandi: 'rahasia123', kredensial: 'a.b.p' })); assert.equal(x.google.ok, false); assert.equal(x.profil.google, false);
+  // dari halaman akun: hubungkan lalu putuskan
+  const y = ok(kirim('hubungkanGoogle', { token: ani.token, kredensial: 'a.b.q' })); assert.equal(y.profil.google, true);
+  galat(kirim('saya', { token: ani.token }), 'sesi_kontributor');
+  assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.q' })).profil.id, ani.profil.id);
+  const z = ok(kirim('putuskanGoogle', { token: y.token })); assert.equal(z.profil.google, false);
+  assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.q' })).baru, true);
+  // akun yang dibuat dengan Google belum punya sandi: tidak boleh diputuskan
+  const g = ok(kirim('daftarKontributor', { kredensial: 'a.b.q' })); galat(kirim('putuskanGoogle', { token: g.token }), 'isian');
+  // email belajar.id di data diri cukup untuk tersambung otomatis
+  const sid = idAkun(); assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.r' })).profil.id, sid);
+}, kodeGoogle);
+
 console.log('\n' + lulus + ' uji lulus' + (process.exitCode ? ', ada yang gagal.' : '.'));

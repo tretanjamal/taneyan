@@ -63,7 +63,7 @@ function jawab_(isi) {
 
 /* Aksi tanpa login. */
 var PUBLIK_ = { daftar: daftar_, karya: karya_, berkas: berkas_, sampul: sampul_, kirim: kirim_, lacak: lacak_, revisi: revisi_, pakai: pakai_, lihat: lihat_, masuk: masuk_, masukGoogleDasbor: masukGoogleDasbor_,
-  daftarKontributor: daftarKontributor_, masukKontributor: masukKontributor_, masukGoogle: masukGoogle_, saya: saya_, ubahProfil: ubahProfil_, gantiSandiKontributor: gantiSandiKontributor_ };
+  daftarKontributor: daftarKontributor_, masukKontributor: masukKontributor_, masukGoogle: masukGoogle_, hubungkanGoogle: hubungkanGoogle_, putuskanGoogle: putuskanGoogle_, saya: saya_, ubahProfil: ubahProfil_, gantiSandiKontributor: gantiSandiKontributor_ };
 /* Aksi dashboard dan peran yang boleh memakainya. Yang tidak tertulis di sini selalu ditolak. */
 var SEMUA_ = ['admin', 'kurator', 'pimpinan'], ADMIN_ = ['admin'];
 var DASBOR_ = {
@@ -715,12 +715,62 @@ function masukKontributor_(m) {
     return x && x._sandi && h === x._sandi ? x : null;
   }, 'Nama pengguna atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.');
   catat_(p.pengguna, 'kontributor masuk', '');
-  return sesiKontributorBaru_(p);
+  // Guru yang mendaftar manual lalu memilih Google: setelah sandinya benar, akun Google langsung ditautkan.
+  var gagal = '';
+  if (m.kredensial) {
+    try { p = tautkanGoogle_(p, akunGoogle_(m.kredensial)); } catch (e) { if (!e.tolak) throw e; gagal = e.message; }
+  }
+  var h = sesiKontributorBaru_(p);
+  if (m.kredensial) h.google = gagal ? { ok: false, pesan: gagal } : { ok: true };
+  return h;
+}
+
+/* Nama tanpa gelar dan tanda baca, untuk mengenali akun yang mungkin sama. */
+function rapiNamaAkun_(n) { return teks_(n).split(',')[0].toLowerCase().replace(/[^a-z]/g, ''); }
+
+/* Nama pengguna disamarkan: cukup untuk dikenali pemiliknya, tidak untuk orang lain. */
+function samarkan_(u) {
+  var b = teks_(u).split('@'), d = b[0];
+  return d.slice(0, 2) + '***' + (d.length > 4 ? d.slice(-1) : '') + (b[1] ? '@' + b[1] : '');
+}
+
+/* Satu akun Google hanya untuk satu akun guru, dan satu akun guru hanya satu akun Google. */
+function tautkanGoogle_(p, g) {
+  return kunci_(function () {
+    var semua = semuaKontributor_(), kini = semua.filter(function (x) { return x.id === p.id; })[0];
+    if (kini.google === g.sub) return kini;
+    if (semua.some(function (x) { return x.id !== p.id && x.google === g.sub; })) tolak_('kembar', 'Akun Google ' + g.email + ' sudah terhubung ke akun guru lain. Masuk dengan Google untuk membuka akun itu, atau minta admin menggabungkan keduanya.');
+    if (kini.google) tolak_('kembar', 'Akun ini sudah terhubung ke akun Google lain. Putuskan dulu di halaman Akun saya.');
+    var isi = { google: g.sub };
+    if (!kini.email && /@([a-z0-9-]+\.)*belajar\.id$/.test(g.email) && !semua.some(function (x) { return x.id !== p.id && (x.email === g.email || x.pengguna === g.email); })) isi.email = g.email;
+    ubah_('Kontributor', kini._baris, isi);
+    barisLog_(kini.pengguna, 'menautkan akun Google', g.email);
+    return semuaKontributor_().filter(function (x) { return x.id === p.id; })[0];
+  });
+}
+
+function hubungkanGoogle_(m) {
+  var p = sesiKontributor_(m.token, true, true);
+  return sesiKontributorBaru_(tautkanGoogle_(p, akunGoogle_(m.kredensial)));
+}
+
+function putuskanGoogle_(m) {
+  var p = sesiKontributor_(m.token, true, true);
+  if (!p.google) return sesiKontributorBaru_(p);
+  if (!p._sandi) tolak_('isian', 'Buat kata sandi dulu agar akun tetap bisa dibuka setelah Google diputuskan.');
+  var q = kunci_(function () { ubah_('Kontributor', p._baris, { google: '' }); barisLog_(p.pengguna, 'memutuskan akun Google', ''); return semuaKontributor_().filter(function (x) { return x.id === p.id; })[0]; });
+  return sesiKontributorBaru_(q);
 }
 
 function masukGoogle_(m) {
   var g = akunGoogle_(m.kredensial), p = semuaKontributor_().filter(function (x) { return x.aktif && (x.google === g.sub || (!x.google && (x.email === g.email || x.pengguna === g.email))); })[0];
-  if (!p) return { baru: true, nama: g.nama, email: g.email };
+  if (!p) {
+    var h = { baru: true, nama: g.nama, email: g.email }, nm = rapiNamaAkun_(g.nama);
+    var mirip = nm.length < 4 ? [] : semuaKontributor_().filter(function (x) { return x.aktif && !x.google && rapiNamaAkun_(x.nama) === nm; }).slice(0, 3)
+      .map(function (x) { return { akun: samarkan_(x.pengguna), sekolah: x.sekolah }; });
+    if (mirip.length) h.mirip = mirip;
+    return h;
+  }
   // Akun dari kiriman lama: ditautkan ke Google saat pertama masuk dengan Google.
   if (!p.google) p = kunci_(function () { ubah_('Kontributor', p._baris, { google: g.sub, wajib_ganti: '' }); return semuaKontributor_().filter(function (x) { return x.id === p.id; })[0]; });
   catat_(p.pengguna, 'kontributor masuk dengan Google', '');

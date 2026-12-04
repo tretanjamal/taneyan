@@ -28,7 +28,7 @@ Kerangka.publik(async function () {
       <p class="bantu">${kirim ? 'Cukup sekali membuat akun. Data Bapak/Ibu tersimpan untuk kiriman berikutnya, dan semua karya terkumpul di satu halaman.' : 'Masuk untuk mengirim karya, memantau statusnya, dan memperbarui data diri.'}</p>
       ${pesan ? `<p class="info-draf">${esc(pesan)}</p>` : ''}
       <div class="tab-akun" role="tablist" aria-label="Masuk atau daftar"><button role="tab" type="button" id="t-masuk" aria-controls="f-masuk">Masuk</button><button role="tab" type="button" id="t-daftar" aria-controls="f-daftar">Daftar akun baru</button></div>
-      <form id="f-masuk" class="formulir" role="tabpanel" aria-labelledby="t-masuk" novalidate><label>Nama pengguna atau email<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Kata sandi<input name="sandi" type="password" autocomplete="current-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Masuk</button>
+      <form id="f-masuk" class="formulir" role="tabpanel" aria-labelledby="t-masuk" novalidate><div class="info-draf" id="info-taut" hidden></div><label>Nama pengguna atau email<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Kata sandi<input name="sandi" type="password" autocomplete="current-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Masuk</button>
         <p class="bantu kecil">Pernah mengirim karya sebelum ada akun? Nama penggunanya adalah email belajar.id Bapak/Ibu, dan kata sandi sementara dikirim admin lewat email belajar.id atau WhatsApp. Bisa juga langsung <b>Lanjutkan dengan Google</b> memakai email belajar.id.</p></form>
       <form id="f-daftar" class="formulir" role="tabpanel" aria-labelledby="t-daftar" novalidate><label>Nama lengkap<input name="nama" autocomplete="name" maxlength="80" required></label><label>Nama pengguna<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required><span class="bantu">Huruf kecil, angka, titik, atau garis bawah. Contoh: siti.aminah</span></label><label>Kata sandi<input name="sandi" type="password" autocomplete="new-password" required><span class="bantu">Paling sedikit 8 karakter.</span></label><label>Ulangi kata sandi<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Buat akun</button></form>
       <div class="atau" id="atau" hidden><span>atau</span></div><div id="google" class="tombol-google" hidden></div><p class="galat" id="g-google" role="alert" hidden></p>
@@ -36,10 +36,25 @@ Kerangka.publik(async function () {
     const pilih = (t) => ['masuk', 'daftar'].forEach((x) => { $('#t-' + x).setAttribute('aria-selected', x === t); $('#f-' + x).hidden = x !== t; });
     pilih(awal); $('#t-masuk').onclick = () => pilih('masuk'); $('#t-daftar').onclick = () => pilih('daftar');
     const fm = $('#f-masuk'), fd = $('#f-daftar');
+    let tunggu = null; // akun Google yang menunggu ditautkan setelah masuk dengan sandi
+    const tautNanti = (t) => {
+      tunggu = t; const i = $('#info-taut'); i.hidden = !t;
+      if (!t) return;
+      i.innerHTML = `Masuk sekali dengan nama pengguna dan kata sandi akun lama. Setelah itu <b>${esc(t.email)}</b> terhubung ke akun tersebut, dan berikutnya cukup <b>Lanjutkan dengan Google</b>. <button class="tautan" type="button" id="batal-taut">Batal</button>`;
+      $('#batal-taut').onclick = () => tautNanti(null);
+      pilih('masuk'); fm.elements.pengguna.focus();
+    };
     fm.onsubmit = (e) => {
       e.preventDefault(); const u = fm.elements.pengguna.value.trim(), p = fm.elements.sandi.value;
       if (!u || !p) return galat(fm, 'Isi nama pengguna dan kata sandi.');
-      kirimForm(fm, 'Memeriksa…', async () => selesaiMasuk(await S.masukAkun(u, p)));
+      kirimForm(fm, 'Memeriksa…', async () => {
+        const h = await S.masukAkun(u, p, tunggu && tunggu.kred);
+        if (h.google) {
+          const t = h.google.ok ? 'Akun Google terhubung. Berikutnya cukup Lanjutkan dengan Google.' : h.google.pesan;
+          if (lanjut && h.profil && !h.profil.wajibGanti && h.profil.lengkap) U.titip(t); else U.pesan(t, !h.google.ok);
+        }
+        selesaiMasuk(h);
+      });
     };
     fd.onsubmit = (e) => {
       e.preventDefault(); const v = (n) => fd.elements[n].value, u = v('pengguna').trim().toLowerCase();
@@ -52,12 +67,27 @@ Kerangka.publik(async function () {
       try {
         let h = await S.masukGoogle(kred);
         if (h.baru) {
-          if (!await U.tanya({ judul: 'Buat akun dengan Google?', isi: `Belum ada akun untuk ${h.email}. Buat akun guru baru atas nama ${h.nama}?`, ya: 'Buat akun' })) return;
+          const p = await pilihAkun(h);
+          if (p === 'punya') return tautNanti({ kred, email: h.email });
+          if (p !== 'baru') return;
           h = await S.daftarAkun({ kredensial: kred });
         }
         selesaiMasuk(h);
       } catch (e) { g.textContent = e.galat ? e.message : 'Masuk dengan Google gagal. Coba lagi.'; g.hidden = false; }
     }).then((ada) => { if (ada) $('#atau').hidden = false; }).catch(() => { /* tombol Google tidak wajib */ });
+  }
+
+  /* Akun Google belum dikenal: tanyakan dulu apakah guru sudah punya akun, agar tidak terbuat akun ganda. */
+  function pilihAkun(h) {
+    return new Promise((ok) => {
+      const d = document.createElement('dialog'), m = h.mirip || []; d.className = 'pilih-akun';
+      d.innerHTML = `<h2>Sudah punya akun Taneyan?</h2><p>Belum ada akun yang terhubung dengan <b>${esc(h.email)}</b>.</p>
+        ${m.length ? `<p class="info-draf">Sepertinya Bapak/Ibu sudah punya akun: ${m.map((x) => `<b>${esc(x.akun)}</b>${x.sekolah ? ` (${esc(x.sekolah)})` : ''}`).join(', ')}. Pilih <b>Saya sudah punya akun</b> agar tidak menjadi dua akun.</p>` : '<p>Bila dulu sudah mendaftar dengan nama pengguna dan kata sandi, pilih <b>Saya sudah punya akun</b>. Akun Google akan disambungkan ke akun itu, tidak dibuat akun baru.</p>'}
+        <div class="aksi"><button class="tbl" value="batal">Batal</button><button class="tbl ${m.length ? '' : 'utama'}" value="baru">Buat akun baru</button><button class="tbl ${m.length ? 'utama' : ''}" value="punya">Saya sudah punya akun</button></div>`;
+      d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) d.close(b.value); });
+      d.addEventListener('close', () => { ok(d.returnValue); d.remove(); });
+      document.body.append(d); d.showModal();
+    });
   }
 
   /* ---------- akun dari kiriman lama: wajib mengganti sandi sementara ---------- */
@@ -101,9 +131,22 @@ Kerangka.publik(async function () {
         ${tx('nip', 'NIP atau NUPTK', { maks: 24, contoh: 'NIP 18 angka, NUPTK 16 angka' })}
         <p class="bantu">WhatsApp, email, dan NIP atau NUPTK hanya dilihat admin dan kurator, tidak tampil di portal. Perubahan nama, sekolah, dan foto ikut memperbarui semua karya Bapak/Ibu.</p>
         <p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Simpan data diri</button></form></section>
+      <section class="panel-akun" id="akun-google" hidden><h2>Masuk dengan Google</h2>${p.google
+        ? `<p>Akun ini sudah terhubung dengan Google. Bapak/Ibu bisa masuk dengan tombol <b>Lanjutkan dengan Google</b>${p.punyaSandi ? ' atau dengan nama pengguna dan kata sandi' : ''}.</p>${p.punyaSandi ? '<button class="tbl kecil" type="button" id="putus-google">Putuskan dari Google</button>' : ''}`
+        : '<p class="bantu">Hubungkan akun Google, misalnya email belajar.id, agar bisa masuk tanpa mengetik kata sandi. Akun tetap satu dan semua karya tetap di sini.</p><div id="taut-google" class="tombol-google" hidden></div>'}<p class="galat" role="alert" hidden></p></section>
       <section class="panel-akun" id="sandi"><h2>${p.punyaSandi ? 'Ganti kata sandi' : 'Buat kata sandi'}</h2>${p.punyaSandi ? '' : '<p class="bantu">Akun ini masuk dengan Google. Buat kata sandi bila ingin bisa masuk juga dengan nama pengguna.</p>'}<form id="f-ganti" class="formulir" novalidate>${p.punyaSandi ? '<label>Kata sandi lama<input name="lama" type="password" autocomplete="current-password" required></label>' : ''}<label>Kata sandi baru<input name="baru" type="password" autocomplete="new-password" required></label><label>Ulangi kata sandi baru<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl" type="submit">Simpan kata sandi</button></form></section></div></div>`;
 
     $('#keluar').onclick = () => { S.keluarAkun(); U.pesan('Anda sudah keluar.'); tampil(); };
+    const ag = $('#akun-google'), gg = $('.galat', ag);
+    if (p.google) ag.hidden = !S.pengaturan().googleClientId && !p.punyaSandi;
+    else U.tombolGoogle($('#taut-google'), 'continue_with', async (kred) => {
+      galat(ag, '');
+      try { await S.hubungkanGoogle(kred); U.pesan('Akun Google terhubung. Berikutnya cukup Lanjutkan dengan Google.'); tampil(); } catch (e) { galat(ag, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
+    }).then((ada) => { ag.hidden = !ada; }).catch(() => { /* tombol Google tidak wajib */ });
+    if ($('#putus-google')) $('#putus-google').onclick = async () => {
+      if (!await U.tanya({ judul: 'Putuskan dari Google?', isi: 'Setelah diputuskan, masuk hanya dengan nama pengguna dan kata sandi. Akun Google bisa dihubungkan lagi kapan saja.', ya: 'Putuskan' })) return;
+      try { await S.putuskanGoogle(); U.pesan('Akun Google sudah diputuskan.'); tampil(); } catch (e) { galat(ag, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
+    };
     const fp = $('#f-profil');
     fp.addEventListener('input', async (e) => {
       const t = e.target;
