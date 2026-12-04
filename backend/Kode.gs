@@ -1023,10 +1023,25 @@ function kunjung_(m) {
   if (!/^[0-9a-f-]{32,40}$/.test(teks_(m.perangkat))) tolak_('permintaan', 'Muat ulang halaman, lalu coba lagi.');
   batas_('kunjung', 3000, 600);
   return kunci_(function () {
+    awaliPengunjung_(p);
     p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + 1));
     if (!p.getProperty('PENGUNJUNG_SEJAK')) p.setProperty('PENGUNJUNG_SEJAK', hariIni_());
     return statistik_();
   });
+}
+/* Sekali saja: kunjungan yang tercatat sebelum penghitung pengunjung ada (dibuka dan diunduhnya
+   halaman karya) ikut dijumlahkan, dan tanggal mulainya mundur ke karya pertama yang terbit. */
+function awaliPengunjung_(p) {
+  if (p.getProperty('PENGUNJUNG_LAMA') !== null) return;
+  var lama = 0, awal = '';
+  semua_().forEach(function (k) {
+    lama += k.dilihat || 0;
+    if (k.tglTerbit) { var t = Utilities.formatDate(new Date(k.tglTerbit), ZONA, 'yyyy-MM-dd'); if (!awal || t < awal) awal = t; }
+  });
+  p.setProperty('PENGUNJUNG_LAMA', String(lama));
+  p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + lama));
+  var sejak = p.getProperty('PENGUNJUNG_SEJAK');
+  if (awal && (!sejak || awal < sejak)) p.setProperty('PENGUNJUNG_SEJAK', awal);
 }
 function statistik_() {
   var p = PropertiesService.getScriptProperties();

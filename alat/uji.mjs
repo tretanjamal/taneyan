@@ -384,8 +384,11 @@ uji('tantangan karya: ikut saat dikirim, admin memilih karya terpilih', () => {
   galat(kirim('simpanTantangan', { token: t, id: lewat, judul: 'A', deskripsi: 'B', mulai: hari(0), selesai: hari(1) }), 'tidak_ada');
 });
 uji('pengunjung portal bertambah setiap halaman dibuka atau dimuat ulang', () => {
+  const lama = ok(kirim('daftar', {})).karya.reduce((n, k) => n + (k.dilihat || 0), 0), pr = s.simpanan.prop;
+  delete pr.PENGUNJUNG; delete pr.PENGUNJUNG_LAMA; delete pr.PENGUNJUNG_SEJAK;
   const p = klien(), awal = ok(kirim('kunjung', { perangkat: p })).pengunjung;
-  assert.ok(awal >= 1); galat(kirim('kunjung', { perangkat: 'bukan perangkat' }), 'permintaan');
+  assert.equal(awal, lama + 1, 'kunjungan lama halaman karya ikut dihitung sekali');
+  assert.equal(String(pr.PENGUNJUNG_LAMA), String(lama)); galat(kirim('kunjung', { perangkat: 'bukan perangkat' }), 'permintaan');
   assert.equal(ok(kirim('kunjung', { perangkat: p })).pengunjung, awal + 1);
   ok(kirim('daftar', {}));
   assert.equal(ok(kirim('kunjung', { perangkat: p })).pengunjung, awal + 2);
