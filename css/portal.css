@@ -102,7 +102,7 @@ details.tanya{border-bottom:1px solid var(--garis)}details.tanya summary{cursor:
 .profil-kepala{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:8px 0 22px}.profil-kepala>div:not(.profil-aksi){flex:1;min-width:220px}
 .profil-kepala .foto{width:104px;height:104px;font-size:34px}.profil-kepala h1{font-size:32px;margin-bottom:2px}.profil-kepala p{color:var(--redup)}
 .profil-aksi{display:flex;flex-wrap:wrap;gap:10px}
-.profil-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 24px}.profil-angka div{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:14px 18px}
+.profil-angka{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 24px}.profil-angka div{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:14px 18px}
 .profil-angka dt{font-size:13px;color:var(--redup);font-weight:600}.profil-angka dd{margin:0;font-size:28px;font-weight:800;color:var(--dalam)}
 .akun-kisi{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
 .karya-saya{list-style:none;padding:0;margin:0;display:grid;gap:12px}
@@ -122,6 +122,6 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 .kreator-jenis{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.kreator-jenis b{margin-left:6px;color:var(--tinta)}
 .bagian-kreator{margin:8px 0 64px}
 @media(max-width:900px){.akun-kisi{grid-template-columns:1fr}.gerbang{grid-template-columns:1fr}.gerbang-gambar{display:none}}
-@media(max-width:760px){.profil-angka{grid-template-columns:repeat(2,1fr)}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}}
+@media(max-width:760px){.profil-angka{gap:8px}.profil-angka dt{font-size:12px}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}}
 .ringkas-akun{display:flex;gap:18px;align-items:center;background:var(--garam);border:1px solid var(--garis2);border-radius:var(--r);padding:16px;margin-bottom:12px}.ringkas-akun>div{display:grid;gap:2px;font-size:14px;color:var(--redup)}.ringkas-akun strong{font-size:17px;color:var(--tinta)}.ringkas-akun .foto.besar{width:84px;height:84px;font-size:26px;background:var(--dalam);color:#fff}
 @media(min-width:901px) and (max-width:1120px){#nav{gap:14px}#nav a{font-size:14px!important;white-space:nowrap}#nav .tbl{padding-inline:12px}}

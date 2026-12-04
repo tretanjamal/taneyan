@@ -24,7 +24,7 @@ Kerangka.publik(function () {
 
   Object.keys(D.JENIS).forEach((j) => { isi('n-' + j, t.filter((k) => k.jenis === j).length + ' karya terbit'); });
 
-  const pilihan = t.filter((k) => k.pilihan).sort((a, b) => b.dipakai - a.dipakai), u = pilihan[0];
+  const pilihan = t.filter((k) => k.pilihan).sort((a, b) => (b.dilihat || 0) - (a.dilihat || 0)), u = pilihan[0];
   if (u) isi('pilihan', U.bungkus(u, `<a class="unggulan" href="${ke('halaman/karya.html', { id: u.id })}">${Grafis.sampul(u)}<span class="unggulan-isi">${jenis(u.jenis)}<h3>${esc(u.judul)}</h3><p>${esc(u.deskripsi)}</p><p>${esc(u.guru.nama)}, ${esc(u.guru.sekolah)}</p></span></a>`) + `
     <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span></span></a>`)).join('')}</div>`);
   else $('#bagian-pilihan').hidden = true;
@@ -41,12 +41,12 @@ Kerangka.publik(function () {
     if (!m.includes(f.mapel)) f.mapel = '';
     el.innerHTML = `<option value="">Mapel</option>${m.map((x) => `<option${x === f.mapel ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
   };
-  const skor = (k) => (k.dilihat || 0) + (k.dipakai || 0) * 5;
+  const skor = (k) => k.dilihat || 0;
   const susun = () => t.filter((k) => (!f.jenjang || k.jenjang === f.jenjang) && (!f.jenis || k.jenis === f.jenis) && (!f.mapel || k.mapel === f.mapel))
-    .sort((a, b) => f.urut === 'populer' ? skor(b) - skor(a) || b.tglTerbit - a.tglTerbit : f.urut === 'dipakai' ? (b.dipakai || 0) - (a.dipakai || 0) || b.tglTerbit - a.tglTerbit : b.tglTerbit - a.tglTerbit);
+    .sort((a, b) => f.urut === 'populer' ? skor(b) - skor(a) || b.tglTerbit - a.tglTerbit : b.tglTerbit - a.tglTerbit);
   let urutBaru = [], tampil = 0;
   const tombolLagi = document.createElement('p'); tombolLagi.className = 'lagi'; wadahBaru.after(tombolLagi);
-  const keJelajah = () => ke('halaman/jelajah.html', Object.assign({}, f.jenjang ? { jenjang: f.jenjang } : {}, f.jenis ? { jenis: f.jenis } : {}, f.mapel ? { mapel: f.mapel } : {}, f.urut === 'dipakai' ? { urut: 'dipakai' } : f.urut === 'populer' ? { urut: 'populer' } : {}));
+  const keJelajah = () => ke('halaman/jelajah.html', Object.assign({}, f.jenjang ? { jenjang: f.jenjang } : {}, f.jenis ? { jenis: f.jenis } : {}, f.mapel ? { mapel: f.mapel } : {}, f.urut === 'populer' ? { urut: 'populer' } : {}));
   const tambahBaru = () => {
     wadahBaru.insertAdjacentHTML('beforeend', urutBaru.slice(tampil, tampil + 8).map(kartu).join(''));
     tampil = Math.min(urutBaru.length, tampil + 8);

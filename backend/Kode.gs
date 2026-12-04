@@ -1147,7 +1147,7 @@ function imporContoh_(m, siapa) {
         sumber: k.isi && k.isi.sumber === 'formulir' ? 'formulir' : 'bawaan', rencana: k.isi && k.isi.sumber === 'formulir' ? JSON.stringify(k.isi).slice(0, 45000) : '', isi_contoh: k.isi && k.isi.sumber === 'formulir' ? '' : JSON.stringify(k.isi || {}).slice(0, 45000),
         dikirim: teksWaktu_(new Date(Number(k.tgl) || Date.now())), terbit: k.status === 'terbit' ? teksWaktu_(new Date(Number(k.tglTerbit) || Date.now())) : '',
         nilai_kurikulum: n.kurikulum || '', nilai_isi: n.isi || '', nilai_sajian: n.sajian || '', nilai_mendalam: n.mendalam || '', catatan: bersih_(k.catatan, 600), kurator: k.status === 'baru' ? '' : 'Kurator Contoh',
-        dipakai: parseInt(k.dipakai, 10) || 0, pilihan: k.pilihan ? 'ya' : '', contoh: 'ya', riwayat: JSON.stringify(Array.isArray(k.riwayat) ? k.riwayat : []).slice(0, 45000), id_klien: kl });
+        dipakai: parseInt(k.dipakai, 10) || 0, dilihat: parseInt(k.dilihat, 10) || 0, pilihan: k.pilihan ? 'ya' : '', contoh: 'ya', riwayat: JSON.stringify(Array.isArray(k.riwayat) ? k.riwayat : []).slice(0, 45000), id_klien: kl });
     });
     tambah_('Karya', baris);
     barisLog_(siapa.pengguna, 'memuat karya contoh', baris.length + ' karya');

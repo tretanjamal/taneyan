@@ -3,7 +3,7 @@ Kerangka.publik(function () {
   const { $, $$, esc, opsi, kartu, param, alamat, kosong, ke } = U, PER = 12;
   const semuaMapel = (j) => [...new Set((j ? [j] : Object.keys(D.JENJANG)).flatMap((x) => D.JENJANG[x].mapel))];
   const sah = (v, l) => (l.includes(v) ? v : '');
-  const f = { q: param.get('q') || '', jenis: sah(param.get('jenis'), Object.keys(D.JENIS)), jenjang: sah(param.get('jenjang'), Object.keys(D.JENJANG)), mapel: sah(param.get('mapel'), semuaMapel('')), kec: sah(param.get('kec'), D.KECAMATAN), urut: sah(param.get('urut'), ['populer', 'dipakai', 'judul']) };
+  const f = { q: param.get('q') || '', jenis: sah(param.get('jenis'), Object.keys(D.JENIS)), jenjang: sah(param.get('jenjang'), Object.keys(D.JENJANG)), mapel: sah(param.get('mapel'), semuaMapel('')), kec: sah(param.get('kec'), D.KECAMATAN), urut: sah(param.get('urut') === 'dipakai' ? 'populer' : param.get('urut'), ['populer', 'judul']) };
   let tampil = PER;
   const form = $('#saring'), urut = $('#urut');
   const radio = (nama, daftar, pilih) => daftar.map(([v, t]) => `<label class="baris-radio"><input type="radio" name="${nama}" value="${v}"${v === pilih ? ' checked' : ''}><span>${t}</span></label>`).join('');
@@ -18,7 +18,7 @@ Kerangka.publik(function () {
   }
   const saring = () => { const kata = f.q.toLowerCase().split(/\s+/); return S.terbit().filter((k) => (!f.jenis || k.jenis === f.jenis) && (!f.jenjang || k.jenjang === f.jenjang) && (!f.mapel || k.mapel === f.mapel) && (!f.kec || k.guru.kecamatan === f.kec) &&
     kata.every((w) => [k.judul, k.topik, k.mapel, k.deskripsi, k.kelas, k.guru.nama, k.guru.sekolah, k.guru.kecamatan].join(' ').toLowerCase().includes(w)))
-    .sort((a, b) => f.urut === 'populer' ? ((b.dilihat || 0) + b.dipakai * 5) - ((a.dilihat || 0) + a.dipakai * 5) || b.tglTerbit - a.tglTerbit : f.urut === 'dipakai' ? b.dipakai - a.dipakai : f.urut === 'judul' ? a.judul.localeCompare(b.judul) : b.tglTerbit - a.tglTerbit); };
+    .sort((a, b) => f.urut === 'populer' ? (b.dilihat || 0) - (a.dilihat || 0) || b.tglTerbit - a.tglTerbit : f.urut === 'judul' ? a.judul.localeCompare(b.judul) : b.tglTerbit - a.tglTerbit); };
   function gambar(ulang) {
     if (ulang) tampil = PER;
     const h = saring();
@@ -34,7 +34,7 @@ Kerangka.publik(function () {
     if (e.target.name === 'jenjang') { const m = semuaMapel(f.jenjang); if (!m.includes(f.mapel)) f.mapel = ''; form.elements.mapel.innerHTML = opsi(m, f.mapel, 'Semua mapel'); }
     gambar(true);
   };
-  urut.innerHTML = opsi([['', 'Terbaru'], ['populer', 'Terpopuler'], ['dipakai', 'Paling sering dipakai'], ['judul', 'Judul A sampai Z']], f.urut);
+  urut.innerHTML = opsi([['', 'Terbaru'], ['populer', 'Terpopuler'], ['judul', 'Judul A sampai Z']], f.urut);
   urut.onchange = () => { f.urut = urut.value; gambar(true); };
   const ts = $('.saring-ringkas'); ts.onclick = () => { const b = form.classList.toggle('buka'); ts.setAttribute('aria-expanded', b); ts.textContent = b ? 'Tutup saringan' : 'Saring karya'; };
   isiForm(); gambar();

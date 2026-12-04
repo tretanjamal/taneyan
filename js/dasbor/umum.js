@@ -18,7 +18,7 @@
   function csv(l) {
     const s = (v) => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const kep = ['Kode', 'Judul', 'Jenis', 'Jenjang', 'Kelas', 'Mata pelajaran', 'Topik', 'Guru', 'Sekolah', 'Kecamatan', 'Status', 'Dikirim', 'Terbit', 'Dipakai', ...D.RUBRIK.map((r) => r[1])], ptg = (t) => t ? new Date(t).toLocaleDateString('sv') : '';
-    const brs = l.map((k) => [k.kode || '', k.judul, J[k.jenis].nama, D.JENJANG[k.jenjang].nama, k.kelas, k.mapel, k.topik, k.guru.nama, k.guru.sekolah, k.guru.kecamatan, D.STATUS[k.status].nama, ptg(k.tgl), ptg(k.tglTerbit), k.dipakai, ...D.RUBRIK.map((r) => k.nilai ? k.nilai[r[0]] : '')]);
+    const brs = l.map((k) => [k.kode || '', k.judul, J[k.jenis].nama, D.JENJANG[k.jenjang].nama, k.kelas, k.mapel, k.topik, k.guru.nama, k.guru.sekolah, k.guru.kecamatan, D.STATUS[k.status].nama, ptg(k.tgl), ptg(k.tglTerbit), k.dilihat || 0, ...D.RUBRIK.map((r) => k.nilai ? k.nilai[r[0]] : '')]);
     U.unduh(`data-karya-${ptg(Date.now())}.csv`, new Blob([String.fromCharCode(0xfeff) + [kep, ...brs].map((r) => r.map(s).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     U.pesan(`Data ${l.length} karya diunduh`);
   }

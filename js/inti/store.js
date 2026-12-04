@@ -86,14 +86,6 @@
       if (kode) isi.kode = urai(kode);
       return mintaK(kode ? 'revisi' : 'kirim', isi, berkas ? 240000 : 60000);
     },
-    sudahPakai: (id) => json(lama.ambil('pakai'), []).includes(id),
-    async pakai(id) {
-      const h = await Api.panggil('pakai', { id, perangkat: perangkat() }), p = json(lama.ambil('pakai'), []);
-      p.push(id); lama.taruh('pakai', JSON.stringify(p));
-      const k = publik && publik.karya.find((x) => x.id === id);
-      if (k) { k.dipakai = h.dipakai; lama.taruh('publik', JSON.stringify({ t: Date.now(), d: publik })); }
-      return h.dipakai;
-    },
     /* kunjungan dihitung sekali per perangkat dalam 6 jam; gagal tidak mengganggu halaman */
     async lihat(id) { try { return (await Api.panggil('lihat', { id, perangkat: perangkat() })).dilihat; } catch (e) { return null; } },
     draf: () => json(lama.ambil('draf'), null),

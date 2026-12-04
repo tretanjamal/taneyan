@@ -17,6 +17,6 @@ Kerangka.publik(async function () {
   else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://yukmain.id/taneyan/halaman/kreator.html?id=${encodeURIComponent(id)}">`);
   wadah.innerHTML = `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html')}">Jelajahi karya</a></li><li aria-current="page">${esc(g.nama)}</li></ol></nav>
     <section class="profil-kepala kreator">${U.foto(t)}<div><p class="kreator-label">Kreator</p><h1>${esc(g.nama)}</h1><p>${esc(g.sekolah)}, Kecamatan ${esc(g.kecamatan)}</p><p class="kreator-jenis">${perJenis.map(([j, n]) => `${jenis(j)}<b>${n}</b>`).join('')}</p></div></section>
-    <dl class="profil-angka"><div><dt>Karya terbit</dt><dd>${angka(l.length)}</dd></div><div><dt>Dilihat</dt><dd>${angka(jumlah('dilihat'))}</dd></div><div><dt>Dipakai guru lain</dt><dd>${angka(jumlah('dipakai'))}</dd></div><div><dt>Mata pelajaran</dt><dd>${angka(mapel.length)}</dd></div></dl>
+    <dl class="profil-angka"><div><dt>Karya terbit</dt><dd>${angka(l.length)}</dd></div><div><dt>Dipakai di kelas</dt><dd>${angka(jumlah('dilihat'))}</dd></div><div><dt>Mata pelajaran</dt><dd>${angka(mapel.length)}</dd></div></dl>
     <section class="bagian-kreator"><div class="kepala-bagian"><h2>Semua karya (${angka(l.length)})</h2></div><div class="kisi">${l.map(kartu).join('')}</div></section>`;
 }, document.getElementById('wadah'));
