@@ -13,7 +13,7 @@
     'Sampang': [3, 4], 'Camplong': [4, 4], 'Pangarengan': [2, 5] };
 
   const JENIS = {
-    gim: { nama: 'MPI dan gim edukasi', pendek: 'MPI', tag: 'Media Pembelajaran Interaktif', aksi: 'Mainkan', warna: '#B8352F', tua: '#8C2724',
+    gim: { nama: 'Media Pembelajaran Interaktif', pendek: 'MPI', tag: 'Media Pembelajaran Interaktif', aksi: 'Mainkan', warna: '#B8352F', tua: '#8C2724',
       ket: 'Multimedia interaktif dan permainan yang bisa langsung dimainkan murid.' },
     video: { nama: 'Video pembelajaran', pendek: 'Video', tag: 'Video', aksi: 'Tonton', warna: '#1F6FA8', tua: '#15507B',
       ket: 'Penjelasan materi, demonstrasi, atau dokumentasi praktik di kelas.' },

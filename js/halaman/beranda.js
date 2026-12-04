@@ -29,18 +29,42 @@ Kerangka.publik(function () {
     <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span></span></a>`)).join('')}</div>`);
   else $('#bagian-pilihan').hidden = true;
 
-  /* baru terbit: 8 karya dulu, tombol menambah 8 lagi */
-  const urutBaru = t.slice().sort((a, b) => b.tglTerbit - a.tglTerbit), wadahBaru = $('#baru');
-  let tampil = 0;
-  const tombolLagi = document.createElement('p'); tombolLagi.className = 'lagi';
+  /* daftar karya dengan saringan: urutan, jenjang, jenis, mata pelajaran. Bawaan: terbaru. */
+  const URUT = [['baru', 'Terbaru', 'Baru terbit'], ['populer', 'Terpopuler', 'Paling populer'], ['dipakai', 'Paling dipakai', 'Paling sering dipakai']];
+  const f = { urut: 'baru', jenjang: '', jenis: '', mapel: '' }, wadahBaru = $('#baru'), alat = $('#saring-beranda');
+  const ada = (kunci) => [...new Set(t.map(kunci))];
+  const pilih = (id, label, semua, daftar) => `<label class="sr" for="${id}">${label}</label><select id="${id}"><option value="">${semua}</option>${daftar.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select>`;
+  alat.innerHTML = `<div class="urut-tab" role="group" aria-label="Urutkan karya">${URUT.map(([v, n]) => `<button type="button" data-urut="${v}" aria-pressed="${v === f.urut}">${n}</button>`).join('')}</div>
+    <div class="saring-pilih">${pilih('sb-jenjang', 'Jenjang', 'Jenjang', Object.keys(D.JENJANG).filter((j) => ada((k) => k.jenjang).includes(j)).map((j) => [j, D.JENJANG[j].nama]))}${pilih('sb-jenis', 'Jenis karya', 'Jenis', Object.keys(D.JENIS).filter((j) => ada((k) => k.jenis).includes(j)).map((j) => [j, D.JENIS[j].tag]))}${pilih('sb-mapel', 'Mata pelajaran', 'Mapel', [])}</div>`;
+  const isiMapel = () => {
+    const el = $('#sb-mapel'), m = ada((k) => (!f.jenjang || k.jenjang === f.jenjang) ? k.mapel : '').filter(Boolean).sort((x, y) => x.localeCompare(y));
+    if (!m.includes(f.mapel)) f.mapel = '';
+    el.innerHTML = `<option value="">Mapel</option>${m.map((x) => `<option${x === f.mapel ? ' selected' : ''}>${esc(x)}</option>`).join('')}`;
+  };
+  const skor = (k) => (k.dilihat || 0) + (k.dipakai || 0) * 5;
+  const susun = () => t.filter((k) => (!f.jenjang || k.jenjang === f.jenjang) && (!f.jenis || k.jenis === f.jenis) && (!f.mapel || k.mapel === f.mapel))
+    .sort((a, b) => f.urut === 'populer' ? skor(b) - skor(a) || b.tglTerbit - a.tglTerbit : f.urut === 'dipakai' ? (b.dipakai || 0) - (a.dipakai || 0) || b.tglTerbit - a.tglTerbit : b.tglTerbit - a.tglTerbit);
+  let urutBaru = [], tampil = 0;
+  const tombolLagi = document.createElement('p'); tombolLagi.className = 'lagi'; wadahBaru.after(tombolLagi);
+  const keJelajah = () => ke('halaman/jelajah.html', Object.assign({}, f.jenjang ? { jenjang: f.jenjang } : {}, f.jenis ? { jenis: f.jenis } : {}, f.mapel ? { mapel: f.mapel } : {}, f.urut === 'dipakai' ? { urut: 'dipakai' } : f.urut === 'populer' ? { urut: 'populer' } : {}));
   const tambahBaru = () => {
     wadahBaru.insertAdjacentHTML('beforeend', urutBaru.slice(tampil, tampil + 8).map(kartu).join(''));
     tampil = Math.min(urutBaru.length, tampil + 8);
     const sisa = urutBaru.length - tampil;
-    tombolLagi.innerHTML = sisa > 0 ? `<button class="tbl" type="button">Tampilkan ${Math.min(8, sisa)} karya lagi</button><span>${tampil} dari ${urutBaru.length} karya</span>` : `<a class="tbl" href="${ke('halaman/jelajah.html')}">Jelajahi semua dengan saringan</a><span>Semua ${urutBaru.length} karya sudah tampil</span>`;
-    const tb = $('button', tombolLagi); if (tb) tb.onclick = () => { const k = wadahBaru.children.length; tambahBaru(); const el = wadahBaru.children[k]; if (el) { const a = el.querySelector('a') || el; a.focus({ preventScroll: true }); } };
+    tombolLagi.innerHTML = !urutBaru.length ? '' : sisa > 0 ? `<button class="tbl" type="button">Tampilkan ${Math.min(8, sisa)} karya lagi</button><span>${tampil} dari ${urutBaru.length} karya</span>` : `<a class="tbl" href="${keJelajah()}">Jelajahi dengan saringan lengkap</a><span>Semua ${urutBaru.length} karya sudah tampil</span>`;
+    const tb = $('button', tombolLagi); if (tb) tb.onclick = () => { const n = wadahBaru.children.length; tambahBaru(); const el = wadahBaru.children[n]; if (el) (el.querySelector('a') || el).focus({ preventScroll: true }); };
   };
-  wadahBaru.innerHTML = ''; wadahBaru.after(tombolLagi); tambahBaru();
+  const gambarBaru = () => {
+    urutBaru = susun(); tampil = 0;
+    $('#judul-karya').textContent = URUT.find((x) => x[0] === f.urut)[2];
+    $('#semua-karya').href = keJelajah();
+    wadahBaru.innerHTML = urutBaru.length ? '' : `<div class="kosong kecil"><p>Belum ada karya untuk pilihan ini.</p><button class="tbl" type="button" id="sb-reset">Tampilkan semua karya</button></div>`;
+    const rs = $('#sb-reset'); if (rs) rs.onclick = () => { Object.assign(f, { jenjang: '', jenis: '', mapel: '' }); ['sb-jenjang', 'sb-jenis'].forEach((i) => { $('#' + i).value = ''; }); isiMapel(); gambarBaru(); };
+    tambahBaru();
+  };
+  alat.addEventListener('click', (e) => { const b = e.target.closest('[data-urut]'); if (!b || b.dataset.urut === f.urut) return; f.urut = b.dataset.urut; $$('[data-urut]', alat).forEach((x) => x.setAttribute('aria-pressed', x === b)); gambarBaru(); });
+  alat.addEventListener('change', (e) => { const id = e.target.id.slice(3); f[id] = e.target.value; if (id === 'jenjang') isiMapel(); gambarBaru(); });
+  isiMapel(); gambarBaru();
 
   const n = t.reduce((o, k) => { o[k.mapel] = (o[k.mapel] || 0) + 1; return o; }, {});
   isi('mapel', Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, x]) => `<a href="${ke('halaman/jelajah.html', { mapel: m })}" style="${Grafis.warnaMapel(m)}">${Grafis.motifMapel(m)}<strong>${esc(m)}</strong><span>${x} karya</span></a>`).join(''));
