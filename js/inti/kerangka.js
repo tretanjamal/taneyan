@@ -35,7 +35,7 @@
       <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a></nav>
       <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/akun.html', 'Akun guru'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
       <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/privasi.html', 'Kebijakan privasi'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
-      <div class="kaki-bawah"><div class="lebar"><p>Usulan, belum menjadi situs resmi pemerintah.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
+      <div class="kaki-bawah"><div class="lebar"><p>© ${new Date().getFullYear()} Taneyan, Kabupaten Sampang. Hak cipta setiap karya milik guru pembuatnya dan dipakai sesuai izin yang dipilih.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
     document.body.insertAdjacentHTML('beforeend', bawah([['beranda', 'index.html', 'Beranda', 'rumah'], ['jelajah', 'halaman/jelajah.html', 'Jelajah', 'cari'], ['kirim', 'halaman/kirim.html', 'Kirim', 'kirim'], ['lacak', 'halaman/lacak.html', 'Lacak', 'jam'], ['akun', 'halaman/akun.html', 'Akun', 'orang']], 'kirim'));
     pasangMenu();
   }
