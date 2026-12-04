@@ -116,7 +116,7 @@ details.tanya{border-bottom:1px solid var(--garis)}details.tanya summary{cursor:
 .formulir-akun .isian{margin-bottom:14px}.formulir-akun .unggah-foto .foto.besar{width:88px;height:88px}
 /* halaman karya dan kreator */
 a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:hover strong{text-decoration:underline;text-underline-offset:3px}
-.lihat-kreator{display:inline-flex!important;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:600;color:var(--biru)!important}.lihat-kreator .ikon{width:15px;height:15px}
+.lihat-kreator{display:flex!important;width:max-content;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:600;color:var(--biru)!important}.lihat-kreator .ikon{width:15px;height:15px}
 .dilihat{display:flex;align-items:center;gap:8px;color:var(--redup);margin:14px 0 0}.dilihat .ikon{width:20px;height:20px}.dilihat strong{color:var(--tinta)}
 .profil-kepala.kreator{margin-top:16px}.kreator-label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mengkudu)!important;margin-bottom:2px}
 .kreator-jenis{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.kreator-jenis b{margin-left:6px;color:var(--tinta)}
