@@ -23,5 +23,8 @@
     U.pesan(`Data ${l.length} karya diunduh`);
   }
   const idGuru = (k) => k.kontributor || ('n:' + k.guru.nama + '|' + k.guru.sekolah).toLowerCase();
-  window.Dsb = { J, JID, idGuru, kepala, tabel, legenda, periode, csv, main: document.getElementById('utama') };
+  /* Satu guru dihitung di satu sekolah (dari karya terakhirnya). Ejaan yang hanya beda huruf besar, spasi, tanda baca, atau awalan UPTD dianggap sama. */
+  const kunciSekolah = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^uptdn?/, '');
+  const jumlahSekolah = (l) => { const g = new Map(); l.forEach((k) => { const i = idGuru(k), a = g.get(i); if (!a || k.tgl > a.tgl) g.set(i, k); }); return new Set([...g.values()].map((k) => kunciSekolah(k.guru.sekolah)).filter(Boolean)).size; };
+  window.Dsb = { J, JID, idGuru, jumlahSekolah, kepala, tabel, legenda, periode, csv, main: document.getElementById('utama') };
 })();

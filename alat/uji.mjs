@@ -319,4 +319,10 @@ uji('usulan ubah karya: hanya pemiliknya, ditolak dengan alasan, sampul ikut', (
 });
 uji('tab Usulan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Usulan; ok(kirim('ubahProfil', { token: guru, ...G, nama: 'Siti A' })); assert.equal(baris('Usulan')[0][0], 'id'); });
 
+uji('karya yang ditautkan ke akun memakai nama dan sekolah akun', () => {
+  const a = lama(rpm({ guru: { ...G, nama: 'SITI AMINAH,S.Pd', sekolah: 'uptd sdn uji' } })), t = admin();
+  ok(kirim('pindahkanLama', { token: t })); assert.equal(kolom('Karya', a.id, 'guru'), 'Siti Aminah'); assert.equal(kolom('Karya', a.id, 'sekolah'), 'SDN Uji');
+  setel('Karya', a.id, 'sekolah', 'SDN uji 2'); assert.equal(s.jalankan('seragamkanDataGuru'), 1); assert.equal(kolom('Karya', a.id, 'sekolah'), 'SDN Uji'); assert.equal(s.jalankan('seragamkanDataGuru'), 0);
+});
+
 console.log('\n' + lulus + ' uji lulus' + (process.exitCode ? ', ada yang gagal.' : '.'));

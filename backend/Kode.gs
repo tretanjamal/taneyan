@@ -1099,6 +1099,27 @@ function gabungKontributor_(m, siapa) {
 
 /* Kiriman lama tanpa akun dikelompokkan per guru (email belajar.id, atau nomor WhatsApp bila email kosong).
    Satu guru mendapat satu akun, semua karyanya tetap ada dan ditautkan ke akun itu. */
+/* Nama, sekolah, dan kecamatan di karya mengikuti akun pemiliknya, supaya satu guru tidak tercatat dengan beberapa ejaan. */
+function samakanGuru_(u, p) { if (p.nama) u.guru = p.nama; if (p.sekolah) u.sekolah = p.sekolah; if (p.kecamatan) u.kecamatan = p.kecamatan; return u; }
+
+/* Jalankan sekali dari editor Apps Script untuk merapikan karya yang dulu dipindahkan ke akun tanpa diseragamkan. */
+function seragamkanDataGuru() {
+  var n = kunci_(function () {
+    var akun = {}, jml = 0;
+    semuaKontributor_().forEach(function (p) { akun[p.id] = p; });
+    semua_().forEach(function (k) {
+      var p = akun[k._kontributor]; if (!p) return;
+      var u = samakanGuru_({}, p);
+      if ((u.guru && u.guru !== k.guru.nama) || (u.sekolah && u.sekolah !== k.guru.sekolah) || (u.kecamatan && u.kecamatan !== k.guru.kecamatan)) { ubah_('Karya', k._baris, u); jml++; }
+    });
+    barisLog_('sistem', 'menyeragamkan data guru di karya', jml + ' karya');
+    return jml;
+  });
+  segarkan_();
+  beritahu_(n + ' karya diseragamkan dengan data akun gurunya.');
+  return n;
+}
+
 function pindahkanLama_(m, siapa) {
   var hasil = kunci_(function () {
     var semua = semuaKontributor_(), karya = semua_().filter(function (k) { return !k._kontributor && !k.contoh; }), grup = {}, urut = [], lewati = 0;
@@ -1122,7 +1143,7 @@ function pindahkanLama_(m, siapa) {
         if (f) { simpanSampul_('@' + p.id, sampul[f.id + '#foto']); p.foto = 's' + Date.now(); }
         akunBaru.push(p);
       }
-      daftar.forEach(function (k) { var u = { kontributor: p.id }; if (p.foto) u.foto = p.foto; ubah_('Karya', k._baris, u); });
+      daftar.forEach(function (k) { var u = { kontributor: p.id }; if (p.foto) u.foto = p.foto; samakanGuru_(u, p); ubah_('Karya', k._baris, u); });
       keluar.push({ id: p.id, nama: p.nama, pengguna: p.pengguna, kontak: p.kontak, karya: daftar.length, sandi: sandi });
     });
     if (akunBaru.length) tambah_('Kontributor', akunBaru);

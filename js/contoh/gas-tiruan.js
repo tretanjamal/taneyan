@@ -159,9 +159,9 @@
   /* Menjalankan Kode.gs di atas tiruan. */
   global.GasTiruan = function (kode, simpanan) {
     const g = buat(simpanan), nama = Object.keys(g.layanan);
-    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; d.email = o.email || ""; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
+    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { jalankan: function (n) { return ({ seragamkanDataGuru: typeof seragamkanDataGuru === "function" ? seragamkanDataGuru : null })[n](); }, doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; d.email = o.email || ""; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
     return {
-      pasang: f.pasang, sandiBaru: f.sandiBaru, akun: f.akun, simpanan: g.simpanan, log: g.log,
+      pasang: f.pasang, sandiBaru: f.sandiBaru, akun: f.akun, jalankan: f.jalankan, simpanan: g.simpanan, log: g.log,
       buka: () => JSON.parse(f.doGet().isi),
       // Meniru orang mengetik di sel, termasuk pemicu onEdit. tanpaPemicu untuk aplikasi yang tidak memicunya.
       ketik: (tab, baris, kolom, nilai, tanpaPemicu) => {
