@@ -280,6 +280,8 @@ uji('akun manual dan akun Google tersambung, tidak ganda', () => {
   assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.q' })).baru, true);
   // akun yang dibuat dengan Google belum punya sandi: tidak boleh diputuskan
   const g = ok(kirim('daftarKontributor', { kredensial: 'a.b.q' })); galat(kirim('putuskanGoogle', { token: g.token }), 'isian');
+  // terakhir masuk tercatat dan tampil di dashboard
+  const tm = ok(kirim('kontributor', { token: admin() })).kontributor.filter((x) => x.id === m.profil.id)[0]; assert.ok(tm.terakhirMasuk > 0);
   // email belajar.id di data diri cukup untuk tersambung otomatis
   const sid = idAkun(); assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.r' })).profil.id, sid);
 }, kodeGoogle);

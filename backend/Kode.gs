@@ -30,7 +30,7 @@ var BERKAS = {
 var TAB = {
   Pengaturan: ['kunci', 'nilai', 'keterangan'],
   Karya: ['id', 'status', 'jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'sekolah', 'kecamatan', 'kontak', 'nip', 'lisensi', 'sumber', 'tautan', 'alat', 'durasi', 'petunjuk', 'berkas_nama', 'berkas_ukuran', 'dikirim', 'terbit', 'nilai_kurikulum', 'nilai_isi', 'nilai_sajian', 'nilai_mendalam', 'catatan', 'kurator', 'dipakai', 'pilihan', 'contoh', 'sampul', 'kode', 'berkas_id', 'rencana', 'isi_contoh', 'riwayat', 'id_klien', 'email', 'kepegawaian', 'foto', 'kontributor', 'dilihat'],
-  Kontributor: ['id', 'pengguna', 'nama', 'sekolah', 'kecamatan', 'kontak', 'email', 'kepegawaian', 'nip', 'foto', 'google', 'aktif', 'terdaftar', 'pesan_wa', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi'],
+  Kontributor: ['id', 'pengguna', 'nama', 'sekolah', 'kecamatan', 'kontak', 'email', 'kepegawaian', 'nip', 'foto', 'google', 'aktif', 'terdaftar', 'pesan_wa', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi', 'terakhir_masuk'],
   Sampul: ['id', 'gambar'],
   Akun: ['pengguna', 'nama', 'peran', 'jenjang', 'aktif', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi', 'email'],
   Log: ['waktu', 'pelaku', 'aksi', 'rincian']
@@ -45,7 +45,7 @@ var PENGATURAN_AWAL = [
 ];
 
 /* Kolom yang ditambahkan setelah pemasangan pertama. Dibuat otomatis tanpa menjalankan pasang. */
-var KOLOM_BARU = { Karya: ['email', 'kepegawaian', 'foto', 'kontributor', 'dilihat'], Akun: ['email'] };
+var KOLOM_BARU = { Karya: ['email', 'kepegawaian', 'foto', 'kontributor', 'dilihat'], Akun: ['email'], Kontributor: ['terakhir_masuk'] };
 
 /* ---------- Pintu masuk ---------- */
 
@@ -633,7 +633,13 @@ function ttd_(isi) {
 function bentukKontributor_(b) {
   return { _baris: b._baris, _garam: teks_(b.garam), _sandi: teks_(b.sandi), _baru: teks_(b.sandi_baru), id: teks_(b.id), pengguna: teks_(b.pengguna).toLowerCase(), nama: teks_(b.nama), sekolah: teks_(b.sekolah), kecamatan: teks_(b.kecamatan),
     kontak: teks_(b.kontak), email: teks_(b.email).toLowerCase(), kepegawaian: teks_(b.kepegawaian), nip: teks_(b.nip), foto: teks_(b.foto), google: teks_(b.google), aktif: ya_(b.aktif), wajibGanti: ya_(b.wajib_ganti),
-    terdaftar: milidetik_(b.terdaftar), pesanWa: milidetik_(b.pesan_wa) };
+    terdaftar: milidetik_(b.terdaftar), pesanWa: milidetik_(b.pesan_wa), terakhirMasuk: milidetik_(b.terakhir_masuk) };
+}
+
+/* Kapan guru terakhir masuk atau membuka akunnya. Saat sesi lama dipakai, dicatat paling sering sejam sekali. */
+function tandaiMasuk_(p, jedaMs) {
+  if (jedaMs && p.terakhirMasuk && Date.now() - p.terakhirMasuk < jedaMs) return;
+  try { kunci_(function () { ubah_('Kontributor', p._baris, { terakhir_masuk: teksWaktu_() }); }); } catch (e) { /* tidak mengganggu masuk */ }
 }
 function semuaKontributor_() { return baca_('Kontributor').filter(function (b) { return teks_(b.id); }).map(bentukKontributor_); }
 
@@ -693,7 +699,7 @@ function daftarKontributor_(m) {
   var g = m.kredensial ? akunGoogle_(m.kredensial) : null, nama = wajib_(m.nama || (g && g.nama), 80, 'Nama lengkap');
   var isi = g ? { garam: '', sandi: '' } : sandiAcak_(rapiSandi_(m.sandi));
   var p = kunci_(function () {
-    var semua = semuaKontributor_(), d = { nama: nama, aktif: 'ya', terdaftar: teksWaktu_(), wajib_ganti: '', garam: isi.garam, sandi: isi.sandi };
+    var semua = semuaKontributor_(), d = { nama: nama, aktif: 'ya', terdaftar: teksWaktu_(), terakhir_masuk: teksWaktu_(), wajib_ganti: '', garam: isi.garam, sandi: isi.sandi };
     if (g) {
       if (semua.some(function (x) { return x.google === g.sub || x.email === g.email || x.pengguna === g.email; })) tolak_('kembar', 'Akun Google ini sudah terdaftar. Silakan masuk dengan Google.');
       d.pengguna = g.email; d.google = g.sub; if (/@([a-z0-9-]+\.)*belajar\.id$/.test(g.email)) d.email = g.email;
@@ -715,6 +721,7 @@ function masukKontributor_(m) {
     return x && x._sandi && h === x._sandi ? x : null;
   }, 'Nama pengguna atau kata sandi tidak cocok. Periksa lagi, lalu coba masuk.');
   catat_(p.pengguna, 'kontributor masuk', '');
+  tandaiMasuk_(p);
   // Guru yang mendaftar manual lalu memilih Google: setelah sandinya benar, akun Google langsung ditautkan.
   var gagal = '';
   if (m.kredensial) {
@@ -774,11 +781,13 @@ function masukGoogle_(m) {
   // Akun dari kiriman lama: ditautkan ke Google saat pertama masuk dengan Google.
   if (!p.google) p = kunci_(function () { ubah_('Kontributor', p._baris, { google: g.sub, wajib_ganti: '' }); return semuaKontributor_().filter(function (x) { return x.id === p.id; })[0]; });
   catat_(p.pengguna, 'kontributor masuk dengan Google', '');
+  tandaiMasuk_(p);
   return sesiKontributorBaru_(p);
 }
 
 function saya_(m) {
   var p = sesiKontributor_(m.token, true, true), foto = p.foto ? ambilFotoKontributor_(p.id) : '';
+  tandaiMasuk_(p, 36e5);
   var karya = semua_().filter(function (k) { return k._kontributor === p.id; }).sort(function (a, b) { return b.tgl - a.tgl; }).map(function (k) {
     return { id: k.id, kode: k._kode, judul: k.judul, jenis: k.jenis, mapel: k.mapel, kelas: k.kelas, status: k.status, catatan: k.status === 'revisi' || k.status === 'ditolak' ? k.catatan : '', tgl: k.tgl, dilihat: k.dilihat, dipakai: k.dipakai, sampul: k.sampul };
   });
@@ -849,7 +858,7 @@ function kontributor_() {
   var hitung = {}, belum = 0, surel = typeof kirimSurel_ === 'function';
   semua_().forEach(function (k) { if (k._kontributor) hitung[k._kontributor] = (hitung[k._kontributor] || 0) + 1; else if (!k.contoh) belum++; });
   return { belumBerakun: belum, surel: surel, sisaSurel: surel ? sisaSurel_() : 0, kontributor: semuaKontributor_().map(function (p) {
-    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, pesanWa: p.pesanWa, foto: p.foto };
+    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, terakhirMasuk: p.terakhirMasuk, pesanWa: p.pesanWa, foto: p.foto };
   }) };
 }
 

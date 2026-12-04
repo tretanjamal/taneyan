@@ -118,5 +118,15 @@
   if (typeof MutationObserver === 'function') new MutationObserver(rapikanBerkas).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', rapikanBerkas);
 
+  /* Penghalang ringan: menyulitkan Ctrl+U, alat pengembang (F12, Ctrl+Shift+I/J/C), simpan halaman, dan klik kanan.
+     Kolom isian dan tautan tetap normal supaya guru masih bisa menempel teks dan menyalin tautan.
+     Ini bukan pengaman data: keamanan sebenarnya ada di server (token, pemeriksaan isian, batas percobaan masuk). */
+  const diIsian = (t) => !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]'));
+  document.addEventListener('keydown', (e) => {
+    const k = String(e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+    if (k === 'f12' || (c && k === 'u') || (c && e.shiftKey && ['i', 'j', 'c', 'k'].includes(k)) || (e.metaKey && e.altKey && ['i', 'j', 'c', 'u'].includes(k)) || (c && k === 's' && !diIsian(e.target))) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
+
   window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, bungkus, foto, inisial, kecilkan, tombolGoogle };
 })();
