@@ -30,7 +30,7 @@ Kerangka.publik(function () {
   else $('#bagian-pilihan').hidden = true;
 
   /* daftar karya dengan saringan: urutan, jenjang, jenis, mata pelajaran. Bawaan: terbaru. */
-  const URUT = [['baru', 'Terbaru', 'Baru terbit'], ['populer', 'Terpopuler', 'Paling populer'], ['dipakai', 'Paling dipakai', 'Paling sering dipakai']];
+  const URUT = [['baru', 'Terbaru', 'Baru terbit'], ['populer', 'Terpopuler', 'Paling populer']];
   const f = { urut: 'baru', jenjang: '', jenis: '', mapel: '' }, wadahBaru = $('#baru'), alat = $('#saring-beranda');
   const ada = (kunci) => [...new Set(t.map(kunci))];
   const pilih = (id, label, semua, daftar) => `<label class="sr" for="${id}">${label}</label><select id="${id}"><option value="">${semua}</option>${daftar.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select>`;
