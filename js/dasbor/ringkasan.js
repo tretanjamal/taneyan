@@ -48,7 +48,7 @@ Kerangka.dasbor(async function (a) {
   periode($('#saring'), (d, f) => {
     data = d;
     const n = (st) => d.filter((k) => k.status === st).length, terbit = d.filter((k) => k.status === 'terbit'), tunggu = d.filter((k) => k.status === 'baru').sort((x, y) => x.tgl - y.tgl);
-    const guru = new Set(d.map((k) => k.guru.nama)).size, sekolah = new Set(d.map((k) => k.guru.sekolah)).size, kec = new Set(terbit.map((k) => k.guru.kecamatan)).size;
+    const guru = new Set(d.map(Dsb.idGuru)).size, sekolah = new Set(d.map((k) => k.guru.sekolah)).size, kec = new Set(terbit.map((k) => k.guru.kecamatan)).size;
     const selesai = d.filter((k) => k.tglTerbit), rata = selesai.length ? selesai.reduce((t, k) => t + (k.tglTerbit - k.tgl), 0) / selesai.length / D.HARI : 0;
     const kpi = [['Karya masuk', angka(d.length), `${n('terbit')} terbit, ${n('revisi')} perlu revisi`], ['Menunggu verifikasi', angka(tunggu.length), tunggu.length ? `Paling lama ${lalu(tunggu[0].tgl)}` : 'Antrean kosong'], ['Guru berkontribusi', angka(guru), `Dari ${sekolah} sekolah`], ['Kecamatan terwakili', `${kec} dari 14`, kec < 14 ? `${14 - kec} belum punya karya terbit` : 'Semua sudah terwakili'], ['Dipakai di kelas', angka(terbit.reduce((t, k) => t + (k.dilihat || 0), 0)), 'Dihitung dari kunjungan'], ['Waktu verifikasi', selesai.length ? rata.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' hari' : 'Belum ada', 'Rata-rata kirim sampai terbit']];
     const lihat = a.peran === 'pimpinan';

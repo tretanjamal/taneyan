@@ -22,5 +22,6 @@
     U.unduh(`data-karya-${ptg(Date.now())}.csv`, new Blob([String.fromCharCode(0xfeff) + [kep, ...brs].map((r) => r.map(s).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     U.pesan(`Data ${l.length} karya diunduh`);
   }
-  window.Dsb = { J, JID, kepala, tabel, legenda, periode, csv, main: document.getElementById('utama') };
+  const idGuru = (k) => k.kontributor || ('n:' + k.guru.nama + '|' + k.guru.sekolah).toLowerCase();
+  window.Dsb = { J, JID, idGuru, kepala, tabel, legenda, periode, csv, main: document.getElementById('utama') };
 })();
