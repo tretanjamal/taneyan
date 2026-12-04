@@ -12,7 +12,7 @@ Kerangka.publik(function () {
     $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + (k.dilihat || 0), 0));
     $('#ab-pengunjung').textContent = U.angka(st.pengunjung || 0);
     $('#ab-pengunjung').parentElement.hidden = !st.sejak; // disembunyikan sampai backend mulai menghitung
-    $('#ab-pengunjung').parentElement.title = st.sejak ? 'Perangkat berbeda yang membuka Taneyan sejak ' + U.tgl(st.sejak) : 'Perangkat berbeda yang membuka Taneyan';
+    $('#ab-pengunjung').parentElement.title = st.sejak ? 'Jumlah halaman Taneyan dibuka sejak ' + U.tgl(st.sejak) : 'Jumlah halaman Taneyan dibuka';
     $('#angka-beranda').hidden = false;
   };
   angkaBeranda();

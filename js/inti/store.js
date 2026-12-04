@@ -95,11 +95,10 @@
     /* cerita guru yang memakai karya; guru yang masuk memakai nama dan sekolah dari akunnya */
     kirimCerita: (d) => { const s = sesiK(); return Api.panggil('kirimCerita', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' })); },
     tantangan: () => ((dasbor || publik || {}).tantangan || []),
-    /* pengunjung portal: perangkat ini dihitung sekali, lalu ditandai agar tidak dihitung lagi */
+    /* pengunjung portal: setiap halaman dibuka atau dimuat ulang dihitung satu kali */
     statistik: () => (publik && publik.statistik) || { pengunjung: 0, sejak: '' },
     kunjung() {
-      if (!kunjungJanji) kunjungJanji = lama.ambil('terhitung') ? Promise.resolve(null)
-        : Api.panggil('kunjung', { perangkat: perangkat() }).then((h) => { lama.taruh('terhitung', '1'); if (publik) publik.statistik = h; return h; }).catch(() => null);
+      if (!kunjungJanji) kunjungJanji = Api.panggil('kunjung', { perangkat: perangkat() }).then((h) => { if (publik) publik.statistik = h; return h; }).catch(() => null);
       return kunjungJanji;
     },
     draf: () => json(lama.ambil('draf'), null),

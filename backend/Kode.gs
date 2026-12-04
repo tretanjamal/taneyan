@@ -1017,17 +1017,12 @@ function lihat_(m) {
   });
 }
 
-/* Pengunjung portal: tiap perangkat dihitung sekali. Perangkat menandai dirinya setelah terhitung,
-   dan server menolak hitungan ulang dari perangkat yang sama selama 6 jam. */
+/* Pengunjung portal: setiap halaman publik yang dibuka atau dimuat ulang menambah satu hitungan. */
 function kunjung_(m) {
-  var alat = teks_(m.perangkat), c = CacheService.getScriptCache(), p = PropertiesService.getScriptProperties();
-  if (!/^[0-9a-f-]{32,40}$/.test(alat)) tolak_('permintaan', 'Muat ulang halaman, lalu coba lagi.');
-  var kunci = 'kunjung_' + sidik_(alat).slice(0, 20);
-  if (c.get(kunci)) return statistik_();
+  var p = PropertiesService.getScriptProperties();
+  if (!/^[0-9a-f-]{32,40}$/.test(teks_(m.perangkat))) tolak_('permintaan', 'Muat ulang halaman, lalu coba lagi.');
   batas_('kunjung', 3000, 600);
   return kunci_(function () {
-    if (c.get(kunci)) return statistik_();
-    c.put(kunci, '1', LAMA_SESI);
     p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + 1));
     if (!p.getProperty('PENGUNJUNG_SEJAK')) p.setProperty('PENGUNJUNG_SEJAK', hariIni_());
     return statistik_();
