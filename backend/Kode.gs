@@ -284,7 +284,7 @@ function dariBaris_(b) {
     topik: teks_(b.topik), deskripsi: teks_(b.deskripsi), tujuan: teks_(b.tujuan), lisensi: teks_(b.lisensi),
     guru: { nama: teks_(b.guru), sekolah: teks_(b.sekolah), kecamatan: teks_(b.kecamatan) },
     tgl: milidetik_(b.dikirim), tglTerbit: milidetik_(b.terbit) || null, nilai: nilai, catatan: teks_(b.catatan),
-    dipakai: parseInt(b.dipakai, 10) || 0, dilihat: parseInt(b.dilihat, 10) || 0, pilihan: ya_(b.pilihan), contoh: ya_(b.contoh), sampul: teks_(b.sampul), foto: teks_(b.foto), riwayat: json_(b.riwayat, []),
+    dipakai: parseInt(b.dipakai, 10) || 0, dilihat: (parseInt(b.dilihat, 10) || 0) + (parseInt(b.dipakai, 10) || 0), _dilihat: parseInt(b.dilihat, 10) || 0, pilihan: ya_(b.pilihan), contoh: ya_(b.contoh), sampul: teks_(b.sampul), foto: teks_(b.foto), riwayat: json_(b.riwayat, []),
     isi: function () {
       var i = { sumber: teks_(b.sumber) };
       if (i.sumber === 'bawaan') { var c = json_(b.isi_contoh, {}); Object.keys(c).forEach(function (k) { i[k] = c[k]; }); i.sumber = 'bawaan'; return i; }
@@ -783,7 +783,7 @@ function lihat_(m) {
     var k = terbit_(id);
     if (c.get(kunci)) return { dilihat: k.dilihat };
     c.put(kunci, '1', LAMA_SESI);
-    ubah_('Karya', k._baris, { dilihat: k.dilihat + 1 });
+    ubah_('Karya', k._baris, { dilihat: k._dilihat + 1 });
     return { dilihat: k.dilihat + 1 };
   });
 }
