@@ -5,11 +5,13 @@ Kerangka.publik(function () {
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
 
-  /* angka di bawah pencarian: karya terbit, total halaman karya dibuka dan diunduh, dan pengunjung portal */
+  /* angka di bawah pencarian: karya terbit, kunjungan ke halaman karya, dan kunjungan ke semua halaman Taneyan */
   const angkaBeranda = () => {
     const st = S.statistik();
     $('#ab-karya').textContent = U.angka(t.length);
-    $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + (k.dilihat || 0), 0));
+    /* hanya kunjungan ke halaman karya; hitungan unduhan lama (dipakai) tidak ikut */
+    $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + Math.max(0, (k.dilihat || 0) - (k.dipakai || 0)), 0));
+    $('#ab-pakai').parentElement.title = 'Jumlah kunjungan ke halaman semua karya';
     $('#ab-pengunjung').textContent = U.angka(st.pengunjung || 0);
     $('#ab-pengunjung').parentElement.hidden = !st.sejak; // disembunyikan sampai backend mulai menghitung
     $('#ab-pengunjung').parentElement.title = st.sejak ? 'Jumlah halaman Taneyan dibuka sejak ' + U.tgl(st.sejak) : 'Jumlah halaman Taneyan dibuka';
