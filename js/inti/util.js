@@ -48,10 +48,10 @@
       document.body.append(d); d.showModal();
     });
   }
-  const jenis = (j) => `<span class="jenis j-${j}">${ikon(j)}${D.JENIS[j].pendek}</span>`;
+  const jenis = (j) => `<span class="jenis j-${j}">${ikon(j)}${D.JENIS[j].tag}</span>`;
   /* tautan lengkap; di mode contoh penerima ikut membuka mode contoh */
   const tautanKarya = (k) => new URL(ke('halaman/karya.html', Object.assign({ id: k.id }, S.contoh && Api.sambung ? { contoh: 1 } : {})), location.href).href;
-  const wa = (k) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].pendek}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautanKarya(k)}`);
+  const wa = (k) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautanKarya(k)}`);
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
   const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.id}#foto" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;

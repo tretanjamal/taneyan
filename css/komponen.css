@@ -13,7 +13,7 @@
 .tbl-menu{display:none;border:0;background:none;padding:10px;min-width:44px;min-height:44px;cursor:pointer}
 .status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;line-height:1.5}.status .ikon{width:16px;height:16px}
 .s-baru{background:#DDEBF5;color:#124A73}.s-revisi{background:#FAEBC9;color:#6B4806}.s-terbit{background:#D9EEE4;color:#14533C}.s-ditolak{background:#F7DEDC;color:#85231F}
-.jenis{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--redup)}.jenis .ikon{width:17px;height:17px}.j-gim .ikon{color:var(--mengkudu)}.j-video .ikon{color:var(--biru)}.j-rpm .ikon{color:#A67212}
+.jenis{display:inline-flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.35;font-weight:600;color:var(--redup)}.jenis .ikon{width:17px;height:17px;flex:none}.j-gim .ikon{color:var(--mengkudu)}.j-video .ikon{color:var(--biru)}.j-rpm .ikon{color:#A67212}
 
 .sampul{position:relative;display:block;width:100%;aspect-ratio:8/5;overflow:hidden;background:var(--garis2)}.sampul svg,.sampul img{display:block;width:100%;height:100%;object-fit:cover}.sampul svg+img{position:absolute;inset:0}
 .bidang{position:relative;overflow:hidden}.bidang>img[data-aset]{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}

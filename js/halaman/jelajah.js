@@ -9,7 +9,7 @@ Kerangka.publik(function () {
   const radio = (nama, daftar, pilih) => daftar.map(([v, t]) => `<label class="baris-radio"><input type="radio" name="${nama}" value="${v}"${v === pilih ? ' checked' : ''}><span>${t}</span></label>`).join('');
   function isiForm() {
     form.innerHTML = `<label>Cari<input name="q" type="search" value="${esc(f.q)}" placeholder="Judul, topik, atau guru"></label>
-      <fieldset><legend>Jenis karya</legend>${radio('jenis', [['', 'Semua jenis'], ...Object.entries(D.JENIS).map(([i, j]) => [i, j.pendek])], f.jenis)}</fieldset>
+      <fieldset><legend>Jenis karya</legend>${radio('jenis', [['', 'Semua jenis'], ...Object.entries(D.JENIS).map(([i, j]) => [i, j.tag])], f.jenis)}</fieldset>
       <fieldset><legend>Jenjang</legend>${radio('jenjang', [['', 'Semua jenjang'], ...Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama])], f.jenjang)}</fieldset>
       <label>Mata pelajaran<select name="mapel">${opsi(semuaMapel(f.jenjang), f.mapel, 'Semua mapel')}</select></label>
       <label>Kecamatan<select name="kec">${opsi(D.KECAMATAN, f.kec, 'Semua kecamatan')}</select></label>
