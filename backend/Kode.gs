@@ -214,6 +214,20 @@ function wajib_(v, maks, label) {
 }
 
 function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+
+/* Ejaan baku nama sekolah negeri: "UPTD SDN PAMOLAAN 2". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
+   "UPTDN Pamolaan 2", dan sejenisnya. Nama yang tidak jelas negeri (madrasah, sekolah swasta) dibiarkan. */
+function bakuSekolah_(v) {
+  var asli = teks_(v).replace(/\s+/g, ' '), u = asli.toUpperCase(), uptd = false, jenjang = '';
+  var m = /^UPTD?N?(?![A-Z])\.?\s*/.exec(u);
+  if (m) { uptd = true; u = u.slice(m[0].length); }
+  m = /^(SD|SMP)\s*\.?\s*(N|NEGERI)(?![A-Z])\.?\s*/.exec(u) || (uptd && /^(SD|SMP)(?![A-Z])\.?\s*/.exec(u));
+  if (m) { jenjang = m[1]; u = u.slice(m[0].length); }
+  if (!jenjang && !uptd) return asli;
+  u = u.replace(/\.(?=[A-Z])/g, '. ').replace(/([A-Z])(\d)/g, '$1 $2').replace(/^[\s.,\-]+/, '').replace(/\s+/g, ' ').trim();
+  if (!u) return asli;
+  return 'UPTD ' + (jenjang || 'SD') + 'N ' + u;
+}
 function ya_(v) { return /^(ya|true|1|buka|aktif)$/i.test(String(v).trim()); }
 function salah_(daftar, v, label) { if (daftar.indexOf(v) < 0) tolak_('isian', label + ' tidak sesuai pilihan.'); return v; }
 function json_(t, bila) { try { var v = JSON.parse(t); return v === null ? bila : v; } catch (x) { return bila; } }
@@ -388,7 +402,7 @@ function periksaKarya_(m, lama, p) {
   b.lisensi = salah_(M.lisensi, m.lisensi, 'Izin pemakaian');
   if (p) { salinProfil_(b, p); b.kontributor = p.id; } else {
     b.guru = wajib_(g.nama, 80, 'Nama lengkap');
-    b.sekolah = wajib_(g.sekolah, 80, 'Nama sekolah');
+    b.sekolah = bakuSekolah_(wajib_(g.sekolah, 80, 'Nama sekolah'));
     b.kecamatan = salah_(M.kecamatan, g.kecamatan, 'Kecamatan');
     b.kontak = kontak_(g.kontak) || (lama ? lama._kontak : '');
     if (!b.kontak) tolak_('isian', 'Nomor WhatsApp belum diisi.');
@@ -808,7 +822,7 @@ function ambilFotoKontributor_(id) {
 function ubahProfil_(m) {
   var p = sesiKontributor_(m.token, true), b = {}, g = m;
   b.nama = wajib_(g.nama, 80, 'Nama lengkap');
-  b.sekolah = wajib_(g.sekolah, 80, 'Nama sekolah');
+  b.sekolah = bakuSekolah_(wajib_(g.sekolah, 80, 'Nama sekolah'));
   b.kecamatan = salah_(MASTER.kecamatan, g.kecamatan, 'Kecamatan');
   b.kontak = kontak_(g.kontak);
   if (!b.kontak) tolak_('isian', 'Nomor WhatsApp belum diisi.');
@@ -1102,14 +1116,18 @@ function gabungKontributor_(m, siapa) {
 /* Nama, sekolah, dan kecamatan di karya mengikuti akun pemiliknya, supaya satu guru tidak tercatat dengan beberapa ejaan. */
 function samakanGuru_(u, p) { if (p.nama) u.guru = p.nama; if (p.sekolah) u.sekolah = p.sekolah; if (p.kecamatan) u.kecamatan = p.kecamatan; return u; }
 
-/* Jalankan sekali dari editor Apps Script untuk merapikan karya yang dulu dipindahkan ke akun tanpa diseragamkan. */
+/* Jalankan sekali dari editor Apps Script: nama sekolah dibakukan (UPTD SDN ...), lalu karya yang dulu dipindahkan ke akun
+   tanpa diseragamkan mengikuti data akun gurunya. */
 function seragamkanDataGuru() {
   var n = kunci_(function () {
     var akun = {}, jml = 0;
-    semuaKontributor_().forEach(function (p) { akun[p.id] = p; });
+    semuaKontributor_().forEach(function (p) {
+      var s = bakuSekolah_(p.sekolah);
+      if (s !== p.sekolah) { ubah_('Kontributor', p._baris, { sekolah: s }); p.sekolah = s; }
+      akun[p.id] = p;
+    });
     semua_().forEach(function (k) {
-      var p = akun[k._kontributor]; if (!p) return;
-      var u = samakanGuru_({}, p);
+      var p = akun[k._kontributor], u = p ? samakanGuru_({}, p) : { sekolah: bakuSekolah_(k.guru.sekolah) };
       if ((u.guru && u.guru !== k.guru.nama) || (u.sekolah && u.sekolah !== k.guru.sekolah) || (u.kecamatan && u.kecamatan !== k.guru.kecamatan)) { ubah_('Karya', k._baris, u); jml++; }
     });
     barisLog_('sistem', 'menyeragamkan data guru di karya', jml + ' karya');
@@ -1138,7 +1156,7 @@ function pindahkanLama_(m, siapa) {
       if (!p) {
         sandi = acak_(10);
         var isi = sandiAcak_(sandi), pengguna = email || ('wa' + t._kontak);
-        p = { id: idKontributorBaru_(semua.concat(akunBaru)), pengguna: pengguna, nama: t.guru.nama, sekolah: t.guru.sekolah, kecamatan: t.guru.kecamatan, kontak: t._kontak, email: email, kepegawaian: t._pegawai, nip: t._nip, foto: '', aktif: 'ya', terdaftar: teksWaktu_(), wajib_ganti: 'ya', garam: isi.garam, sandi: isi.sandi };
+        p = { id: idKontributorBaru_(semua.concat(akunBaru)), pengguna: pengguna, nama: t.guru.nama, sekolah: bakuSekolah_(t.guru.sekolah), kecamatan: t.guru.kecamatan, kontak: t._kontak, email: email, kepegawaian: t._pegawai, nip: t._nip, foto: '', aktif: 'ya', terdaftar: teksWaktu_(), wajib_ganti: 'ya', garam: isi.garam, sandi: isi.sandi };
         var f = daftar.filter(function (k) { return k.foto && sampul[k.id + '#foto']; })[0];
         if (f) { simpanSampul_('@' + p.id, sampul[f.id + '#foto']); p.foto = 's' + Date.now(); }
         akunBaru.push(p);
@@ -1430,7 +1448,7 @@ function imporContoh_(m, siapa) {
       kode[kd] = true;
       baris.push({ id: /^[0-9A-Z]{4,12}$/.test(k.id) && !id[k.id] ? k.id : acak_(6), kode: kd, status: salah_(MASTER.status, k.status, 'Status'), jenis: salah_(MASTER.jenis, k.jenis, 'Jenis karya'),
         judul: wajib_(k.judul, 80, 'Judul'), jenjang: salah_(Object.keys(MASTER.jenjang), k.jenjang, 'Jenjang'), kelas: bersih_(k.kelas, 30), mapel: bersih_(k.mapel, 60), topik: bersih_(k.topik, 80), deskripsi: bersih_(k.deskripsi, 400), tujuan: bersih_(k.tujuan, 400),
-        guru: bersih_(g.nama, 80), sekolah: bersih_(g.sekolah, 80), kecamatan: salah_(MASTER.kecamatan, g.kecamatan, 'Kecamatan'), kontak: bersih_(g.kontak, 80), lisensi: salah_(MASTER.lisensi, k.lisensi, 'Izin'),
+        guru: bersih_(g.nama, 80), sekolah: bakuSekolah_(bersih_(g.sekolah, 80)), kecamatan: salah_(MASTER.kecamatan, g.kecamatan, 'Kecamatan'), kontak: bersih_(g.kontak, 80), lisensi: salah_(MASTER.lisensi, k.lisensi, 'Izin'),
         sumber: k.isi && k.isi.sumber === 'formulir' ? 'formulir' : 'bawaan', rencana: k.isi && k.isi.sumber === 'formulir' ? JSON.stringify(k.isi).slice(0, 45000) : '', isi_contoh: k.isi && k.isi.sumber === 'formulir' ? '' : JSON.stringify(k.isi || {}).slice(0, 45000),
         dikirim: teksWaktu_(new Date(Number(k.tgl) || Date.now())), terbit: k.status === 'terbit' ? teksWaktu_(new Date(Number(k.tglTerbit) || Date.now())) : '',
         nilai_kurikulum: n.kurikulum || '', nilai_isi: n.isi || '', nilai_sajian: n.sajian || '', nilai_mendalam: n.mendalam || '', catatan: bersih_(k.catatan, 600), kurator: k.status === 'baru' ? '' : 'Kurator Contoh',

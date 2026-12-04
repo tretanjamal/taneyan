@@ -130,7 +130,7 @@ Kerangka.publik(async function () {
       <div class="akun-kisi"><section class="panel-akun" id="karya-saya"><h2>Karya saya</h2>${daftar}</section>
       <div><section class="panel-akun" id="data-diri"><h2>Data diri</h2>${p.lengkap ? '<p class="bantu">Perubahan data diri diperiksa admin dulu, lalu berlaku setelah disetujui.</p>' : ''}${infoUsulan(up)}<form id="f-profil" class="formulir-akun" novalidate>
         <div class="isian unggah-foto"><span class="foto besar" id="pra-foto">${p.fotoGambar ? `<img src="${p.fotoGambar}" alt="Foto saat ini">` : ikon('orang')}</span><div><label for="a-foto">Foto</label><p class="bantu">Foto wajah Bapak/Ibu Guru. Tampil di portal di samping nama.</p><input id="a-foto" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
-        ${tx('nama', 'Nama lengkap', { auto: 'name' })}${tx('sekolah', 'Nama sekolah', { auto: 'organization' })}
+        ${tx('nama', 'Nama lengkap', { auto: 'name' })}${tx('sekolah', 'Nama sekolah', { auto: 'organization', contoh: 'UPTD SDN Pamolaan 2' })}
         <div class="isian"><label for="a-kecamatan">Kecamatan</label><select id="a-kecamatan" name="kecamatan">${opsi(D.KECAMATAN, d.kecamatan, 'Pilih')}</select></div>
         ${tx('kontak', 'Nomor WhatsApp', { tipe: 'tel', auto: 'tel', maks: 20, contoh: '081234567890' })}${tx('email', 'Email belajar.id', { tipe: 'email', auto: 'email', maks: 100, contoh: 'nama@guru.sd.belajar.id' })}
         <div class="isian"><label for="a-kepegawaian">Status kepegawaian</label><select id="a-kepegawaian" name="kepegawaian">${opsi([['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.kepegawaian, 'Pilih')}</select></div>

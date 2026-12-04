@@ -169,8 +169,8 @@ uji('data akun diperiksa seperti formulir', () => [{ kecamatan: 'Bangkalan' }, {
 uji('mengubah data akun memperbarui semua karyanya', () => {
   const a = daftarBaru(), b = daftarBaru(), t = admin(); ok(nilai(t, a.id));
   profilDisetujui({ token: guru, ...G, sekolah: 'SDN Baru', kecamatan: 'Omben' });
-  [a, b].forEach((k) => { assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Baru'); assert.equal(kolom('Karya', k.id, 'kecamatan'), 'Omben'); });
-  assert.equal(s.buka().data.karya[0].guru.sekolah, 'SDN Baru');
+  [a, b].forEach((k) => { assert.equal(kolom('Karya', k.id, 'sekolah'), 'UPTD SDN BARU'); assert.equal(kolom('Karya', k.id, 'kecamatan'), 'Omben'); });
+  assert.equal(s.buka().data.karya[0].guru.sekolah, 'UPTD SDN BARU');
   const h = ok(kirim('saya', { token: guru })); assert.equal(h.karya.length, 2); assert.equal(h.profil.fotoGambar, FOTO); assert.equal(h.karya.find((x) => x.id === a.id).status, 'terbit'); assert.ok(h.karya[0].kode);
 });
 uji('revisi karya berakun hanya oleh pemiliknya', () => {
@@ -292,13 +292,13 @@ uji('akun manual dan akun Google tersambung, tidak ganda', () => {
 uji('usulan data diri baru berlaku setelah disetujui admin', () => {
   const k = daftarBaru(), t = admin(); ok(nilai(t, k.id));
   const h = ok(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Usulan' }));
-  assert.equal(h.profil.sekolah, 'SDN Uji'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Uji'); assert.equal(h.usulan[0].status, 'menunggu'); assert.deepEqual(h.usulan[0].data, { sekolah: 'SDN Usulan' });
+  assert.equal(h.profil.sekolah, 'UPTD SDN UJI'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'UPTD SDN UJI'); assert.equal(h.usulan[0].status, 'menunggu'); assert.deepEqual(h.usulan[0].data, { sekolah: 'UPTD SDN USULAN' });
   galat(kirim('ubahProfil', { token: guru, ...G }), 'isian');
   galat(kirim('usulan', { token: buat('kur', 'kurator', ['SD']) }), 'akses');
-  const u = ok(kirim('usulan', { token: t })); assert.equal(u.length, 1); assert.equal(u[0].lama.sekolah, 'SDN Uji'); assert.equal(u[0].guru.nama, 'Siti Aminah'); assert.equal(ok(kirim('data', { token: t })).usulan, 1);
+  const u = ok(kirim('usulan', { token: t })); assert.equal(u.length, 1); assert.equal(u[0].lama.sekolah, 'UPTD SDN UJI'); assert.equal(u[0].guru.nama, 'Siti Aminah'); assert.equal(ok(kirim('data', { token: t })).usulan, 1);
   galat(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: false }), 'isian');
   ok(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: true })); galat(kirim('putuskanUsulan', { token: t, id: u[0].id, setuju: true }), 'isian');
-  assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'SDN Usulan'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Usulan'); assert.equal(ok(kirim('saya', { token: guru })).usulan[0].status, 'disetujui');
+  assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN USULAN'); assert.equal(kolom('Karya', k.id, 'sekolah'), 'UPTD SDN USULAN'); assert.equal(ok(kirim('saya', { token: guru })).usulan[0].status, 'disetujui');
 });
 uji('usulan ubah karya: hanya pemiliknya, ditolak dengan alasan, sampul ikut', () => {
   const k = daftarBaru(video()), t = admin(), lain = akunBaru('budi', { ...G, email: 'budi@guru.sd.belajar.id' }); ok(nilai(t, k.id));
@@ -319,10 +319,20 @@ uji('usulan ubah karya: hanya pemiliknya, ditolak dengan alasan, sampul ikut', (
 });
 uji('tab Usulan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Usulan; ok(kirim('ubahProfil', { token: guru, ...G, nama: 'Siti A' })); assert.equal(baris('Usulan')[0][0], 'id'); });
 
+uji('nama sekolah ditulis dengan ejaan baku UPTD SDN', () => {
+  profilDisetujui({ token: guru, ...G, sekolah: 'uptd sdn. Pamolaan2' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN PAMOLAAN 2');
+  galat(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Pamolaan 2' }), 'isian'); // ejaan lain dari sekolah yang sama bukan perubahan
+  profilDisetujui({ token: guru, ...G, sekolah: 'MI Nurul Huda' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'MI Nurul Huda');
+  profilDisetujui({ token: guru, ...G, sekolah: 'UPTDN Sokobanah Tengah 2' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN SOKOBANAH TENGAH 2');
+});
 uji('karya yang ditautkan ke akun memakai nama dan sekolah akun', () => {
   const a = lama(rpm({ guru: { ...G, nama: 'SITI AMINAH,S.Pd', sekolah: 'uptd sdn uji' } })), t = admin();
-  ok(kirim('pindahkanLama', { token: t })); assert.equal(kolom('Karya', a.id, 'guru'), 'Siti Aminah'); assert.equal(kolom('Karya', a.id, 'sekolah'), 'SDN Uji');
-  setel('Karya', a.id, 'sekolah', 'SDN uji 2'); assert.equal(s.jalankan('seragamkanDataGuru'), 1); assert.equal(kolom('Karya', a.id, 'sekolah'), 'SDN Uji'); assert.equal(s.jalankan('seragamkanDataGuru'), 0);
+  ok(kirim('pindahkanLama', { token: t })); assert.equal(kolom('Karya', a.id, 'guru'), 'Siti Aminah'); assert.equal(kolom('Karya', a.id, 'sekolah'), 'UPTD SDN UJI');
+  setel('Karya', a.id, 'sekolah', 'SDN uji 2'); assert.equal(s.jalankan('seragamkanDataGuru'), 1); assert.equal(kolom('Karya', a.id, 'sekolah'), 'UPTD SDN UJI'); assert.equal(s.jalankan('seragamkanDataGuru'), 0);
+  // ejaan lama di akun ikut dibakukan, karya tanpa akun juga
+  const b = lama(rpm(), { sekolah: 'uptd sdn. Pamolaan2' });
+  setel('Kontributor', idAkun(), 'sekolah', 'SDN uji'); assert.equal(s.jalankan('seragamkanDataGuru'), 1);
+  assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN UJI'); assert.equal(kolom('Karya', a.id, 'sekolah'), 'UPTD SDN UJI'); assert.equal(kolom('Karya', b.id, 'sekolah'), 'UPTD SDN PAMOLAAN 2');
 });
 
 console.log('\n' + lulus + ' uji lulus' + (process.exitCode ? ', ada yang gagal.' : '.'));
