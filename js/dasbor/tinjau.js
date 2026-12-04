@@ -1,6 +1,6 @@
 Kerangka.dasbor(async function (a) {
   'use strict';
-  const { $, esc, ke, jam, param } = U, { J, kepala, main } = Dsb;
+  const { $, $$, esc, ke, jam, param } = U, { J, kepala, main } = Dsb;
   let k = null;
   try { k = await S.tinjau(param.get('id')); } catch (e) { if (e.galat !== 'tidak_ada') throw e; }
   if (!k) { main.innerHTML = '<div class="kosong"><h1>Karya tidak ditemukan</h1><p>Karya mungkin sudah dihapus.</p><a class="tbl utama" href="karya.html">Semua karya</a></div>'; return; }
@@ -9,7 +9,13 @@ Kerangka.dasbor(async function (a) {
   /* Kabari guru lewat WhatsApp setelah keputusan. Pesan dikirim dari HP petugas lewat wa.me. */
   const PUTUS = ['Karya diterbitkan', 'Diminta revisi', 'Tidak diterbitkan'], terakhir = (f) => { for (let i = k.riwayat.length - 1; i >= 0; i--) if (f(k.riwayat[i])) return i; return -1; };
   const sudahKabar = terakhir((r) => r.aksi === 'Guru dikabari lewat WhatsApp') > terakhir((r) => PUTUS.includes(r.aksi));
-  const bisaKabar = boleh && ['terbit', 'revisi', 'ditolak'].includes(k.status) && /^62\d{8,13}$/.test(k.kontak || '');
+  const adaWa = /^62\d{8,13}$/.test(k.kontak || ''), adaSurel = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k.email || '');
+  const bisaKabar = boleh && ['terbit', 'revisi', 'ditolak'].includes(k.status) && (adaWa || adaSurel);
+  /* email dibuka di Gmail peramban ini; tanda tebal WhatsApp dibuang */
+  const tautanSurel = (judul, isi) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(k.email)}&su=${encodeURIComponent(judul)}&body=${encodeURIComponent(isi.replace(/\*/g, ''))}`;
+  const tautanWa = (isi) => `https://wa.me/${k.kontak}?text=${encodeURIComponent(isi)}`;
+  const JUDUL_SUREL = { terbit: 'Karya Anda diterbitkan di Taneyan', revisi: 'Karya Anda perlu perbaikan', ditolak: 'Karya Anda belum dapat diterbitkan', hapus: 'Karya Anda dihapus dari Taneyan' };
+  const tombolKabar = (isi, st, ulang) => `<div class="aksi">${adaWa ? `<a class="tbl wa" data-kabar href="${tautanWa(isi)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}${ulang ? 'Kirim ulang WhatsApp' : 'Kirim WhatsApp'}</a>` : ''}${adaSurel ? `<a class="tbl" data-kabar href="${tautanSurel(JUDUL_SUREL[st] + ': ' + k.judul, isi)}" target="_blank" rel="noopener noreferrer">${ikon('surat')}${ulang ? 'Kirim ulang email' : 'Kirim email'}</a>` : ''}</div>`;
   const alamat = (h, x) => new URL(ke(h, x), location.href).href.replace(/\?$/, '');
   const pesanWa = () => {
     const sapa = `Assalamu'alaikum Bapak/Ibu ${k.guru.nama},
@@ -44,7 +50,7 @@ Bapak/Ibu tetap dapat mengirim karya lain kapan saja melalui ${alamat('halaman/k
 Salam,
 Kurator Taneyan`;
   };
-  const kabar = bisaKabar ? `<section class="panel kabar${sudahKabar ? '' : ' sorot'}" id="kabar"><h2>${ikon('wa')}Kabari guru</h2><p class="bantu">${sudahKabar ? 'Guru sudah dikabari tentang keputusan ini. Kirim lagi bila perlu.' : 'Kirim pesan WhatsApp berisi keputusan dan catatan kurator. Pesan dibuka di WhatsApp kamu, tinggal tekan kirim.'}</p><a class="tbl wa" id="kirim-wa" href="https://wa.me/${k.kontak}?text=${encodeURIComponent(pesanWa())}" target="_blank" rel="noopener noreferrer">${ikon('wa')}${sudahKabar ? 'Kirim ulang pesan' : 'Kirim pesan WhatsApp'}</a></section>` : '';
+  const kabar = bisaKabar ? `<section class="panel kabar${sudahKabar ? '' : ' sorot'}" id="kabar"><h2>${ikon('wa')}Kabari guru</h2><p class="bantu">${sudahKabar ? 'Guru sudah dikabari tentang keputusan ini. Kirim lagi bila perlu.' : `Kirim pesan berisi keputusan dan catatan kurator${adaWa && adaSurel ? ' lewat WhatsApp, email, atau keduanya' : adaWa ? ' lewat WhatsApp' : ' lewat email'}. Pesan sudah terisi, tinggal tekan kirim. Email dibuka di Gmail akun Google yang sedang masuk di peramban ini.`}</p>${tombolKabar(pesanWa(), k.status, sudahKabar)}</section>` : '';
   const mirip = S.semua().filter((x) => x.id !== k.id && x.jenis === k.jenis && x.mapel === k.mapel && x.topik.toLowerCase() === k.topik.toLowerCase());
   main.innerHTML = `<a class="balik" href="${nilaiBisa ? 'antrean' : 'karya'}.html">${ikon('kembali')}${nilaiBisa ? 'Antrean verifikasi' : 'Semua karya'}</a>${kepala(esc(k.judul), `${J[k.jenis].nama}, ${esc(k.mapel)} ${esc(k.kelas)}`, U.status(k.status))}
     <div class="tinjau"><div><div id="isi" class="panggung ${k.jenis}"></div><section class="panel"><h2>Deskripsi</h2><p>${esc(k.deskripsi)}</p><h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p><h2>Rincian</h2><dl class="rincian"><div><dt>Topik</dt><dd>${esc(k.topik)}</dd></div>${k.isi.alat ? `<div><dt>Dibuat dengan</dt><dd>${esc(k.isi.alat)}</dd></div>` : ''}<div><dt>Izin pemakaian</dt><dd>${esc(D.LISENSI[k.lisensi])}</dd></div><div><dt>Kode lacak</dt><dd>${boleh ? S.rapikanKode(k.kode) : 'Hanya untuk kurator terkait dan admin'}</dd></div></dl></section></div>
@@ -68,13 +74,35 @@ Kurator Taneyan`;
     U.titip({ terbit: 'Karya diterbitkan. Kabari gurunya lewat WhatsApp.', revisi: 'Permintaan revisi dicatat. Kabari gurunya lewat WhatsApp.', ditolak: 'Keputusan dicatat. Kabari gurunya lewat WhatsApp.' }[p]);
     history.replaceState(null, '', 'tinjau.html?id=' + encodeURIComponent(k.id) + '#kabar'); location.reload();
   });
-  const tWa = $('#kirim-wa');
-  if (tWa) {
+  if ($('#kabar')) {
     if (location.hash === '#kabar') $('#kabar').scrollIntoView({ block: 'center' });
-    tWa.addEventListener('click', () => { if (!sudahKabar) S.ubah('kabari', { id: k.id }).catch(() => {}); });
+    let dicatat = sudahKabar;
+    $$('#kabar [data-kabar]').forEach((a) => a.addEventListener('click', () => { if (!dicatat) { dicatat = true; S.ubah('kabari', { id: k.id }).catch(() => {}); } }));
   }
   const klik = (i, fn) => { const x = document.getElementById(i); if (x) x.onclick = fn; };
   klik('pilihan', async (e) => { if (await U.tekan(e.currentTarget, 'Menyimpan…', () => S.ubah('pilihan', { id: k.id, nilai: !k.pilihan }))) { U.titip(k.pilihan ? 'Dihapus dari pilihan kurator' : 'Ditambahkan ke pilihan kurator'); location.reload(); } });
   klik('tarik', async (e) => { const b = e.currentTarget; if (!await U.tanya({ judul: 'Kembalikan ke antrean?', isi: `“${k.judul}” tidak tampil di portal sampai diperiksa lagi.`, ya: 'Kembalikan' })) return; if (await U.tekan(b, 'Menyimpan…', () => S.ubah('tarik', { id: k.id }))) { U.titip('Karya dikembalikan ke antrean'); location.reload(); } });
-  klik('hapus', async (e) => { const b = e.currentTarget; if (!await U.tanya({ judul: 'Hapus karya ini?', isi: `“${k.judul}” akan dihapus dan kode lacaknya tidak berlaku lagi.`, ya: 'Hapus karya', bahaya: true })) return; if (await U.tekan(b, 'Menghapus…', () => S.ubah('hapus', { id: k.id }))) { U.titip('Karya dihapus'); location.href = 'karya.html'; } });
+  klik('hapus', async (e) => { const b = e.currentTarget; if (!await U.tanya({ judul: 'Hapus karya ini?', isi: `“${k.judul}” akan dihapus dan kode lacaknya tidak berlaku lagi.`, ya: 'Hapus karya', bahaya: true })) return; if (await U.tekan(b, 'Menghapus…', () => S.ubah('hapus', { id: k.id }))) { if (adaWa || adaSurel) layarHapus(); else { U.titip('Karya dihapus'); location.href = 'karya.html'; } } });
+  /* setelah dihapus, data guru masih ada di halaman ini: tawarkan mengabari gurunya */
+  function layarHapus() {
+    const pesan = (alasan) => `Assalamu'alaikum Bapak/Ibu ${k.guru.nama},
+
+Terima kasih telah mengirim karya *${k.judul}* (${J[k.jenis].nama}, ${k.mapel} ${k.kelas}) ke Taneyan.
+
+Dengan berat hati kami sampaikan bahwa karya tersebut telah *dihapus* dari Taneyan.${alasan ? `
+
+Alasan:
+${alasan}` : ''}
+
+Bapak/Ibu tetap dapat mengirim karya lain kapan saja melalui ${alamat('halaman/kirim.html')}
+
+Salam,
+Admin Taneyan`;
+    main.innerHTML = `<a class="balik" href="karya.html">${ikon('kembali')}Semua karya</a>${kepala('Karya dihapus', esc(k.judul))}
+      <section class="panel kabar sorot sempit-panel" id="kabar"><h2>${ikon('wa')}Kabari guru</h2><p class="bantu">“${esc(k.judul)}” dari ${esc(k.guru.nama)} sudah dihapus. Beri tahu gurunya bila perlu. Alasan boleh dikosongkan.</p>
+      <label class="isian">Alasan penghapusan<textarea id="alasan" rows="3" maxlength="500" placeholder="Misalnya: berkas tidak bisa dibuka, atau karya ganda"></textarea></label><div id="tombol-hapus">${tombolKabar(pesan(''), 'hapus')}</div></section>`;
+    const al = $('#alasan');
+    al.oninput = () => { $('#tombol-hapus').innerHTML = tombolKabar(pesan(al.value.trim()), 'hapus'); };
+    al.focus();
+  }
 });

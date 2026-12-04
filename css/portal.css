@@ -125,3 +125,15 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 @media(max-width:760px){.profil-angka{gap:8px}.profil-angka dt{font-size:12px}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}}
 .ringkas-akun{display:flex;gap:18px;align-items:center;background:var(--garam);border:1px solid var(--garis2);border-radius:var(--r);padding:16px;margin-bottom:12px}.ringkas-akun>div{display:grid;gap:2px;font-size:14px;color:var(--redup)}.ringkas-akun strong{font-size:17px;color:var(--tinta)}.ringkas-akun .foto.besar{width:84px;height:84px;font-size:26px;background:var(--dalam);color:#fff}
 @media(min-width:901px) and (max-width:1120px){#nav{gap:14px}#nav a{font-size:14px!important;white-space:nowrap}#nav .tbl{padding-inline:12px}}
+/* beranda: guru paling produktif */
+.kepala-bagian .sub{margin:4px 0 0;color:var(--redup);font-size:15px}
+.guru-produktif{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.guru-produktif li>a,.guru-produktif li>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;height:100%;padding:22px 16px 18px;background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+.guru-produktif li>a:hover,.guru-produktif li>a:focus-visible{border-color:var(--dalam);transform:translateY(-2px)}
+.guru-produktif .foto{width:72px;height:72px;font-size:24px}
+.gp-urut{position:absolute;top:12px;left:12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--garam2);color:var(--dalam);font-size:13px;font-weight:800}
+.guru-produktif li:nth-child(-n+3) .gp-urut{background:var(--dalam);color:#fff}
+.gp-isi{display:grid;gap:2px;min-width:0}.gp-isi strong{font-size:16px;line-height:1.3}.gp-isi span{font-size:13px;color:var(--redup);line-height:1.35}
+.gp-angka{margin-top:auto;font-size:13px;color:var(--redup)}.gp-angka b{font-size:20px;color:var(--tinta);margin-right:2px}
+@media(max-width:900px){.guru-produktif{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.guru-produktif{grid-template-columns:1fr;gap:8px}.guru-produktif li>a,.guru-produktif li>div{flex-direction:row;text-align:left;padding:12px 14px;gap:12px}.gp-urut{position:static;flex:none;width:26px;height:26px}.guru-produktif .foto{width:46px;height:46px;font-size:16px}.gp-isi{flex:1}.gp-angka{margin:0;text-align:right;white-space:nowrap}.guru-produktif li:nth-child(n+6){display:none}}
