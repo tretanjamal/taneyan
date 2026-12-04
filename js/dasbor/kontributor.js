@@ -18,34 +18,50 @@ Setelah masuk, Bapak/Ibu diminta membuat kata sandi sendiri. Di Akun saya, Bapak
 
 Salam,
 Admin Taneyan`;
+  /* email lewat Gmail di peramban, pesan sudah terisi; isi sama dengan pesan WhatsApp */
+  const tautanSurel = (x, sandi, n) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email || '') ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(x.email)}&su=${encodeURIComponent('Akun guru Taneyan')}&body=${encodeURIComponent(pesan(x, sandi, n))}` : '';
   const tautanWa = (x, sandi, n) => /^62\d{8,13}$/.test(x.kontak || '') ? `https://wa.me/${x.kontak}?text=${encodeURIComponent(pesan(x, sandi, n))}` : '';
 
   let data = await S.minta('kontributor', {}), cari = '';
   function gambar() {
     const s = ambil(), l = data.kontributor.filter((x) => !cari || (x.nama + ' ' + x.pengguna + ' ' + x.sekolah + ' ' + x.kecamatan).toLowerCase().includes(cari)).sort((a, b) => (b.terdaftar || 0) - (a.terdaftar || 0));
     const tunggu = data.kontributor.filter((x) => s[x.id]);
+    const tanpaSandi = data.kontributor.filter((x) => x.aktif && x.wajibGanti && !x.pesanWa && !s[x.id] && !x.google);
     const keadaan = (x) => !x.aktif ? ['s-ditolak', 'silang', 'Nonaktif'] : x.wajibGanti ? ['s-revisi', 'kunci', 'Belum ganti sandi'] : !x.lengkap ? ['s-baru', 'orang', 'Data belum lengkap'] : ['s-terbit', 'cek', 'Aktif'];
     main.innerHTML = kepala('Akun guru', 'Guru masuk ke akun untuk mengirim karya. Satu guru satu akun, semua karyanya terkumpul di sana.') +
       `${data.belumBerakun ? `<section class="panel sorot-panel"><h2>${angka(data.belumBerakun)} kiriman lama belum punya akun</h2><p>Kiriman dari sebelum ada akun dikelompokkan per guru menurut email belajar.id, atau nomor WhatsApp bila email kosong. Setiap guru mendapat satu akun berisi semua karyanya. Nama pengguna memakai email itu, dan kata sandi sementara dibuat acak untuk dikirim lewat WhatsApp. Karya tidak diubah atau dihapus.</p><button class="tbl utama" type="button" id="pindah">${ikon('orang')}Buatkan akun untuk kiriman lama</button></section>` : ''}
-      ${tunggu.length ? `<section class="panel sorot-panel hijau"><h2>${ikon('wa')}${angka(tunggu.length)} guru menunggu pesan WhatsApp</h2><p class="bantu">Tekan tombol kirim, WhatsApp terbuka dengan pesan berisi nama pengguna dan kata sandi sementara. Kata sandi ini hanya tersimpan di tab ini, jadi kirim sebelum menutupnya. Bila terlanjur tertutup, buat sandi sementara baru.</p>${tabel(['Guru', ['Karya', 'ang'], 'Nama pengguna', 'Kirim'], tunggu.map((x) => { const u = tautanWa(x, s[x.id].sandi, x.karya); return `<tr><th scope="row">${esc(x.nama)}<small>${esc(x.sekolah)}</small></th><td class="ang">${angka(x.karya)}</td><td>${esc(x.pengguna)}</td><td>${u ? `<a class="tbl wa kecil" href="${u}" target="_blank" rel="noopener noreferrer" data-kabar="${x.id}">${ikon('wa')}Kirim pesan</a>` : `<span class="bantu">Nomor WhatsApp tidak sah. Sandi: <b>${esc(s[x.id].sandi)}</b></span>`}</td></tr>`; }).join(''))}</section>` : ''}
+      ${tanpaSandi.length ? `<section class="panel sorot-panel"><h2>${ikon('kunci')}${angka(tanpaSandi.length)} guru belum menerima kata sandi</h2><p>Akunnya sudah ada, tetapi kata sandi sementaranya belum tersimpan di tab ini, misalnya karena halaman tertutup atau proses pembuatan akun terlalu lama. Buat ulang kata sandi sementara untuk semuanya, lalu kirim lewat WhatsApp atau email satu per satu.</p><button class="tbl utama" type="button" id="sandi-massal">${ikon('kunci')}Buat sandi sementara untuk ${angka(tanpaSandi.length)} guru</button><p class="bantu" id="kemajuan" role="status"></p></section>` : ''}
+      ${tunggu.length ? `<section class="panel sorot-panel hijau"><h2>${ikon('wa')}${angka(tunggu.length)} guru menunggu kata sandi</h2><p class="bantu">Tekan Kirim WhatsApp atau Kirim email. Pesan berisi nama pengguna dan kata sandi sementara sudah terisi, tinggal dikirim. Email dibuka di Gmail akun Google yang sedang masuk di peramban ini. Setelah terkirim, tekan Selesai. Kata sandi ini hanya tersimpan di tab ini, jadi kirim sebelum menutupnya. Bila terlanjur tertutup, buat sandi sementara baru.</p>${tabel(['Guru', ['Karya', 'ang'], 'Nama pengguna', 'Kirim'], tunggu.map((x) => { const u = tautanWa(x, s[x.id].sandi, x.karya), m = tautanSurel(x, s[x.id].sandi, x.karya); return `<tr><th scope="row">${esc(x.nama)}<small>${esc(x.sekolah)}</small></th><td class="ang">${angka(x.karya)}</td><td>${esc(x.pengguna)}</td><td><div class="aksi">${u ? `<a class="tbl wa kecil" href="${u}" target="_blank" rel="noopener noreferrer" data-kabar="${x.id}">${ikon('wa')}Kirim WhatsApp</a>` : ''}${m ? `<a class="tbl kecil" href="${m}" target="_blank" rel="noopener noreferrer" data-kabar="${x.id}">${ikon('surat')}Kirim email</a>` : ''}${u || m ? '' : `<span class="bantu">WhatsApp dan email tidak sah. Sandi: <b>${esc(s[x.id].sandi)}</b></span>`}${x.pesanWa ? `<button class="tbl kecil utama" type="button" data-selesai="${x.id}">${ikon('cek')}Selesai</button>` : ''}</div></td></tr>`; }).join(''))}</section>` : ''}
       <section class="panel"><div class="kepala-panel"><h2>Daftar akun guru (${angka(data.kontributor.length)})</h2><label class="cari-panel"><span class="sr">Cari guru</span><input type="search" id="cari" placeholder="Cari nama, sekolah, atau kecamatan" value="${esc(cari)}"></label></div>
-      ${l.length ? tabel(['Guru', 'Nama pengguna', ['Karya', 'ang'], 'Status', 'Pesan WhatsApp', 'Tindakan'], l.map((x) => { const [k, i, t] = keadaan(x); return `<tr><th scope="row">${esc(x.nama)}<small>${esc([x.sekolah, x.kecamatan].filter(Boolean).join(', '))}</small></th><td>${esc(x.pengguna)}${x.google ? '<small>Tertaut Google</small>' : ''}</td><td class="ang"><a href="${U.ke('dasbor/karya.html', { q: x.nama })}">${angka(x.karya)}</a></td><td><span class="status ${k}">${ikon(i)}${t}</span></td><td>${x.pesanWa ? `<span class="bantu">Terkirim ${tgl(x.pesanWa)}</span>` : '<span class="bantu">Belum</span>'}</td><td><div class="aksi"><button class="tbl kecil" type="button" data-sandi="${x.id}">Sandi sementara</button><button class="tbl kecil" type="button" data-alih="${x.id}" data-jadi="${x.aktif ? '' : '1'}">${x.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></div></td></tr>`; }).join('')) : `<p class="bantu">${data.kontributor.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada akun guru.'}</p>`}</section>`;
+      ${l.length ? tabel(['Guru', 'Nama pengguna', ['Karya', 'ang'], 'Status', 'Kata sandi dikirim', 'Tindakan'], l.map((x) => { const [k, i, t] = keadaan(x); return `<tr><th scope="row">${esc(x.nama)}<small>${esc([x.sekolah, x.kecamatan].filter(Boolean).join(', '))}</small></th><td>${esc(x.pengguna)}${x.google ? '<small>Tertaut Google</small>' : ''}</td><td class="ang"><a href="${U.ke('dasbor/karya.html', { q: x.nama })}">${angka(x.karya)}</a></td><td><span class="status ${k}">${ikon(i)}${t}</span></td><td>${x.pesanWa ? `<span class="bantu">Terkirim ${tgl(x.pesanWa)}</span>` : '<span class="bantu">Belum</span>'}</td><td><div class="aksi"><button class="tbl kecil" type="button" data-sandi="${x.id}">Sandi sementara</button><button class="tbl kecil" type="button" data-alih="${x.id}" data-jadi="${x.aktif ? '' : '1'}">${x.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></div></td></tr>`; }).join('')) : `<p class="bantu">${data.kontributor.length ? 'Tidak ada yang cocok dengan pencarian.' : 'Belum ada akun guru.'}</p>`}</section>`;
 
     const cr = $('#cari'); cr.oninput = () => { cari = cr.value.trim().toLowerCase(); const p = cr.selectionStart; gambar(); const c2 = $('#cari'); c2.focus(); c2.setSelectionRange(p, p); };
     const pd = $('#pindah');
     if (pd) pd.onclick = async () => {
       if (!await U.tanya({ judul: 'Buatkan akun untuk kiriman lama?', isi: `${angka(data.belumBerakun)} kiriman akan ditautkan ke akun gurunya. Guru yang sudah punya akun dengan email yang sama langsung ditautkan tanpa akun baru.`, ya: 'Buatkan akun' })) return;
       let h;
-      if (!await U.tekan(pd, 'Memproses…', async () => { h = await S.minta('pindahkanLama', {}); })) return;
+      if (!await U.tekan(pd, 'Memproses…', async () => { h = await S.minta('pindahkanLama', {}, 330000); })) return;
       const s2 = ambil(); h.akun.forEach((x) => { if (x.sandi) s2[x.id] = { sandi: x.sandi }; }); taruh(s2);
       const baru = h.akun.filter((x) => x.sandi).length;
       U.pesan(`${angka(baru)} akun baru dibuat, ${angka(h.akun.length - baru)} ditautkan ke akun yang sudah ada.${h.lewati ? ` ${angka(h.lewati)} karya dilewati karena tanpa email dan WhatsApp.` : ''}`);
       data = await S.minta('kontributor', {}); gambar();
     };
+    const sm = $('#sandi-massal');
+    if (sm) sm.onclick = async () => {
+      if (!await U.tanya({ judul: `Buat sandi sementara untuk ${angka(tanpaSandi.length)} guru?`, isi: 'Kata sandi lama mereka tidak berlaku lagi. Biarkan tab ini terbuka sampai selesai, lalu kirim lewat WhatsApp atau email ke tiap guru.', ya: 'Buat sandi sementara' })) return;
+      sm.disabled = true; let jadi = 0, gagal = 0;
+      for (const x of tanpaSandi) {
+        $('#kemajuan').textContent = `Membuat ${angka(jadi + gagal + 1)} dari ${angka(tanpaSandi.length)}…`;
+        try { const h = await S.minta('sandiKontributor', { id: x.id }); const s2 = ambil(); s2[x.id] = { sandi: h.sandi }; taruh(s2); Object.assign(x, { wajibGanti: true, pesanWa: 0, punyaSandi: true }); jadi++; } catch (e) { gagal++; }
+      }
+      U.pesan(`${angka(jadi)} sandi sementara dibuat.${gagal ? ` ${angka(gagal)} gagal, tekan tombolnya lagi.` : ''}`, !!gagal);
+      gambar(); const p = $('.sorot-panel.hijau'); if (p) p.scrollIntoView({ block: 'start' });
+    };
     $$('[data-kabar]').forEach((a) => { a.addEventListener('click', () => {
       const id = a.dataset.kabar;
-      S.minta('tandaiWa', { id }).then(() => { const s2 = ambil(); delete s2[id]; taruh(s2); const x = data.kontributor.find((y) => y.id === id); if (x) x.pesanWa = Date.now(); setTimeout(gambar, 400); }).catch(() => U.pesan('Pesan dibuka, tetapi tanda terkirim belum tersimpan.', true));
+      S.minta('tandaiWa', { id }).then(() => { const x = data.kontributor.find((y) => y.id === id); if (x && !x.pesanWa) { x.pesanWa = Date.now(); setTimeout(gambar, 400); } }).catch(() => U.pesan('Pesan dibuka, tetapi tanda terkirim belum tersimpan.', true));
     }); });
+    $$('[data-selesai]').forEach((b) => { b.onclick = () => { const s2 = ambil(); delete s2[b.dataset.selesai]; taruh(s2); gambar(); }; });
     $$('[data-alih]').forEach((b) => { b.onclick = async () => {
       const v = !!b.dataset.jadi, x = data.kontributor.find((y) => y.id === b.dataset.alih);
       if (!v && !await U.tanya({ judul: 'Nonaktifkan akun guru ini?', isi: `${x.nama} tidak bisa masuk dan mengirim karya. Karyanya tetap tampil di portal.`, ya: 'Nonaktifkan', bahaya: true })) return;
