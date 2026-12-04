@@ -25,15 +25,15 @@
     const a = S.akun();
     kepala.innerHTML = `<div class="bilah"><div class="lebar"><p id="bilah-teks">${KET}</p>${S.contoh && Api.sambung ? '<button type="button" id="keluar-contoh">Keluar dari mode contoh</button>' : ''}<a href="${ke(a ? 'dasbor/index.html' : 'halaman/masuk.html')}">${ikon('kunci')}${a ? 'Buka dashboard' : 'Masuk dashboard'}</a></div></div>
       <div class="kepala-utama"><div class="lebar"><a class="merek" href="${ke('index.html')}">${logo()}</a><form class="cari-kepala" action="${ke('halaman/jelajah.html')}" role="search"><label class="sr" for="cari-kepala">Cari karya</label><input id="cari-kepala" name="q" type="search" placeholder="Cari karya" autocomplete="off" enterkeyhint="search" value="${aktif === 'jelajah' ? esc(U.param.get('q') || '') : ''}"><button aria-label="Cari karya">${ikon('cari')}</button></form><button class="tbl-menu" type="button" aria-expanded="false" aria-controls="nav">${ikon('menu')}<span class="sr">Menu</span></button>
-      <nav id="nav" aria-label="Utama">${taut([['beranda', 'index.html', 'Beranda'], ['jelajah', 'halaman/jelajah.html', 'Jelajahi karya'], ['panduan', 'halaman/panduan.html', 'Panduan'], ['tentang', 'halaman/tentang.html', 'Tentang'], ['lacak', 'halaman/lacak.html', 'Lacak karya']])}<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a></nav></div></div>`;
+      <nav id="nav" aria-label="Utama">${taut([['beranda', 'index.html', 'Beranda'], ['jelajah', 'halaman/jelajah.html', 'Jelajahi karya'], ['panduan', 'halaman/panduan.html', 'Panduan'], ['tentang', 'halaman/tentang.html', 'Tentang'], ['lacak', 'halaman/lacak.html', 'Lacak karya'], ['akun', 'halaman/akun.html', S.kontributor() ? 'Akun saya' : 'Masuk guru']])}<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a></nav></div></div>`;
     const kc = document.getElementById('keluar-contoh'); if (kc) kc.onclick = () => Api.keluarContoh();
     const kaki = document.getElementById('kaki');
     kaki.innerHTML = `<div class="lebar kaki-kisi"><div><a class="merek" href="${ke('index.html')}">${logo(true)}</a><p>Wadah bersama karya pembelajaran guru PAUD, SD, dan SMP di Kabupaten Sampang.</p></div>
       <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a></nav>
-      <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
+      <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/akun.html', 'Akun guru'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
       <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
       <div class="kaki-bawah"><div class="lebar"><p>Usulan, belum menjadi situs resmi pemerintah.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
-    document.body.insertAdjacentHTML('beforeend', bawah([['beranda', 'index.html', 'Beranda', 'rumah'], ['jelajah', 'halaman/jelajah.html', 'Jelajah', 'cari'], ['kirim', 'halaman/kirim.html', 'Kirim', 'kirim'], ['lacak', 'halaman/lacak.html', 'Lacak', 'jam'], ['panduan', 'halaman/panduan.html', 'Panduan', 'buku']], 'kirim'));
+    document.body.insertAdjacentHTML('beforeend', bawah([['beranda', 'index.html', 'Beranda', 'rumah'], ['jelajah', 'halaman/jelajah.html', 'Jelajah', 'cari'], ['kirim', 'halaman/kirim.html', 'Kirim', 'kirim'], ['lacak', 'halaman/lacak.html', 'Lacak', 'jam'], ['akun', 'halaman/akun.html', 'Akun', 'orang']], 'kirim'));
     pasangMenu();
   }
   /* pengumuman dari Pengaturan tampil setelah data dimuat */
@@ -43,7 +43,7 @@
   /* ---------- dashboard ---------- */
   const MENU = [
     ['', [['ringkasan', 'index.html', 'Ringkasan', 'ringkasan', ['admin', 'kurator', 'pimpinan']], ['antrean', 'antrean.html', 'Antrean verifikasi', 'periksa', ['admin', 'kurator']], ['karya', 'karya.html', 'Semua karya', 'daftar', ['admin', 'kurator', 'pimpinan']], ['wilayah', 'wilayah.html', 'Wilayah', 'peta', ['admin', 'kurator', 'pimpinan']]]],
-    ['Pengelolaan', [['akun', 'akun.html', 'Akun dan akses', 'orang', ['admin']], ['pengaturan', 'pengaturan.html', 'Pengaturan', 'setelan', ['admin']], ['aktivitas', 'aktivitas.html', 'Catatan aktivitas', 'riwayat', ['admin']]]]
+    ['Pengelolaan', [['kontributor', 'kontributor.html', 'Akun guru', 'orang', ['admin']], ['akun', 'akun.html', 'Akun petugas', 'kunci', ['admin']], ['pengaturan', 'pengaturan.html', 'Pengaturan', 'setelan', ['admin']], ['aktivitas', 'aktivitas.html', 'Catatan aktivitas', 'riwayat', ['admin']]]]
   ];
   const SEMUA = MENU.flatMap((m) => m[1]);
   const antrean = () => S.semua().filter((k) => k.status === 'baru' && k.boleh).sort((x, y) => x.tgl - y.tgl);

@@ -1,0 +1,147 @@
+/* Akun guru: masuk, daftar (juga dengan Google), data diri, karya saya, dan kata sandi. */
+Kerangka.publik(async function () {
+  'use strict';
+  const { $, $$, esc, opsi, ke, angka, tgl, param } = U, wadah = $('#wadah');
+  /* hanya halaman portal sendiri yang boleh menjadi tujuan setelah masuk */
+  const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
+  const galat = (f, t) => { const g = $('.galat', f); g.textContent = t || ''; g.hidden = !t; if (t) g.scrollIntoView({ block: 'nearest' }); };
+  async function kirimForm(f, teks, kerja) {
+    const b = $('[type=submit]', f), l = b.innerHTML; galat(f, ''); b.disabled = true; b.textContent = teks;
+    try { await kerja(); } catch (e) { console.error(e); if (b.isConnected) { b.disabled = false; b.innerHTML = l; } galat(f, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
+  }
+  const selesaiMasuk = (h) => { if (lanjut && h.profil && !h.profil.wajibGanti && h.profil.lengkap) location.href = lanjut; else tampil(); };
+
+  async function tampil() {
+    if (!S.kontributor()) return gerbang();
+    let h;
+    try { h = await S.saya(); } catch (e) { if (e.galat === 'sesi_kontributor') return gerbang(e.message); throw e; }
+    if (h.profil.wajibGanti) return sandiBaru(h.profil);
+    halamanAkun(h);
+  }
+
+  /* ---------- belum masuk: masuk atau daftar ---------- */
+  function gerbang(pesan) {
+    document.title = 'Masuk atau daftar, Taneyan';
+    const awal = param.has('daftar') ? 'daftar' : 'masuk', kirim = lanjut.startsWith('kirim');
+    wadah.innerHTML = `<div class="gerbang"><div class="gerbang-isi">
+      <h1>${kirim ? 'Masuk untuk mengirim karya' : 'Akun guru'}</h1>
+      <p class="bantu">${kirim ? 'Cukup sekali membuat akun. Data Bapak/Ibu tersimpan untuk kiriman berikutnya, dan semua karya terkumpul di satu halaman.' : 'Masuk untuk mengirim karya, memantau statusnya, dan memperbarui data diri.'}</p>
+      ${pesan ? `<p class="info-draf">${esc(pesan)}</p>` : ''}
+      <div class="tab-akun" role="tablist" aria-label="Masuk atau daftar"><button role="tab" type="button" id="t-masuk" aria-controls="f-masuk">Masuk</button><button role="tab" type="button" id="t-daftar" aria-controls="f-daftar">Daftar akun baru</button></div>
+      <form id="f-masuk" class="formulir" role="tabpanel" aria-labelledby="t-masuk" novalidate><label>Nama pengguna atau email<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Kata sandi<input name="sandi" type="password" autocomplete="current-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Masuk</button>
+        <p class="bantu kecil">Pernah mengirim karya sebelum ada akun? Nama penggunanya adalah email belajar.id Bapak/Ibu, dan kata sandi sementara dikirim admin lewat WhatsApp.</p></form>
+      <form id="f-daftar" class="formulir" role="tabpanel" aria-labelledby="t-daftar" novalidate><label>Nama lengkap<input name="nama" autocomplete="name" maxlength="80" required></label><label>Nama pengguna<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required><span class="bantu">Huruf kecil, angka, titik, atau garis bawah. Contoh: siti.aminah</span></label><label>Kata sandi<input name="sandi" type="password" autocomplete="new-password" required><span class="bantu">Paling sedikit 8 karakter.</span></label><label>Ulangi kata sandi<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Buat akun</button></form>
+      <div class="atau" id="atau" hidden><span>atau</span></div><div id="google" class="tombol-google" hidden></div><p class="galat" id="g-google" role="alert" hidden></p>
+    </div><div class="gerbang-gambar"><img src="${U.akar}aset/ilustrasi/kirim.svg" alt=""></div></div>`;
+    const pilih = (t) => ['masuk', 'daftar'].forEach((x) => { $('#t-' + x).setAttribute('aria-selected', x === t); $('#f-' + x).hidden = x !== t; });
+    pilih(awal); $('#t-masuk').onclick = () => pilih('masuk'); $('#t-daftar').onclick = () => pilih('daftar');
+    const fm = $('#f-masuk'), fd = $('#f-daftar');
+    fm.onsubmit = (e) => {
+      e.preventDefault(); const u = fm.elements.pengguna.value.trim(), p = fm.elements.sandi.value;
+      if (!u || !p) return galat(fm, 'Isi nama pengguna dan kata sandi.');
+      kirimForm(fm, 'Memeriksa…', async () => selesaiMasuk(await S.masukAkun(u, p)));
+    };
+    fd.onsubmit = (e) => {
+      e.preventDefault(); const v = (n) => fd.elements[n].value, u = v('pengguna').trim().toLowerCase();
+      const salah = !v('nama').trim() ? 'Isi nama lengkap.' : !/^[a-z0-9][a-z0-9._]{2,29}$/.test(u) ? 'Nama pengguna 3 sampai 30 karakter: huruf kecil, angka, titik, atau garis bawah.' : v('sandi').length < 8 ? 'Kata sandi paling sedikit 8 karakter.' : v('sandi') !== v('ulang') ? 'Kedua kata sandi belum sama.' : '';
+      if (salah) return galat(fd, salah);
+      kirimForm(fd, 'Membuat akun…', async () => { await S.daftarAkun({ nama: v('nama').trim(), pengguna: u, sandi: v('sandi') }); U.pesan('Akun dibuat. Lengkapi data diri agar bisa mengirim karya.'); tampil(); });
+    };
+    U.tombolGoogle($('#google'), 'continue_with', async (kred) => {
+      const g = $('#g-google'); g.hidden = true;
+      try {
+        let h = await S.masukGoogle(kred);
+        if (h.baru) {
+          if (!await U.tanya({ judul: 'Buat akun dengan Google?', isi: `Belum ada akun untuk ${h.email}. Buat akun guru baru atas nama ${h.nama}?`, ya: 'Buat akun' })) return;
+          h = await S.daftarAkun({ kredensial: kred });
+        }
+        selesaiMasuk(h);
+      } catch (e) { g.textContent = e.galat ? e.message : 'Masuk dengan Google gagal. Coba lagi.'; g.hidden = false; }
+    }).then((ada) => { if (ada) $('#atau').hidden = false; }).catch(() => { /* tombol Google tidak wajib */ });
+  }
+
+  /* ---------- akun dari kiriman lama: wajib mengganti sandi sementara ---------- */
+  function sandiBaru(p) {
+    document.title = 'Buat kata sandi baru, Taneyan';
+    wadah.innerHTML = `<div class="panel-akun sempit"><h1>Buat kata sandi baru</h1><p>Selamat datang, ${esc(p.nama)}. Akun ini dibuat dari karya yang pernah Bapak/Ibu kirim. Ganti kata sandi sementara dari admin dengan kata sandi milik sendiri.</p>
+      <form id="f-sandi" class="formulir" novalidate><label>Kata sandi baru<input name="baru" type="password" autocomplete="new-password" required><span class="bantu">Paling sedikit 8 karakter.</span></label><label>Ulangi kata sandi baru<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Simpan kata sandi</button></form>
+      <p class="bantu kecil"><button class="tautan" type="button" id="keluar">Bukan akun Anda? Keluar</button></p></div>`;
+    const f = $('#f-sandi');
+    f.onsubmit = (e) => {
+      e.preventDefault(); const b = f.elements.baru.value;
+      if (b.length < 8) return galat(f, 'Kata sandi paling sedikit 8 karakter.');
+      if (b !== f.elements.ulang.value) return galat(f, 'Kedua kata sandi belum sama.');
+      kirimForm(f, 'Menyimpan…', async () => { await S.gantiSandiAkun('', b); U.pesan('Kata sandi disimpan.'); if (lanjut) location.href = lanjut; else tampil(); });
+    };
+    $('#keluar').onclick = () => { S.keluarAkun(); tampil(); };
+  }
+
+  /* ---------- sudah masuk ---------- */
+  function halamanAkun(h) {
+    const p = h.profil, d = Object.assign({}, p), terbit = h.karya.filter((k) => k.status === 'terbit');
+    let foto = '';
+    document.title = 'Akun saya, Taneyan';
+    const muka = (g) => g ? `<img src="${g}" alt="">` : esc(U.inisial(p.nama));
+    const jumlah = (f) => h.karya.reduce((n, k) => n + (k[f] || 0), 0);
+    const tx = (n, label, o) => `<div class="isian"><label for="a-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}<input id="a-${n}" name="${n}" value="${esc(d[n] || '')}" type="${o.tipe || 'text'}" maxlength="${o.maks || 80}" ${o.auto ? `autocomplete="${o.auto}"` : ''} ${o.contoh ? `placeholder="${esc(o.contoh)}"` : ''}></div>`;
+    const daftar = h.karya.length ? `<ul class="karya-saya">${h.karya.map((k) => `<li>${Grafis.sampul(Object.assign({}, k, { contoh: false }))}<div class="ks-isi">${U.status(k.status)}<strong>${esc(k.judul)}</strong><span>${D.JENIS[k.jenis].tag}, ${esc(k.mapel)} ${esc(k.kelas)}. Dikirim ${tgl(k.tgl)}</span>${k.catatan ? `<p class="ks-catatan"><b>Catatan kurator:</b> ${esc(k.catatan)}</p>` : ''}</div>
+        <div class="ks-aksi"><span class="ks-angka" title="Dilihat dan dipakai">${ikon('mata')}${angka(k.dilihat || 0)} dilihat, ${angka(k.dipakai || 0)} dipakai</span><span class="ks-kode">Kode lacak ${S.rapikanKode(k.kode)}</span>${k.status === 'terbit' ? `<a class="tbl kecil" href="${ke('halaman/karya.html', { id: k.id })}">Lihat</a>` : ''}${k.status === 'revisi' ? `<a class="tbl kecil utama" href="${ke('halaman/kirim.html')}#revisi=${k.kode}">Perbaiki</a>` : ''}</div></li>`).join('')}</ul>`
+      : `<div class="kosong kecil"><p>Belum ada karya. Karya yang Bapak/Ibu kirim akan muncul di sini beserta statusnya.</p>${p.lengkap ? `<a class="tbl utama" href="${ke('halaman/kirim.html')}">Kirim karya pertama</a>` : ''}</div>`;
+    wadah.innerHTML = `<section class="profil-kepala"><span class="foto profil-foto" aria-hidden="true">${muka(p.fotoGambar)}</span><div><h1>${esc(p.nama)}</h1><p>${esc([p.sekolah, p.kecamatan && 'Kecamatan ' + p.kecamatan].filter(Boolean).join(', ') || 'Data sekolah belum diisi')}</p><p class="bantu">Masuk sebagai ${esc(p.pengguna)}${p.google ? ' (tertaut ke Google)' : ''}</p></div>
+        <div class="profil-aksi">${p.lengkap ? `<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a>` : ''}${terbit.length ? `<a class="tbl" href="${ke('halaman/kreator.html', { id: p.id })}">Halaman kreator saya</a>` : ''}<button class="tbl" type="button" id="keluar">${ikon('keluar')}Keluar</button></div></section>
+      ${p.lengkap ? '' : '<p class="info-draf penting">Lengkapi data diri di bawah, termasuk foto, agar bisa mengirim karya.</p>'}
+      <dl class="profil-angka"><div><dt>Karya</dt><dd>${angka(h.karya.length)}</dd></div><div><dt>Terbit</dt><dd>${angka(terbit.length)}</dd></div><div><dt>Dilihat</dt><dd>${angka(jumlah('dilihat'))}</dd></div><div><dt>Dipakai guru lain</dt><dd>${angka(jumlah('dipakai'))}</dd></div></dl>
+      <div class="akun-kisi"><section class="panel-akun" id="karya-saya"><h2>Karya saya</h2>${daftar}</section>
+      <div><section class="panel-akun" id="data-diri"><h2>Data diri</h2><form id="f-profil" class="formulir-akun" novalidate>
+        <div class="isian unggah-foto"><span class="foto besar" id="pra-foto">${p.fotoGambar ? `<img src="${p.fotoGambar}" alt="Foto saat ini">` : ikon('orang')}</span><div><label for="a-foto">Foto</label><p class="bantu">Foto wajah Bapak/Ibu Guru. Tampil di portal di samping nama.</p><input id="a-foto" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
+        ${tx('nama', 'Nama lengkap', { auto: 'name' })}${tx('sekolah', 'Nama sekolah', { auto: 'organization' })}
+        <div class="isian"><label for="a-kecamatan">Kecamatan</label><select id="a-kecamatan" name="kecamatan">${opsi(D.KECAMATAN, d.kecamatan, 'Pilih')}</select></div>
+        ${tx('kontak', 'Nomor WhatsApp', { tipe: 'tel', auto: 'tel', maks: 20, contoh: '081234567890' })}${tx('email', 'Email belajar.id', { tipe: 'email', auto: 'email', maks: 100, contoh: 'nama@guru.sd.belajar.id' })}
+        <div class="isian"><label for="a-kepegawaian">Status kepegawaian</label><select id="a-kepegawaian" name="kepegawaian">${opsi([['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.kepegawaian, 'Pilih')}</select></div>
+        ${tx('nip', 'NIP atau NUPTK', { maks: 24, contoh: 'NIP 18 angka, NUPTK 16 angka' })}
+        <p class="bantu">WhatsApp, email, dan NIP atau NUPTK hanya dilihat admin dan kurator, tidak tampil di portal. Perubahan nama, sekolah, dan foto ikut memperbarui semua karya Bapak/Ibu.</p>
+        <p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Simpan data diri</button></form></section>
+      <section class="panel-akun" id="sandi"><h2>${p.punyaSandi ? 'Ganti kata sandi' : 'Buat kata sandi'}</h2>${p.punyaSandi ? '' : '<p class="bantu">Akun ini masuk dengan Google. Buat kata sandi bila ingin bisa masuk juga dengan nama pengguna.</p>'}<form id="f-ganti" class="formulir" novalidate>${p.punyaSandi ? '<label>Kata sandi lama<input name="lama" type="password" autocomplete="current-password" required></label>' : ''}<label>Kata sandi baru<input name="baru" type="password" autocomplete="new-password" required></label><label>Ulangi kata sandi baru<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl" type="submit">Simpan kata sandi</button></form></section></div></div>`;
+
+    $('#keluar').onclick = () => { S.keluarAkun(); U.pesan('Anda sudah keluar.'); tampil(); };
+    const fp = $('#f-profil');
+    fp.addEventListener('input', async (e) => {
+      const t = e.target;
+      if (t.id === 'a-foto') {
+        const f = t.files[0]; if (!f) return;
+        try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; foto = await U.kecilkan(f, true); $('#pra-foto').innerHTML = `<img src="${foto}" alt="Foto baru">`; galat(fp, ''); } catch (x) { t.value = ''; galat(fp, 'Foto tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'); }
+        return;
+      }
+      if (t.name) d[t.name] = t.value;
+    });
+    fp.onsubmit = (e) => {
+      e.preventDefault();
+      const ni = String(d.nip || '').replace(/[\s.-]/g, ''), em = String(d.email || '').trim();
+      const salah = !String(d.nama || '').trim() ? 'Isi nama lengkap.' : !String(d.sekolah || '').trim() ? 'Isi nama sekolah.' : !d.kecamatan ? 'Pilih kecamatan.'
+        : !/^((?:\+?62|0|8)[\d\s-]{8,15})$/.test(String(d.kontak || '').trim()) ? 'Isi nomor WhatsApp yang aktif. Contoh: 081234567890.'
+        : !/^[a-z0-9][a-z0-9._-]*@([a-z0-9-]+\.)*belajar\.id$/i.test(em) ? 'Isi email yang berakhiran belajar.id.'
+        : !d.kepegawaian ? 'Pilih status kepegawaian.' : !(d.kepegawaian === 'non' ? /^\d{16}$/ : /^\d{18}$/).test(ni) ? (d.kepegawaian === 'non' ? 'NUPTK terdiri dari 16 angka.' : 'NIP terdiri dari 18 angka.')
+        : !foto && !p.foto ? 'Pilih foto terlebih dahulu.' : '';
+      if (salah) return galat(fp, salah);
+      const isi = { nama: d.nama, sekolah: d.sekolah, kecamatan: d.kecamatan, kontak: d.kontak, email: em, kepegawaian: d.kepegawaian, nip: ni };
+      if (foto) isi.foto = foto;
+      kirimForm(fp, 'Menyimpan…', async () => {
+        const baru = await S.ubahProfil(isi);
+        U.pesan('Data diri disimpan.');
+        if (lanjut && baru.profil.lengkap) { location.href = lanjut; return; }
+        halamanAkun(baru);
+      });
+    };
+    const fg = $('#f-ganti');
+    fg.onsubmit = (e) => {
+      e.preventDefault(); const v = (n) => (fg.elements[n] || {}).value || '';
+      if (p.punyaSandi && !v('lama')) return galat(fg, 'Isi kata sandi lama.');
+      if (v('baru').length < 8) return galat(fg, 'Kata sandi baru paling sedikit 8 karakter.');
+      if (v('baru') !== v('ulang')) return galat(fg, 'Kedua kata sandi baru belum sama.');
+      kirimForm(fg, 'Menyimpan…', async () => { await S.gantiSandiAkun(v('lama'), v('baru')); U.pesan('Kata sandi diganti. Perangkat lain perlu masuk lagi.'); tampil(); });
+    };
+    if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+  }
+
+  await tampil();
+}, document.getElementById('wadah'));

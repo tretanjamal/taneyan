@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import '../js/contoh/gas-tiruan.js';
 
-const kode = fs.readFileSync(new URL('../backend/Kode.gs', import.meta.url), 'utf8');
-let s, sandi, lulus = 0;
+const kode = fs.readFileSync(new URL('../backend/Kode.gs', import.meta.url), 'utf8'), kodeGoogle = '\n' + fs.readFileSync(new URL('../backend/Google.gs', import.meta.url), 'utf8');
+let s, sandi, guru, lulus = 0;
 const baris = (n) => s.simpanan.lembar[n].isi, klien = () => crypto.randomUUID();
 const kolom = (tab, id, nama) => { const b = baris(tab), k = b[0]; return b.find((x) => x[0] === id)[k.indexOf(nama)]; };
 const setel = (tab, kunci, nama, v) => { const b = baris(tab), k = b[0]; b.find((x) => x[0] === kunci)[k.indexOf(nama)] = v; };
-const kirim = (aksi, isi) => s.kirim({ ...isi, aksi });
+/* kirim dan revisi memakai akun guru bawaan bila token tidak disebut */
+const kirim = (aksi, isi = {}) => s.kirim({ ...((aksi === 'kirim' || aksi === 'revisi') && !('token' in isi) ? { token: guru } : {}), ...isi, aksi });
 const ok = (r) => { assert.equal(r.ok, true, r.galat + ': ' + r.pesan); return r.data; };
 const galat = (r, g) => { assert.equal(r.ok, false, 'seharusnya ditolak: ' + JSON.stringify(r).slice(0, 200)); assert.equal(r.galat, g, r.pesan); };
 const b64 = (t) => Buffer.from(t, 'latin1').toString('base64');
@@ -21,17 +22,23 @@ const gim = (b = { nama: 'a.html', data: b64('<h1>x</h1>') }, x = {}) => rpm({ j
 const masuk = (pengguna, sd) => ok(kirim('masuk', { pengguna, sandi: sd })).token;
 const admin = () => masuk('admin', sandi);
 const buat = (pengguna, peran, jenjang = []) => { s.akun({ pengguna, nama: pengguna, peran, jenjang: jenjang.join(','), sandi: 'rahasia123' }); return masuk(pengguna, 'rahasia123'); };
+const akunBaru = (pengguna, profil = G, foto = FOTO) => { const t = ok(kirim('daftarKontributor', { pengguna, sandi: 'rahasia123', nama: (profil || G).nama })).token; if (profil) ok(kirim('ubahProfil', { token: t, ...profil, foto })); return t; };
+const idAkun = (t = guru) => ok(kirim('saya', { token: t })).profil.id;
 const daftarBaru = (d = rpm()) => { const k = ok(kirim('kirim', d)).kode, b = baris('Karya'), kp = b[0]; return { kode: k, id: b.find((x) => x[kp.indexOf('kode')] === k)[0] }; };
+/* karya lama sebelum ada akun: tanpa kontributor, foto tersimpan per karya */
+const lama = (d = rpm(), ubah = {}) => { const k = daftarBaru(d); setel('Karya', k.id, 'kontributor', ''); setel('Karya', k.id, 'foto', 's1'); Object.entries(ubah).forEach(([n, v]) => setel('Karya', k.id, n, v)); baris('Sampul').push([k.id + '#foto', FOTO]); return k; };
+const GID = '123-abc.apps.googleusercontent.com';
+const GT = (x = {}) => ({ aud: GID, iss: 'https://accounts.google.com', email_verified: 'true', email: 'Guru.Baru@guru.sd.belajar.id', name: 'Guru Baru', sub: '1234567890', exp: String(Math.floor(Date.now() / 1000) + 3600), ...x });
 const N = { kurikulum: 4, isi: 4, sajian: 4, mendalam: 4 };
 const nilai = (token, id, x = {}) => kirim('nilai', { token, id, putusan: 'terbit', nilai: N, versi: JSON.parse(kolom('Karya', id, 'riwayat')).length, ...x });
-function uji(nama, f) {
-  s = GasTiruan(kode); s.pasang(); sandi = /kata sandi {2}(\S+)/.exec(s.log.join('\n'))[1];
+function uji(nama, f, tambahan = '') {
+  s = GasTiruan(kode + tambahan); s.pasang(); sandi = /kata sandi {2}(\S+)/.exec(s.log.join('\n'))[1]; guru = akunBaru('siti');
   try { f(); lulus++; console.log('  lulus  ' + nama); } catch (x) { console.log('  GAGAL  ' + nama + '\n' + x.stack); process.exitCode = 1; }
 }
 
 uji('SHA-256 tiruan sama dengan yang asli', () => { const t = admin(), k = Object.keys(s.simpanan.cache).find((x) => x.startsWith('sesi_')); assert.equal(k, 'sesi_' + createHash('sha256').update(t).digest('hex')); });
 uji('pasang aman dijalankan dua kali', () => { const a = JSON.stringify(s.simpanan.lembar); s.pasang(); assert.equal(JSON.stringify(s.simpanan.lembar), a); });
-uji('kata sandi tidak tersimpan sebagai teks', () => { assert.ok(!JSON.stringify(s.simpanan).includes(sandi)); });
+uji('kata sandi tidak tersimpan sebagai teks', () => { assert.ok(!JSON.stringify(s.simpanan).includes(sandi)); assert.ok(!JSON.stringify(s.simpanan).includes('rahasia123')); });
 uji('kiriman masuk, belum tampil di portal', () => { const k = daftarBaru(); assert.equal(s.buka().data.karya.length, 0); galat(kirim('karya', { id: k.id }), 'tidak_ada'); });
 uji('kiriman ganda tidak tercatat dua kali', () => { const d = rpm(), a = ok(kirim('kirim', d)), b = ok(kirim('kirim', d)); assert.equal(a.kode, b.kode); assert.equal(b.ulang, true); assert.equal(baris('Karya').length, 2); });
 uji('kode lacak dan nomor publik berbeda', () => { const k = daftarBaru(); assert.notEqual(k.kode, k.id); assert.equal(k.kode.length, 8); galat(kirim('lacak', { kode: k.id }), 'tidak_ada'); });
@@ -54,7 +61,7 @@ uji('aksi bawaan objek ditolak', () => ['constructor', '__proto__', 'toString', 
 uji('permintaan rusak ditolak', () => { galat(s.kirim('bukan json'), 'permintaan'); galat(s.kirim('null'), 'permintaan'); galat(s.kirim('[]'), 'permintaan'); });
 uji('pimpinan hanya melihat', () => {
   const k = daftarBaru(), t = buat('kabid', 'pimpinan'); ok(kirim('data', { token: t }));
-  [['nilai', { id: k.id, putusan: 'terbit', nilai: N, versi: 1 }], ['pilihan', { id: k.id }], ['tarik', { id: k.id }], ['hapus', { id: k.id }], ['akun', {}], ['tambahAkun', {}], ['ubahAkun', {}], ['sandiAkun', {}], ['simpanPengaturan', {}], ['log', {}], ['imporContoh', {}], ['hapusContoh', {}]].forEach(([a, d]) => galat(kirim(a, { ...d, token: t }), 'akses'));
+  [['nilai', { id: k.id, putusan: 'terbit', nilai: N, versi: 1 }], ['pilihan', { id: k.id }], ['tarik', { id: k.id }], ['hapus', { id: k.id }], ['akun', {}], ['tambahAkun', {}], ['ubahAkun', {}], ['sandiAkun', {}], ['simpanPengaturan', {}], ['log', {}], ['imporContoh', {}], ['hapusContoh', {}], ['kabari', { id: k.id }], ['kontributor', {}], ['sandiKontributor', {}], ['ubahKontributor', {}], ['tandaiWa', {}], ['pindahkanLama', {}]].forEach(([a, d]) => galat(kirim(a, { ...d, token: t }), 'akses'));
   const teks = JSON.stringify(kirim('data', { token: t })) + JSON.stringify(kirim('tinjau', { token: t, id: k.id })); ['6281234567890', '199001012020121001', k.kode].forEach((x) => assert.ok(!teks.includes(x), 'bocor: ' + x));
 });
 uji('kurator hanya menilai jenjangnya', () => {
@@ -62,7 +69,7 @@ uji('kurator hanya menilai jenjangnya', () => {
   galat(nilai(t, smp.id), 'akses'); ok(nilai(t, sd.id));
   const teks = JSON.stringify(kirim('tinjau', { token: t, id: smp.id })); ['6281234567890', smp.kode].forEach((x) => assert.ok(!teks.includes(x)));
   assert.ok(JSON.stringify(kirim('tinjau', { token: t, id: sd.id })).includes('6281234567890'));
-  ['pilihan', 'hapus', 'tarik', 'akun', 'log', 'simpanPengaturan'].forEach((a) => galat(kirim(a, { token: t, id: sd.id }), 'akses'));
+  ['pilihan', 'hapus', 'tarik', 'akun', 'log', 'simpanPengaturan', 'kontributor', 'pindahkanLama', 'sandiKontributor'].forEach((a) => galat(kirim(a, { token: t, id: sd.id }), 'akses'));
 });
 uji('peran tidak dikenal menjadi pimpinan', () => { const t = buat('aneh', 'superadmin'); assert.equal(ok(kirim('data', { token: t })).siapa.peran, 'pimpinan'); });
 uji('peran dibaca ulang tiap permintaan', () => { const t = buat('x', 'admin'); ok(kirim('akun', { token: t })); setel('Akun', 'x', 'peran', 'pimpinan'); galat(kirim('akun', { token: t }), 'akses'); });
@@ -77,8 +84,8 @@ uji('akun baru wajib ganti sandi dulu', () => {
 });
 uji('sandi sementara dari admin', () => { const l = buat('kur', 'kurator', ['SD']), p = ok(kirim('sandiAkun', { token: admin(), pengguna: 'kur' })).sandi; galat(kirim('data', { token: l }), 'sesi'); galat(kirim('data', { token: masuk('kur', p) }), 'wajib_ganti'); });
 uji('ganti sandi lewat Spreadsheet', () => { const l = admin(), k = baris('Akun')[0].indexOf('sandi_baru') + 1; s.ketik('Akun', 2, k, 'katasandi-baru'); assert.equal(kolom('Akun', 'admin', 'sandi_baru'), ''); galat(kirim('data', { token: l }), 'sesi'); masuk('admin', 'katasandi-baru'); s.ketik('Akun', 2, k, 'dari-hp-123', true); masuk('admin', 'dari-hp-123'); assert.ok(!JSON.stringify(s.simpanan).includes('dari-hp-123')); });
-uji('alur revisi sampai terbit', () => {
-  const k = daftarBaru(), t = admin(); galat(kirim('revisi', { ...rpm(), kode: k.kode }), 'status'); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Tambahkan asesmen.' }));
+uji('alur revisi karya lama sampai terbit', () => {
+  const k = lama(), t = admin(); galat(kirim('revisi', { ...rpm(), kode: k.kode }), 'status'); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Tambahkan asesmen.' }));
   const d = rpm({ judul: 'Judul Baru', guru: { nama: 'Siti Aminah', sekolah: 'SDN Uji', kecamatan: 'Omben', kontak: '', nip: '' } });
   assert.equal(ok(kirim('revisi', { ...d, kode: k.kode })).ulang, false); assert.equal(ok(kirim('revisi', { ...d, kode: k.kode })).ulang, true);
   assert.equal(kolom('Karya', k.id, 'kontak'), '6281234567890'); assert.equal(kolom('Karya', k.id, 'nip'), '199001012020121001'); assert.equal(kolom('Karya', k.id, 'kecamatan'), 'Omben');
@@ -98,20 +105,27 @@ uji('berkas palsu ditolak', () => {
 uji('berkas terlalu besar ditolak', () => { setel('Pengaturan', 'maks_mb', 'nilai', '1'); galat(kirim('kirim', gim({ nama: 'a.html', data: 'A'.repeat(1500000) })), 'isian'); assert.equal(Object.keys(s.simpanan.berkas).length, 0); });
 uji('revisi dengan berkas baru membuang berkas lama', () => { const k = daftarBaru(gim()), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Perbesar tombolnya.' })); const lama = Object.keys(s.simpanan.berkas)[0]; ok(kirim('revisi', { ...gim({ nama: 'b.html', data: b64('<h1>baru</h1>') }), kode: k.kode })); assert.equal(Object.keys(s.simpanan.berkas).length, 1); assert.notEqual(Object.keys(s.simpanan.berkas)[0], lama); });
 uji('revisi tanpa berkas baru memakai berkas lama', () => { const k = daftarBaru(gim()), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Perbaiki judulnya.' })); ok(kirim('revisi', { ...gim(null), berkas: undefined, kode: k.kode })); assert.equal(Object.keys(s.simpanan.berkas).length, 1); assert.equal(kolom('Karya', k.id, 'berkas_nama'), 'a.html'); });
-uji('isian di luar pilihan ditolak', () => [{ jenis: 'lain' }, { jenis: '__proto__' }, { jenjang: 'SMA' }, { jenjang: 'constructor' }, { kelas: 'Kelas 9' }, { mapel: 'Sihir' }, { lisensi: 'x' }, { judul: '   ' }, { idKlien: 'x' }, { sampul: '' }, { guru: { ...G, kecamatan: 'Bangkalan' } }, { guru: { ...G, kontak: 'abc' } }, { guru: { ...G, kontak: 'a@guru.sd.belajar.id' } }, { guru: { ...G, email: '' } }, { guru: { ...G, email: 'a@gmail.com' } }, { guru: { ...G, email: 'a@palsubelajar.id' } }, { guru: { ...G, email: 'a@belajar.id.evil.com' } }, { guru: { ...G, nip: '' } }, { guru: { ...G, nip: '123' } }, { guru: { ...G, kepegawaian: 'non' } }, { guru: { ...G, kepegawaian: 'lain' } }, { guru: null }, { isi: null }, { isi: { ...rencana, dpl: [] } }, { isi: { ...rencana, dpl: ['a', 'b'] } }, { isi: { ...rencana, memahami: '' } }, { isi: { sumber: 'bawaan' } }, { isi: { sumber: 'tautan', tautan: 'https://a.id' } }].forEach((x, i) => { const r = kirim('kirim', rpm(x)); assert.equal(r.ok, false, 'lolos ke-' + i); assert.ok(['isian', 'permintaan'].includes(r.galat), i + ' ' + r.galat + ' ' + r.pesan); }));
+uji('isian di luar pilihan ditolak', () => [{ jenis: 'lain' }, { jenis: '__proto__' }, { jenjang: 'SMA' }, { jenjang: 'constructor' }, { kelas: 'Kelas 9' }, { mapel: 'Sihir' }, { lisensi: 'x' }, { judul: '   ' }, { idKlien: 'x' }, { sampul: '' }, { isi: null }, { isi: { ...rencana, dpl: [] } }, { isi: { ...rencana, dpl: ['a', 'b'] } }, { isi: { ...rencana, memahami: '' } }, { isi: { sumber: 'bawaan' } }, { isi: { sumber: 'tautan', tautan: 'https://a.id' } }].forEach((x, i) => { const r = kirim('kirim', rpm(x)); assert.equal(r.ok, false, 'lolos ke-' + i); assert.ok(['isian', 'permintaan'].includes(r.galat), i + ' ' + r.galat + ' ' + r.pesan); }));
 uji('tautan berbahaya ditolak', () => ['javascript:alert(1)', 'data:text/html,x', 'ftp://a.id', 'https://', 'https://a.id/"onload=', 'https://a.id/<b>', 'http://localhost/x', ' '].forEach((t) => galat(kirim('kirim', video({ isi: { sumber: 'tautan', tautan: t } })), 'isian')));
-uji('rumus tidak pernah masuk ke sel', () => { const k = daftarBaru(rpm({ judul: '=IMPORTXML("x")', topik: '+1', deskripsi: '-2', tujuan: '@SUM(A1)', guru: { ...G, nama: '=A1', sekolah: "'=B1", kecamatan: 'Omben', kontak: '+62 812-3456-7890' }, isi: { ...rencana, kesiapan: '=1+1' } })); assert.equal(kolom('Karya', k.id, 'judul'), 'IMPORTXML("x")'); assert.equal(kolom('Karya', k.id, 'kontak'), '6281234567890'); baris('Karya').flat().concat(baris('Log').flat()).forEach((v) => assert.ok(!/^[=+\-@]/.test(String(v)), 'sel: ' + v)); });
+uji('rumus tidak pernah masuk ke sel', () => { ok(kirim('ubahProfil', { token: guru, ...G, nama: '=A1', sekolah: "'=B1", kecamatan: 'Omben', kontak: '+62 812-3456-7890' })); const k = daftarBaru(rpm({ judul: '=IMPORTXML("x")', topik: '+1', deskripsi: '-2', tujuan: '@SUM(A1)', isi: { ...rencana, kesiapan: '=1+1' } })); assert.equal(kolom('Karya', k.id, 'judul'), 'IMPORTXML("x")'); assert.equal(kolom('Karya', k.id, 'kontak'), '6281234567890'); ['Karya', 'Log', 'Kontributor'].forEach((n) => baris(n).flat().forEach((v) => assert.ok(!/^[=+\-@]/.test(String(v)), 'sel: ' + v))); });
 uji('sampul hanya gambar dan muat di satu sel', () => { galat(kirim('kirim', rpm({ sampul: 'data:text/html;base64,AAAA' })), 'isian'); galat(kirim('kirim', rpm({ sampul: 'data:image/png;base64,"><script>' })), 'isian'); galat(kirim('kirim', rpm({ sampul: 'data:image/png;base64,' + 'A'.repeat(50000) })), 'isian'); const k = daftarBaru(rpm({ sampul: 'data:image/png;base64,AAAA' })); assert.deepEqual(ok(kirim('sampul', { ids: [k.id] })), {}); ok(nilai(admin(), k.id)); assert.equal(ok(kirim('sampul', { ids: [k.id] }))[k.id], 'data:image/png;base64,AAAA'); });
-uji('guru non-ASN memakai NUPTK', () => { const k = daftarBaru(rpm({ guru: { ...G, kepegawaian: 'non', nip: '1234 5678 9012 3456' } })); assert.equal(kolom('Karya', k.id, 'nip'), '1234567890123456'); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); const t = admin(); assert.equal(ok(kirim('tinjau', { token: t, id: k.id })).email, 'siti.aminah12@guru.sd.belajar.id'); ok(nilai(t, k.id)); assert.ok(!JSON.stringify(kirim('karya', { id: k.id })).includes('belajar.id') && !JSON.stringify(s.buka()).includes('belajar.id')); });
-uji('Spreadsheet lama mendapat kolom baru tanpa memasang ulang', () => { const b = baris('Karya')[0]; b.splice(b.indexOf('email'), 3); s.simpanan.lembar.Karya.kolom = 41; const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); ok(nilai(admin(), k.id)); });
-uji('revisi karya lama wajib melengkapi data pengirim', () => { const k = daftarBaru(), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Lengkapi datanya.' })); ['email', 'nip', 'kepegawaian'].forEach((x) => setel('Karya', k.id, x, '')); galat(kirim('revisi', { ...rpm({ guru: { ...G, email: '', nip: '', kepegawaian: '' } }), kode: k.kode }), 'isian'); ok(kirim('revisi', { ...rpm(), kode: k.kode })); });
-uji('foto pengirim: wajib, tampil setelah terbit, ikut terhapus', () => {
-  const F = 'data:image/webp;base64,BBBB', t = admin(), a = daftarBaru(), k = daftarBaru(rpm({ foto: F })), id = k.id + '#foto'; assert.ok(kolom('Karya', a.id, 'foto')); galat(kirim('kirim', rpm({ foto: '' })), 'isian'); galat(kirim('kirim', rpm({ foto: 'data:text/html;base64,AAAA' })), 'isian');
-  assert.deepEqual(ok(kirim('sampul', { ids: [id, k.id] })), {}); assert.equal(ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], F); ok(nilai(t, k.id)); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], F); assert.equal(ok(kirim('sampul', { ids: [k.id] }))[k.id], PNG); assert.ok(s.buka().data.karya[0].foto);
-  ok(kirim('hapus', { token: t, id: k.id })); assert.equal(baris('Sampul').length, 3);
+uji('guru non-ASN memakai NUPTK', () => { ok(kirim('ubahProfil', { token: guru, ...G, kepegawaian: 'non', nip: '1234 5678 9012 3456' })); const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'nip'), '1234567890123456'); assert.equal(kolom('Karya', k.id, 'kepegawaian'), 'non'); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); const t = admin(); assert.equal(ok(kirim('tinjau', { token: t, id: k.id })).email, 'siti.aminah12@guru.sd.belajar.id'); ok(nilai(t, k.id)); assert.ok(!JSON.stringify(kirim('karya', { id: k.id })).includes('belajar.id') && !JSON.stringify(s.buka()).includes('belajar.id')); });
+uji('Spreadsheet lama mendapat kolom baru tanpa memasang ulang', () => {
+  const b = baris('Karya')[0]; b.splice(b.indexOf('email'), 5); s.simpanan.lembar.Karya.kolom = 41; const i = baris('Akun')[0].indexOf('email'); baris('Akun').forEach((x) => x.splice(i, 1));
+  const k = daftarBaru(); assert.equal(kolom('Karya', k.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); assert.equal(kolom('Karya', k.id, 'kontributor'), idAkun()); const t = admin(); ok(nilai(t, k.id));
+  ok(kirim('ubahAkun', { token: t, pengguna: 'admin', email: 'Admin@Contoh.id' })); assert.equal(kolom('Akun', 'admin', 'email'), 'admin@contoh.id');
 });
-uji('foto saat revisi: lama dipakai, bisa diganti, karya lama tanpa foto wajib melengkapi', () => {
-  const k = daftarBaru(), t = admin(), id = k.id + '#foto', rv = () => ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Mohon diperbaiki.' })), lihat = () => ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], B = 'data:image/webp;base64,BBBB';
+uji('tab Kontributor dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Kontributor; galat(kirim('kirim', rpm()), 'sesi_kontributor'); const t = akunBaru('baru'); assert.deepEqual(baris('Kontributor')[0].slice(0, 3), ['id', 'pengguna', 'nama']); ok(kirim('kirim', rpm({ token: t }))); });
+uji('revisi karya lama wajib melengkapi data pengirim', () => { const k = lama(), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Lengkapi datanya.' })); ['email', 'nip', 'kepegawaian'].forEach((x) => setel('Karya', k.id, x, '')); galat(kirim('revisi', { ...rpm({ guru: { ...G, email: '', nip: '', kepegawaian: '' } }), kode: k.kode }), 'isian'); ok(kirim('revisi', { ...rpm(), kode: k.kode })); });
+uji('foto akun: wajib, tampil setelah karya terbit, tidak ikut terhapus', () => {
+  const t = admin(), id = '@' + idAkun(), k = daftarBaru(), B = 'data:image/webp;base64,BBBB';
+  assert.deepEqual(ok(kirim('sampul', { ids: [id] })), {}); assert.equal(ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], FOTO);
+  ok(nilai(t, k.id)); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], FOTO); assert.equal(s.buka().data.karya[0].fotoId, id);
+  ok(kirim('ubahProfil', { token: guru, ...G, foto: B })); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], B);
+  ok(kirim('hapus', { token: t, id: k.id })); assert.ok(baris('Sampul').some((x) => x[0] === id));
+});
+uji('foto karya lama saat revisi: lama dipakai, bisa diganti, wajib bila kosong', () => {
+  const k = lama(), t = admin(), id = k.id + '#foto', rv = () => ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Mohon diperbaiki.' })), lihat = () => ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], B = 'data:image/webp;base64,BBBB';
   rv(); assert.equal(ok(kirim('lacak', { kode: k.kode })).foto, FOTO); ok(kirim('revisi', { ...rpm({ foto: '' }), kode: k.kode })); assert.equal(lihat(), FOTO);
   rv(); ok(kirim('revisi', { ...rpm({ foto: B }), kode: k.kode })); assert.equal(lihat(), B);
   rv(); setel('Karya', k.id, 'foto', ''); galat(kirim('revisi', { ...rpm({ foto: '' }), kode: k.kode }), 'isian'); ok(kirim('revisi', { ...rpm(), kode: k.kode }));
@@ -129,5 +143,90 @@ uji('daftar besar tetap utuh lewat cache', () => { const t = admin(); for (let i
 uji('kolom Spreadsheet boleh ditukar urutannya', () => { const k = daftarBaru(), b = baris('Karya'); b.forEach((x) => x.reverse()); const t = admin(); assert.equal(ok(kirim('tinjau', { token: t, id: k.id })).judul, 'Air Bersih'); const r = JSON.parse(b[1][b[0].indexOf('riwayat')]).length; ok(kirim('nilai', { token: t, id: k.id, putusan: 'terbit', nilai: N, versi: r })); assert.equal(s.buka().data.karya[0].judul, 'Air Bersih'); });
 uji('gagal menyimpan tidak meninggalkan berkas yatim', () => { s.simpanan.lembar.Karya.isi[0][20] = 'rusak'; galat(kirim('kirim', gim()), 'server'); assert.equal(Object.keys(s.simpanan.berkas).length, 0); });
 uji('galat tak terduga tidak membocorkan rincian', () => { s.simpanan.lembar.Karya.isi[0][0] = 'rusak'; const r = kirim('kirim', rpm()); galat(r, 'server'); assert.ok(!/Kolom|at |Kode/.test(r.pesan)); });
+
+uji('tanpa akun tidak bisa mengirim', () => {
+  galat(kirim('kirim', rpm({ token: '' })), 'sesi_kontributor'); galat(kirim('kirim', rpm({ token: { $ne: 1 } })), 'sesi_kontributor');
+  const [id, , cap, ttd] = guru.split('.'); galat(kirim('kirim', rpm({ token: [id, Date.now() + 9e12, cap, ttd].join('.') })), 'sesi_kontributor');
+  galat(kirim('kirim', rpm({ token: guru.slice(0, -1) + (guru.endsWith('a') ? 'b' : 'a') })), 'sesi_kontributor');
+  assert.equal(baris('Karya').length, 1);
+});
+uji('akun kontributor: daftar, lengkapi data, lalu kirim', () => {
+  const t = akunBaru('budi_01', null);
+  galat(kirim('kirim', rpm({ token: t })), 'profil');
+  galat(kirim('ubahProfil', { token: t, ...G, email: 'budi@guru.sd.belajar.id', foto: '' }), 'isian');
+  galat(kirim('ubahProfil', { token: t, ...G, foto: FOTO }), 'kembar');
+  ok(kirim('ubahProfil', { token: t, ...G, nama: 'Budi', email: 'budi@guru.sd.belajar.id', foto: FOTO }));
+  const k = daftarBaru(rpm({ token: t, guru: { ...G, nama: 'Palsu' } }));
+  assert.equal(kolom('Karya', k.id, 'guru'), 'Budi'); assert.equal(kolom('Karya', k.id, 'email'), 'budi@guru.sd.belajar.id'); assert.equal(kolom('Karya', k.id, 'kontributor'), idAkun(t));
+  galat(kirim('daftarKontributor', { pengguna: 'BUDI_01', sandi: 'rahasia123', nama: 'x' }), 'kembar'); galat(kirim('daftarKontributor', { pengguna: 'a b', sandi: 'rahasia123', nama: 'x' }), 'isian'); galat(kirim('daftarKontributor', { pengguna: 'andi', sandi: 'pendek', nama: 'x' }), 'isian'); galat(kirim('daftarKontributor', { pengguna: 'andi', sandi: 'rahasia123', nama: '' }), 'isian');
+  ok(kirim('masukKontributor', { pengguna: 'Budi_01', sandi: 'rahasia123' })); ok(kirim('masukKontributor', { pengguna: 'budi@guru.sd.belajar.id', sandi: 'rahasia123' })); galat(kirim('masukKontributor', { pengguna: 'budi_01', sandi: 'salah1234' }), 'login');
+});
+uji('data akun diperiksa seperti formulir', () => [{ kecamatan: 'Bangkalan' }, { kontak: 'abc' }, { kontak: 'a@guru.sd.belajar.id' }, { email: '' }, { email: 'a@gmail.com' }, { email: 'a@palsubelajar.id' }, { email: 'a@belajar.id.evil.com' }, { nip: '' }, { nip: '123' }, { kepegawaian: 'non' }, { kepegawaian: 'lain' }, { nama: ' ' }, { sekolah: '' }, { foto: 'data:text/html;base64,AAAA' }].forEach((x, i) => { const r = kirim('ubahProfil', { token: guru, ...G, ...x }); assert.equal(r.ok, false, 'lolos ke-' + i); assert.equal(r.galat, 'isian', i + ' ' + r.pesan); }));
+uji('mengubah data akun memperbarui semua karyanya', () => {
+  const a = daftarBaru(), b = daftarBaru(), t = admin(); ok(nilai(t, a.id));
+  ok(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Baru', kecamatan: 'Omben' }));
+  [a, b].forEach((k) => { assert.equal(kolom('Karya', k.id, 'sekolah'), 'SDN Baru'); assert.equal(kolom('Karya', k.id, 'kecamatan'), 'Omben'); });
+  assert.equal(s.buka().data.karya[0].guru.sekolah, 'SDN Baru');
+  const h = ok(kirim('saya', { token: guru })); assert.equal(h.karya.length, 2); assert.equal(h.profil.fotoGambar, FOTO); assert.equal(h.karya.find((x) => x.id === a.id).status, 'terbit'); assert.ok(h.karya[0].kode);
+});
+uji('revisi karya berakun hanya oleh pemiliknya', () => {
+  const k = daftarBaru(), lain = akunBaru('lain', { ...G, email: 'lain@guru.sd.belajar.id' }); ok(nilai(admin(), k.id, { putusan: 'revisi', catatan: 'Mohon diperbaiki.' }));
+  galat(kirim('revisi', { ...rpm(), kode: k.kode, token: lain }), 'akses'); galat(kirim('revisi', { ...rpm(), kode: k.kode, token: '' }), 'sesi_kontributor');
+  assert.equal(ok(kirim('saya', { token: lain })).karya.length, 0); ok(kirim('revisi', { ...rpm(), kode: k.kode })); assert.equal(ok(kirim('lacak', { kode: k.kode })).akun, true);
+});
+uji('kontributor mengganti kata sandi, sesi lama gugur', () => {
+  galat(kirim('gantiSandiKontributor', { token: guru, lama: 'salah1234', baru: 'sandibaru9' }), 'login');
+  const b = ok(kirim('gantiSandiKontributor', { token: guru, lama: 'rahasia123', baru: 'sandibaru9' }));
+  galat(kirim('saya', { token: guru }), 'sesi_kontributor'); ok(kirim('saya', { token: b.token }));
+  galat(kirim('masukKontributor', { pengguna: 'siti', sandi: 'rahasia123' }), 'login'); ok(kirim('masukKontributor', { pengguna: 'siti', sandi: 'sandibaru9' }));
+  assert.ok(!JSON.stringify(s.simpanan).includes('sandibaru9'));
+});
+uji('kontributor dinonaktifkan admin tidak bisa mengirim', () => { const t = admin(), id = idAkun(); ok(kirim('ubahKontributor', { token: t, id, aktif: false })); galat(kirim('kirim', rpm()), 'sesi_kontributor'); galat(kirim('masukKontributor', { pengguna: 'siti', sandi: 'rahasia123' }), 'login'); ok(kirim('ubahKontributor', { token: t, id, aktif: true })); ok(kirim('masukKontributor', { pengguna: 'siti', sandi: 'rahasia123' })); });
+uji('sandi sementara kontributor dari admin wajib diganti', () => {
+  const t = admin(), id = idAkun(), h = ok(kirim('sandiKontributor', { token: t, id }));
+  assert.equal(h.sandi.length, 10); assert.equal(h.kontak, '6281234567890'); galat(kirim('saya', { token: guru }), 'sesi_kontributor');
+  const m = ok(kirim('masukKontributor', { pengguna: 'siti', sandi: h.sandi })); assert.equal(m.profil.wajibGanti, true);
+  galat(kirim('kirim', rpm({ token: m.token })), 'wajib_ganti'); ok(kirim('saya', { token: m.token }));
+  const b = ok(kirim('gantiSandiKontributor', { token: m.token, baru: 'sandibaru9' })); assert.equal(b.profil.wajibGanti, false); ok(kirim('kirim', rpm({ token: b.token })));
+  assert.ok(!JSON.stringify(s.simpanan).includes(h.sandi)); ok(kirim('tandaiWa', { token: t, id })); assert.ok(ok(kirim('kontributor', { token: t })).kontributor[0].pesanWa > 0);
+});
+uji('sandi kontributor bisa diganti lewat Spreadsheet', () => { const k = baris('Kontributor')[0].indexOf('sandi_baru') + 1; s.ketik('Kontributor', 2, k, 'dari-sheet-1'); assert.equal(baris('Kontributor')[1][k - 1], ''); galat(kirim('saya', { token: guru }), 'sesi_kontributor'); const m = ok(kirim('masukKontributor', { pengguna: 'siti', sandi: 'dari-sheet-1' })); assert.equal(m.profil.wajibGanti, true); assert.ok(!JSON.stringify(s.simpanan).includes('dari-sheet-1')); });
+uji('kiriman lama dipindahkan: satu akun per guru, karyanya tetap', () => {
+  const t = admin(), R = { guru: 'Rina', email: 'rina@guru.smp.belajar.id', kontak: '6285700000009' };
+  const a = [lama(), lama()], b = [lama(rpm(), R), lama(rpm(), { ...R, email: 'RINA@guru.smp.belajar.id' }), lama(rpm(), R)], c = lama(rpm(), { guru: 'Tanpa Email', email: '', kontak: '6285700000001' });
+  lama(rpm(), { email: '', kontak: '' }); lama(rpm(), { contoh: 'ya', email: 'contoh@guru.sd.belajar.id' });
+  const h = ok(kirim('pindahkanLama', { token: t }));
+  assert.equal(h.lewati, 1); assert.equal(h.akun.length, 3);
+  const si = h.akun.find((x) => x.pengguna === 'siti'), ri = h.akun.find((x) => x.pengguna === 'rina@guru.smp.belajar.id'), wa = h.akun.find((x) => x.pengguna === 'wa6285700000001');
+  assert.equal(si.karya, 2); assert.equal(si.sandi, ''); assert.equal(ri.karya, 3); assert.equal(ri.sandi.length, 10); assert.equal(ri.kontak, '6285700000009'); assert.equal(wa.karya, 1);
+  assert.equal(baris('Kontributor').length, 4); assert.equal(baris('Karya').length, 9);
+  a.forEach((k) => assert.equal(kolom('Karya', k.id, 'kontributor'), idAkun())); assert.equal(new Set(b.map((k) => kolom('Karya', k.id, 'kontributor'))).size, 1); assert.equal(kolom('Karya', c.id, 'kontributor'), wa.id);
+  assert.deepEqual(ok(kirim('pindahkanLama', { token: t })), { akun: [], lewati: 1 });
+  const m = ok(kirim('masukKontributor', { pengguna: 'rina@guru.smp.belajar.id', sandi: ri.sandi })); assert.equal(m.profil.wajibGanti, true);
+  const sy = ok(kirim('saya', { token: m.token })); assert.equal(sy.karya.length, 3); assert.equal(sy.profil.fotoGambar, FOTO); assert.equal(sy.profil.lengkap, true); assert.equal(sy.profil.nama, 'Rina');
+  ok(nilai(t, b[0].id)); const p = s.buka().data.karya[0]; assert.equal(p.fotoId, '@' + ri.id); assert.equal(p.kreator, ri.id); assert.ok(!JSON.stringify(s.buka()).includes('rina@'));
+  assert.ok(!JSON.stringify(s.simpanan).includes(ri.sandi));
+});
+uji('kunjungan dihitung sekali per perangkat', () => { const k = daftarBaru(), p = klien(); galat(kirim('lihat', { id: k.id, perangkat: p }), 'tidak_ada'); ok(nilai(admin(), k.id)); assert.equal(ok(kirim('lihat', { id: k.id, perangkat: p })).dilihat, 1); assert.equal(ok(kirim('lihat', { id: k.id, perangkat: p })).dilihat, 1); assert.equal(ok(kirim('lihat', { id: k.id, perangkat: klien() })).dilihat, 2); galat(kirim('lihat', { id: k.id, perangkat: 'x' }), 'permintaan'); assert.equal(s.buka().data.karya[0].dilihat, 2); assert.equal(ok(kirim('saya', { token: guru })).karya[0].dilihat, 2); });
+uji('daftar publik memuat kreator tanpa data akun', () => {
+  const k = daftarBaru(), id = idAkun(), l = lama(rpm(), { guru: 'Guru Lama' }); ok(nilai(admin(), k.id)); ok(nilai(admin(), l.id));
+  const d = s.buka().data.karya, a = d.find((x) => x.id === k.id), b = d.find((x) => x.id === l.id); assert.equal(a.kreator, id); assert.ok(/^n[0-9a-f]{12}$/.test(b.kreator)); assert.equal(b.fotoId, l.id + '#foto');
+  const teks = JSON.stringify(s.buka()) + JSON.stringify(kirim('karya', { id: k.id })); ['siti.aminah12', '6281234567890', '199001012020121001', '"siti"', 'garam'].forEach((x) => assert.ok(!teks.includes(x), 'bocor: ' + x));
+});
+uji('kabari guru dicatat setelah keputusan', () => { const k = daftarBaru(), t = admin(), kur = buat('kur', 'kurator', ['SMP']); galat(kirim('kabari', { token: t, id: k.id }), 'status'); ok(nilai(t, k.id)); galat(kirim('kabari', { token: kur, id: k.id }), 'akses'); ok(kirim('kabari', { token: t, id: k.id })); const r = JSON.parse(kolom('Karya', k.id, 'riwayat')); assert.equal(r.pop().aksi, 'Guru dikabari lewat WhatsApp'); });
+uji('Google tertutup tanpa berkas Google.gs', () => { setel('Pengaturan', 'google_client_id', 'nilai', GID); globalThis.KREDENSIAL_GOOGLE = { 'a.b.c': GT() }; assert.equal(s.buka().data.pengaturan.googleClientId, ''); galat(kirim('masukGoogle', { kredensial: 'a.b.c' }), 'tutup'); galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.c' }), 'tutup'); });
+uji('masuk dengan Google: kontributor dan petugas', () => {
+  globalThis.KREDENSIAL_GOOGLE = { 'a.b.c': GT(), 'a.b.d': GT({ aud: 'lain' }), 'a.b.f': GT({ exp: '1000' }), 'a.b.g': GT({ email_verified: 'false' }), 'a.b.h': GT({ iss: 'https://jahat.example' }), 'a.b.s': GT({ email: 'siti.aminah12@guru.sd.belajar.id', sub: '5555555' }), 'a.b.k': GT({ email: 'kabid@gmail.com', sub: '9999999' }) };
+  galat(kirim('masukGoogle', { kredensial: 'a.b.c' }), 'tutup');
+  setel('Pengaturan', 'google_client_id', 'nilai', GID); assert.equal(s.buka().data.pengaturan.googleClientId, GID);
+  assert.deepEqual(ok(kirim('masukGoogle', { kredensial: 'a.b.c' })), { baru: true, nama: 'Guru Baru', email: 'guru.baru@guru.sd.belajar.id' });
+  ['a.b.d', 'a.b.f', 'a.b.g', 'a.b.h', 'x', 'a.b.zz'].forEach((x) => galat(kirim('masukGoogle', { kredensial: x }), 'google'));
+  const d = ok(kirim('daftarKontributor', { kredensial: 'a.b.c' })); assert.equal(d.profil.pengguna, 'guru.baru@guru.sd.belajar.id'); assert.equal(d.profil.email, 'guru.baru@guru.sd.belajar.id'); assert.equal(d.profil.google, true); assert.equal(d.profil.punyaSandi, false);
+  galat(kirim('daftarKontributor', { kredensial: 'a.b.c' }), 'kembar'); assert.equal(ok(kirim('masukGoogle', { kredensial: 'a.b.c' })).profil.id, d.profil.id); galat(kirim('masukKontributor', { pengguna: 'guru.baru@guru.sd.belajar.id', sandi: '' }), 'login');
+  const sitiId = idAkun(), s1 = ok(kirim('masukGoogle', { kredensial: 'a.b.s' })); assert.equal(s1.profil.id, sitiId); galat(kirim('saya', { token: guru }), 'sesi_kontributor'); assert.equal(s1.profil.google, true); ok(kirim('kirim', rpm({ token: s1.token })));
+  galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.k' }), 'login'); buat('kabid', 'pimpinan'); const t = admin(); ok(kirim('ubahAkun', { token: t, pengguna: 'kabid', email: 'kabid@gmail.com' })); galat(kirim('ubahAkun', { token: t, pengguna: 'admin', email: 'kabid@gmail.com' }), 'isian'); galat(kirim('ubahAkun', { token: t, pengguna: 'admin', email: '=x@a.id' }), 'isian');
+  const g = ok(kirim('masukGoogleDasbor', { kredensial: 'a.b.k' })); assert.equal(ok(kirim('data', { token: g.token })).siapa.pengguna, 'kabid');
+  ok(kirim('ubahAkun', { token: t, pengguna: 'kabid', aktif: false })); galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.k' }), 'login');
+}, kodeGoogle);
 
 console.log('\n' + lulus + ' uji lulus' + (process.exitCode ? ', ada yang gagal.' : '.'));

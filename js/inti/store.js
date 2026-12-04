@@ -30,6 +30,15 @@
     try { return await Api.panggil(aksi, dgToken(isi), waktu); } catch (e) { if (e.galat === 'sesi') tab.buang('sesi'); throw e; }
   }
 
+  /* ---- akun guru: disimpan di perangkat sampai tokennya habis (30 hari) ---- */
+  const sesiK = () => { const s = json(lama.ambil('kontributor'), null); return s && s.token && Number(String(s.token).split('.')[1]) > Date.now() ? s : null; };
+  const simpanK = (h) => { if (h && h.token) lama.taruh('kontributor', JSON.stringify({ token: h.token, profil: h.profil })); return h; };
+  const profilK = (p) => { const s = sesiK(); if (s && p) { s.profil = Object.assign({}, p); delete s.profil.fotoGambar; lama.taruh('kontributor', JSON.stringify(s)); } };
+  async function mintaK(aksi, isi, waktu) {
+    const s = sesiK();
+    try { return await Api.panggil(aksi, Object.assign({}, isi, { token: s ? s.token : '' }), waktu); } catch (e) { if (e.galat === 'sesi_kontributor') lama.buang('kontributor'); throw e; }
+  }
+
   /* ---- berkas dan sampul ---- */
   const keBlob = (b) => { const bin = atob(b.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: b.tipe }); };
   const keBase64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(Api.galat('berkas', 'Berkas tidak terbaca. Pilih ulang berkasnya.')); r.readAsDataURL(f); });
@@ -75,7 +84,7 @@
       const isi = JSON.parse(JSON.stringify(d));
       if (berkas) isi.berkas = { nama: berkas.name, data: await keBase64(berkas) };
       if (kode) isi.kode = urai(kode);
-      return Api.panggil(kode ? 'revisi' : 'kirim', isi, berkas ? 240000 : 60000);
+      return mintaK(kode ? 'revisi' : 'kirim', isi, berkas ? 240000 : 60000);
     },
     sudahPakai: (id) => json(lama.ambil('pakai'), []).includes(id),
     async pakai(id) {
@@ -85,6 +94,8 @@
       if (k) { k.dipakai = h.dipakai; lama.taruh('publik', JSON.stringify({ t: Date.now(), d: publik })); }
       return h.dipakai;
     },
+    /* kunjungan dihitung sekali per perangkat dalam 6 jam; gagal tidak mengganggu halaman */
+    async lihat(id) { try { return (await Api.panggil('lihat', { id, perangkat: perangkat() })).dilihat; } catch (e) { return null; } },
     draf: () => json(lama.ambil('draf'), null),
     simpanDraf: (d) => lama.taruh('draf', JSON.stringify(d)),
     hapusDraf: () => lama.buang('draf'),
@@ -94,6 +105,16 @@
     async masuk(pengguna, sandi) { const s = await Api.panggil('masuk', { pengguna, sandi }); tab.taruh('sesi', JSON.stringify(s)); return s; },
     async keluar() { try { await minta('keluar', {}, 8000); } catch (e) { /* sesi di server akan habis sendiri */ } tab.buang('sesi'); },
     lupakanSesi: () => tab.buang('sesi'),
+    async masukGoogleDasbor(kredensial) { const s = await Api.panggil('masukGoogleDasbor', { kredensial }); tab.taruh('sesi', JSON.stringify(s)); return s; },
+    /* ---- akun guru ---- */
+    kontributor: sesiK,
+    async daftarAkun(d) { return simpanK(await Api.panggil('daftarKontributor', d)); },
+    async masukAkun(pengguna, sandi) { return simpanK(await Api.panggil('masukKontributor', { pengguna, sandi })); },
+    async masukGoogle(kredensial) { const h = await Api.panggil('masukGoogle', { kredensial }); return h.token ? simpanK(h) : h; },
+    async saya() { const h = await mintaK('saya', {}); profilK(h.profil); return h; },
+    async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); lama.buang('publik'); return h; },
+    async gantiSandiAkun(l, b) { return simpanK(await mintaK('gantiSandiKontributor', { lama: l, baru: b })); },
+    keluarAkun: () => lama.buang('kontributor'),
     async gantiSandi(l, b) { const s = await minta('gantiSandi', { lama: l, baru: b }); tab.taruh('sesi', JSON.stringify(s)); return s; },
     /* ---- dashboard ---- */
     tinjau: (id) => minta('tinjau', { id }),

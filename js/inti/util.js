@@ -54,10 +54,32 @@
   const wa = (k) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautanKarya(k)}`);
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
-  const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.id}#foto" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
+  const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
   const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span></span></a>`);
+  /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto */
+  async function kecilkan(f, persegi) {
+    const b = await createImageBitmap(f), c = document.createElement('canvas');
+    for (const [w, mutu] of persegi ? [[360, 0.82], [300, 0.7], [240, 0.6]] : [[720, 0.78], [640, 0.7], [560, 0.6], [480, 0.5], [360, 0.45]]) {
+      c.width = w; c.height = persegi ? w : Math.round(w * 5 / 8);
+      const s = Math.max(c.width / b.width, c.height / b.height), bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
+      let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
+      if (u.length < 44000) return u;
+    }
+    throw new Error('terlalu besar');
+  }
+  /* tombol Masuk dengan Google, hanya bila admin sudah mengisi Client ID di Pengaturan */
+  async function tombolGoogle(el, teks, cb) {
+    const id = S.pengaturan().googleClientId;
+    if (!id || !el || S.contoh) return false;
+    if (!(window.google && google.accounts && google.accounts.id)) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = no; document.head.append(s); });
+    google.accounts.id.initialize({ client_id: id, callback: (r) => cb(r.credential), ux_mode: 'popup', use_fedcm_for_prompt: true });
+    el.hidden = false;
+    google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', text: teks, shape: 'pill', logo_alignment: 'center', width: Math.max(220, Math.min(el.clientWidth || 320, 400)), locale: 'id' });
+    return true;
+  }
   /* garis pemuat di atas halaman */
   let sibuk = 0;
   const pemuat = (n) => { sibuk = Math.max(0, sibuk + n); let el = document.getElementById('pemuat'); if (!el) { el = document.createElement('div'); el.id = 'pemuat'; el.setAttribute('aria-hidden', 'true'); document.body.append(el); } el.className = sibuk ? 'jalan' : ''; };
@@ -77,5 +99,5 @@
   const skrip = (p) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = akar + p + '?v=' + KONFIG.VERSI; s.onload = ok; s.onerror = no; document.head.append(s); });
   const kosong = (judul, teks, href, tombol) => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><h2>${esc(judul)}</h2><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, bungkus, foto, inisial };
+  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, bungkus, foto, inisial, kecilkan, tombolGoogle };
 })();

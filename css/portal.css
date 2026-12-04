@@ -85,3 +85,43 @@ details.tanya{border-bottom:1px solid var(--garis)}details.tanya summary{cursor:
 .saring-pilih select:hover{border-color:var(--dalam3)}
 .kosong.kecil{grid-column:1/-1;text-align:center;padding:36px 16px;border:1px dashed var(--garis);border-radius:var(--r);color:var(--redup)}.kosong.kecil .tbl{margin-top:12px}
 @media(max-width:760px){.saring-beranda{flex-direction:column;align-items:stretch;margin-top:-12px}.urut-tab{display:flex}.urut-tab button{flex:1;padding:8px 6px;font-size:13px}.saring-pilih{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.saring-pilih select{width:100%;font-size:13px;padding:8px 26px 8px 10px;background-position:right 8px center}}
+/* akun guru: masuk dan daftar */
+.gerbang{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:56px;align-items:center;padding-bottom:40px}
+.gerbang h1{font-size:34px;margin-bottom:8px}.gerbang-isi>.bantu{margin-bottom:20px}
+.gerbang-gambar{background:var(--garam2);border-radius:var(--r);display:grid;place-items:center;min-height:380px;padding:24px}.gerbang-gambar img{width:100%;max-height:340px;object-fit:contain}
+.tab-akun{display:flex;background:var(--garam2);border:1px solid var(--garis);border-radius:999px;padding:4px;margin-bottom:20px}
+.tab-akun button{flex:1;border:0;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--redup);padding:9px 12px;border-radius:999px;cursor:pointer;min-height:42px}
+.tab-akun button[aria-selected=true]{background:var(--putih);color:var(--tinta);box-shadow:0 1px 3px #0A222C26}
+.formulir .bantu{font-weight:400;font-size:13px}.bantu.kecil{font-size:13px}
+.atau{display:flex;align-items:center;gap:12px;color:var(--redup);font-size:14px;margin:22px 0 14px}.atau::before,.atau::after{content:"";flex:1;border-top:1px solid var(--garis)}
+.tombol-google{display:flex;justify-content:center;min-height:44px}
+.info-draf.penting{background:#FBEAE8;border-color:#E9B7B2;color:var(--mengkudu2);font-weight:600}
+/* akun guru: sudah masuk */
+.panel-akun{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:24px;margin-bottom:20px;min-width:0}.panel-akun h2{font-size:22px;margin-bottom:16px}
+.panel-akun.sempit{max-width:520px;margin:0 auto 40px}.panel-akun.sempit h1{font-size:30px;margin-bottom:8px}.panel-akun.sempit>p{color:var(--redup);margin-bottom:20px}
+.profil-kepala{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:8px 0 22px}.profil-kepala>div:not(.profil-aksi){flex:1;min-width:220px}
+.profil-kepala .foto{width:104px;height:104px;font-size:34px}.profil-kepala h1{font-size:32px;margin-bottom:2px}.profil-kepala p{color:var(--redup)}
+.profil-aksi{display:flex;flex-wrap:wrap;gap:10px}
+.profil-angka{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 24px}.profil-angka div{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:14px 18px}
+.profil-angka dt{font-size:13px;color:var(--redup);font-weight:600}.profil-angka dd{margin:0;font-size:28px;font-weight:800;color:var(--dalam)}
+.akun-kisi{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.karya-saya{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.karya-saya li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 16px;border:1px solid var(--garis2);border-radius:var(--r2);padding:12px}
+.karya-saya li>:first-child{border-radius:6px;overflow:hidden;align-self:start}
+.ks-isi{display:grid;gap:3px;align-content:start;justify-items:start}.ks-isi strong{font-size:16px;line-height:1.3}.ks-isi>span:not(.status){font-size:13px;color:var(--redup)}
+.ks-catatan{font-size:14px;background:#FFF7E6;border-radius:6px;padding:8px 10px;margin-top:4px}
+.ks-aksi{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-top:1px solid var(--garis2);padding-top:10px;font-size:13px;color:var(--redup)}
+.ks-angka{display:inline-flex;align-items:center;gap:5px}.ks-angka .ikon{width:16px;height:16px}.ks-kode{margin-right:auto;font-variant-numeric:tabular-nums}
+.tbl.kecil{min-height:34px;padding:5px 14px;font-size:14px}
+.formulir-akun .isian{margin-bottom:14px}.formulir-akun .unggah-foto .foto.besar{width:88px;height:88px}
+/* halaman karya dan kreator */
+a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:hover strong{text-decoration:underline;text-underline-offset:3px}
+.lihat-kreator{display:inline-flex!important;align-items:center;gap:4px;margin-top:4px;font-size:13px;font-weight:600;color:var(--biru)!important}.lihat-kreator .ikon{width:15px;height:15px}
+.dilihat{display:flex;align-items:center;gap:8px;color:var(--redup);margin:14px 0 0}.dilihat .ikon{width:20px;height:20px}.dilihat strong{color:var(--tinta)}
+.profil-kepala.kreator{margin-top:16px}.kreator-label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mengkudu)!important;margin-bottom:2px}
+.kreator-jenis{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.kreator-jenis b{margin-left:6px;color:var(--tinta)}
+.bagian-kreator{margin:8px 0 64px}
+@media(max-width:900px){.akun-kisi{grid-template-columns:1fr}.gerbang{grid-template-columns:1fr}.gerbang-gambar{display:none}}
+@media(max-width:760px){.profil-angka{grid-template-columns:repeat(2,1fr)}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}}
+.ringkas-akun{display:flex;gap:18px;align-items:center;background:var(--garam);border:1px solid var(--garis2);border-radius:var(--r);padding:16px;margin-bottom:12px}.ringkas-akun>div{display:grid;gap:2px;font-size:14px;color:var(--redup)}.ringkas-akun strong{font-size:17px;color:var(--tinta)}.ringkas-akun .foto.besar{width:84px;height:84px;font-size:26px;background:var(--dalam);color:#fff}
+@media(min-width:901px) and (max-width:1120px){#nav{gap:14px}#nav a{font-size:14px!important;white-space:nowrap}#nav .tbl{padding-inline:12px}}

@@ -12,6 +12,11 @@
     }
   }
   f.onsubmit = (e) => { e.preventDefault(); coba(f.elements.user.value, f.elements.sandi.value, $('button', f)); };
+  /* masuk dengan Google bila admin sudah mengisi Client ID dan email Google petugas */
+  S.muatPublik().then(() => U.tombolGoogle($('#google'), 'signin_with', async (kred) => {
+    const gg = $('#g-google'); gg.hidden = true;
+    try { const a = await S.masukGoogleDasbor(kred); location.href = a.wajibGanti ? '../dasbor/sandi.html' : tujuan(); } catch (e) { gg.textContent = e.galat ? e.message : 'Masuk dengan Google gagal. Coba lagi.'; gg.hidden = false; }
+  })).then((ada) => { if (ada) $('#atau').hidden = false; }).catch(() => { /* tombol Google tidak wajib */ });
   if (!S.contoh) return;
   $('#coba').hidden = false;
   $('#akun-demo').innerHTML = D.AKUN.map((a) => `<button type="button" data-u="${a.user}"><strong>${esc(a.nama)}</strong><span>${a.user === 'kurator.sd' ? 'Hanya memeriksa karya jenjang SD' : D.PERAN[a.peran].ket}</span></button>`).join('');

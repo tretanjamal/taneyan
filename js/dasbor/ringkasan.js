@@ -25,6 +25,26 @@ Kerangka.dasbor(async function (a) {
     return tabel(['Mata pelajaran', ...js.map((j) => [D.JENJANG[j].nama, 'tgh'])], mp.map((m) => `<tr><th scope="row">${m}</th>${js.map((j) => { if (!D.JENJANG[j].mapel.includes(m)) return '<td class="tak-ada"><span class="sr">Tidak ada mapel ini</span></td>'; const l = t.filter((k) => k.mapel === m && k.jenjang === j); return `<td class="sel r${Math.min(4, l.length)}" data-tip="${m}, ${D.JENJANG[j].nama}|${l.length ? l.length + ' karya terbit|' + JID.map((x) => J[x].pendek + ': ' + l.filter((k) => k.jenis === x).length).join('|') : 'Belum ada karya'}">${l.length || 'Kosong'}</td>`; }).join('')}</tr>`).join(''));
   }
 
+  /* grafik lingkaran: komposisi dengan jumlah dan persen di legenda (legenda sekaligus tabelnya) */
+  const WARNA_JENJANG = { PAUD: '#6A4CE2', SD: '#0AA06E', SMP: '#EE7FAC' };
+  const WARNA_STATUS = { baru: '#2F7DB5', terbit: '#1D8A5F', revisi: '#D0951F', ditolak: '#B8352F' }; // merah dan hijau tidak bersebelahan
+  const persen = (v, t) => t ? Math.round(v / t * 100) : 0;
+  function donat(judul, isi, total, ket) {
+    const R = 42, K = 2 * Math.PI * R, ada = isi.filter((x) => x.n), celah = ada.length > 1 ? 1.6 : 0;
+    let jalan = 0;
+    const seg = ada.map((x) => { const pj = x.n / total * K, c = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.w}" stroke-width="15" stroke-dasharray="${Math.max(0.01, pj - celah).toFixed(2)} ${K.toFixed(2)}" stroke-dashoffset="${(-jalan).toFixed(2)}" tabindex="0" data-tip="${esc(x.t)}|${angka(x.n)} karya, ${persen(x.n, total)}%${x.sub ? '|' + esc(x.sub) : ''}"><title>${esc(x.t)}: ${x.n} karya</title></circle>`; jalan += pj; return c; }).join('');
+    return `<section class="panel donat"><h2>${judul}</h2><div class="donat-isi"><svg viewBox="0 0 120 120" role="img" aria-label="${judul}: ${ada.map((x) => `${x.t} ${x.n}`).join(', ') || 'belum ada data'}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--garis2)" stroke-width="15"/><g transform="rotate(-90 60 60)">${seg}</g><text x="60" y="60" class="donat-angka">${angka(total)}</text><text x="60" y="76" class="donat-ket">${ket}</text></svg>
+      <ul class="donat-legenda">${isi.map((x) => `<li${x.n ? '' : ' class="nol"'}><i style="background:${x.w}">${x.ikon ? ikon(x.ikon) : ''}</i><span>${esc(x.t)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><b>${angka(x.n)}</b><em>${persen(x.n, total)}%</em></li>`).join('')}</ul></div></section>`;
+  }
+  /* karya per kecamatan: batang mendatar, terbit dan belum terbit bertumpuk */
+  const W_TERBIT = '#1D6B4F', W_BELUM = '#A9C9BC';
+  function perKecamatan(d) {
+    const l = D.KECAMATAN.map((k) => { const x = d.filter((y) => y.guru.kecamatan === k); return { k, n: x.length, t: x.filter((y) => y.status === 'terbit').length }; }).sort((a, b) => b.n - a.n || b.t - a.t || a.k.localeCompare(b.k));
+    const m = Math.max(1, ...l.map((x) => x.n));
+    return `${legenda([[W_TERBIT, 'Terbit'], [W_BELUM, 'Belum terbit']])}<ul class="batang-kec">${l.map((x) => `<li tabindex="0" data-tip="Kecamatan ${x.k}|${x.n} karya masuk|${x.t} terbit|${x.n - x.t} belum terbit"><span class="bk-nama">${x.k}</span><span class="bk-rel">${x.t ? `<i style="width:${x.t / m * 100}%;background:${W_TERBIT}"></i>` : ''}${x.n - x.t ? `<i style="width:${(x.n - x.t) / m * 100}%;background:${W_BELUM}"></i>` : ''}</span><b>${x.n}</b></li>`).join('')}</ul>
+      <details class="lihat-tabel"><summary>Lihat sebagai tabel</summary>${tabel(['Kecamatan', ['Masuk', 'ang'], ['Terbit', 'ang'], ['Belum terbit', 'ang']], l.map((x) => `<tr><th scope="row">${x.k}</th><td class="ang">${x.n}</td><td class="ang">${x.t}</td><td class="ang">${x.n - x.t}</td></tr>`).join(''))}</details>`;
+  }
+
   periode($('#saring'), (d, f) => {
     data = d;
     const n = (st) => d.filter((k) => k.status === st).length, terbit = d.filter((k) => k.status === 'terbit'), tunggu = d.filter((k) => k.status === 'baru').sort((x, y) => x.tgl - y.tgl);
@@ -33,7 +53,9 @@ Kerangka.dasbor(async function (a) {
     const kpi = [['Karya masuk', angka(d.length), `${n('terbit')} terbit, ${n('revisi')} perlu revisi`], ['Menunggu verifikasi', angka(tunggu.length), tunggu.length ? `Paling lama ${lalu(tunggu[0].tgl)}` : 'Antrean kosong'], ['Guru berkontribusi', angka(guru), `Dari ${sekolah} sekolah`], ['Kecamatan terwakili', `${kec} dari 14`, kec < 14 ? `${14 - kec} belum punya karya terbit` : 'Semua sudah terwakili'], ['Dipakai di kelas', angka(terbit.reduce((t, k) => t + k.dipakai, 0)), 'Kali ditandai guru'], ['Waktu verifikasi', selesai.length ? rata.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' hari' : 'Belum ada', 'Rata-rata kirim sampai terbit']];
     const lihat = a.peran === 'pimpinan';
     $('#isi').innerHTML = `<dl class="kpi">${kpi.map(([t, v, k]) => `<div><dt>${t}</dt><dd>${v}</dd><dd class="kpi-ket">${k}</dd></div>`).join('')}</dl>
+      <div class="tiga-donat">${donat('Jenis karya', JID.map((j) => ({ t: J[j].nama, n: d.filter((k) => k.jenis === j).length, w: J[j].warna, sub: d.filter((k) => k.jenis === j && k.status === 'terbit').length + ' terbit' })), d.length, 'karya')}${donat('Jenjang', Object.keys(D.JENJANG).map((j) => ({ t: D.JENJANG[j].nama, n: d.filter((k) => k.jenjang === j).length, w: WARNA_JENJANG[j], sub: d.filter((k) => k.jenjang === j && k.status === 'terbit').length + ' terbit' })), d.length, 'karya')}${donat('Status pemeriksaan', ['baru', 'terbit', 'revisi', 'ditolak'].map((st) => ({ t: D.STATUS[st].nama, n: n(st), w: WARNA_STATUS[st], ikon: D.STATUS[st].ikon })), d.length, 'karya')}</div>
       <div class="dua-kolom"><section class="panel dua"><h2>Karya masuk per bulan</h2>${legenda()}${tren(d)}</section><section class="panel"><h2>${lihat ? 'Menunggu verifikasi' : 'Perlu diperiksa'}</h2>${kecil(tunggu.filter((k) => lihat || k.boleh).slice(0, 4))}</section></div>
-      <div class="dua-kolom"><section class="panel dua"><h2>Ketersediaan karya terbit per mata pelajaran</h2><p class="bantu">Sel “Kosong” menunjukkan mata pelajaran yang belum punya karya.</p>${matriks(terbit, f.jenjang)}</section><section class="panel"><h2>Paling sering dipakai</h2>${palingPakai(terbit)}</section></div>`;
+      <div class="dua-kolom"><section class="panel dua"><h2>Karya per kecamatan</h2><p class="bantu">Diurutkan dari yang paling banyak. Arahkan kursor ke batang untuk rinciannya.</p>${perKecamatan(d)}</section><section class="panel"><h2>Paling sering dipakai</h2>${palingPakai(terbit)}</section></div>
+      <section class="panel"><h2>Ketersediaan karya terbit per mata pelajaran</h2><p class="bantu">Sel “Kosong” menunjukkan mata pelajaran yang belum punya karya.</p>${matriks(terbit, f.jenjang)}</section>`;
   });
 });

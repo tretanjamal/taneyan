@@ -147,6 +147,8 @@
         getFileById: i => { if (!s.berkas[i]) throw new Error('Berkas hilang'); return berkas(i); }
       },
       ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ isi: t, setMimeType() { return this; } }) },
+      // Kredensial tiruan: data tokeninfo yang ditaruh di globalThis.KREDENSIAL_GOOGLE.
+      UrlFetchApp: { fetch: u => { const d = (global.KREDENSIAL_GOOGLE || {})[decodeURIComponent(u.split('id_token=')[1])]; return { getResponseCode: () => d ? 200 : 400, getContentText: () => JSON.stringify(d || { error: 'invalid_token' }) }; } },
       Logger: { log: t => log.push(String(t)) }
     };
     return { layanan, simpanan: s, log };
@@ -155,7 +157,7 @@
   /* Menjalankan Kode.gs di atas tiruan. */
   global.GasTiruan = function (kode, simpanan) {
     const g = buat(simpanan), nama = Object.keys(g.layanan);
-    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
+    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; d.email = o.email || ""; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
     return {
       pasang: f.pasang, sandiBaru: f.sandiBaru, akun: f.akun, simpanan: g.simpanan, log: g.log,
       buka: () => JSON.parse(f.doGet().isi),
