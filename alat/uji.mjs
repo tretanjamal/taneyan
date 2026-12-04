@@ -323,6 +323,7 @@ uji('nama sekolah ditulis dengan ejaan baku UPTD SDN', () => {
   profilDisetujui({ token: guru, ...G, sekolah: 'uptd sdn. Pamolaan2' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN PAMOLAAN 2');
   galat(kirim('ubahProfil', { token: guru, ...G, sekolah: 'SDN Pamolaan 2' }), 'isian'); // ejaan lain dari sekolah yang sama bukan perubahan
   profilDisetujui({ token: guru, ...G, sekolah: 'MI Nurul Huda' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'MI Nurul Huda');
+  ['SD Islam Terpadu Al Hikmah', 'SDIT Nurul Iman', 'SD Al Hikmah', 'SMP Islam Sampang', 'TK Al Hidayah', 'KB Melati'].forEach((x) => { profilDisetujui({ token: guru, ...G, sekolah: x }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), x, 'swasta tanpa UPTD'); });
   profilDisetujui({ token: guru, ...G, sekolah: 'TK Negeri Pembina' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD TKN PEMBINA');
   profilDisetujui({ token: guru, ...G, sekolah: 'SMP Negeri 1 Sampang' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SMPN 1 SAMPANG');
   profilDisetujui({ token: guru, ...G, sekolah: 'UPTDN Sokobanah Tengah 2' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN SOKOBANAH TENGAH 2');

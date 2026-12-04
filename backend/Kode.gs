@@ -216,7 +216,7 @@ function wajib_(v, maks, label) {
 function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 
 /* Ejaan baku nama sekolah negeri: "UPTD TKN ...", "UPTD SDN PAMOLAAN 2", "UPTD SMPN ...". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
-   "UPTDN Pamolaan 2", dan sejenisnya. Nama yang tidak jelas negeri (madrasah, sekolah swasta) dibiarkan. */
+   "UPTDN Pamolaan 2", dan sejenisnya. UPTD hanya untuk sekolah negeri: nama yang tidak jelas negeri (madrasah, KB, sekolah swasta) dibiarkan tanpa UPTD. */
 function bakuSekolah_(v) {
   var asli = teks_(v).replace(/\s+/g, ' '), u = asli.toUpperCase(), uptd = false, jenjang = '';
   var m = /^UPTD?N?(?![A-Z])\.?\s*/.exec(u);
