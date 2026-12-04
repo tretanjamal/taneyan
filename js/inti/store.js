@@ -66,6 +66,38 @@
   }
   new MutationObserver(cariSampul).observe(document.body, { childList: true, subtree: true });
 
+  /* ---- karya yang disimpan untuk dibuka tanpa internet ----
+     Isi karya dan berkasnya disalin ke cache taneyan-simpan oleh sw.js (permintaan bertanda simpan).
+     Daftarnya disimpan di perangkat supaya bisa ditampilkan di beranda saat luring. */
+  const vBerkas = (k) => [k.tglTerbit, k.isi && k.isi.berkas && k.isi.berkas.nama, k.isi && k.isi.berkas && k.isi.berkas.ukuran].join('|');
+  const daftarLuring = () => json(lama.ambil('luring'), []);
+  async function kunciSimpan(isi) {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(isi)));
+    return new URL(document.body.dataset.akar || './', location.href).href + '__data/' + Array.from(new Uint8Array(h), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const luring = {
+    bisa: () => !Api.contoh && 'caches' in window && !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+    /* tautan ke situs lain (YouTube, Canva, dan sebagainya) tetap perlu internet */
+    cocok: (k) => !!k.isi && ['formulir', 'bawaan', 'berkas'].includes(k.isi.sumber),
+    ada: (id) => daftarLuring().some((x) => x.id === id),
+    daftar: daftarLuring,
+    async simpan(k, ringkas) {
+      await Api.panggil('karya', { id: k.id, simpan: 1 });
+      if (k.isi.sumber === 'berkas') await Api.panggil('berkas', { id: k.id, v: vBerkas(k), simpan: 1 }, 180000);
+      lama.taruh('luring', JSON.stringify([Object.assign({}, ringkas, { disimpan: Date.now(), vBerkas: k.isi.sumber === 'berkas' ? vBerkas(k) : '' })].concat(daftarLuring().filter((x) => x.id !== k.id))));
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { /* tidak wajib */ }
+    },
+    async hapus(id) {
+      const x = daftarLuring().find((y) => y.id === id);
+      try {
+        const c = await caches.open('taneyan-simpan');
+        await c.delete(await kunciSimpan({ id, aksi: 'karya' }));
+        if (x && x.vBerkas) await c.delete(await kunciSimpan({ id, v: x.vBerkas, aksi: 'berkas' }));
+      } catch (e) { /* salinan tertinggal tidak mengganggu */ }
+      lama.taruh('luring', JSON.stringify(daftarLuring().filter((y) => y.id !== id)));
+    }
+  };
+
   let kunjungJanji = null;
   const perangkat = () => { let p = lama.ambil('perangkat'); if (!p) { p = uuid(); lama.taruh('perangkat', p); } return p; };
   const urai = (k) => String(k || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -82,7 +114,8 @@
     pengaturan: () => (dasbor || publik || {}).pengaturan || { terima: true, target: 4, pengumuman: '', maksMb: 15 },
     /* ---- publik ---- */
     detail: (id) => Api.panggil('karya', { id }),
-    async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: [k.tglTerbit, k.isi && k.isi.berkas && k.isi.berkas.nama, k.isi && k.isi.berkas && k.isi.berkas.ukuran].join('|') }, 180000))); },
+    async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: vBerkas(k) }, 180000))); },
+    luring,
     lacak: (kode) => Api.panggil('lacak', { kode: urai(kode) }),
     async kirim(d, berkas, kode) {
       const isi = JSON.parse(JSON.stringify(d));

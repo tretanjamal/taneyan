@@ -22,28 +22,55 @@
   }
   const diKecamatan = (kec) => semua.filter((s) => s.kecamatan === kec);
 
-  /* Isian nama sekolah dengan pilihan dari daftar resmi kecamatan yang dipilih. Tulisan yang cocok dirapikan ke ejaan resmi. */
+  /* Isian nama sekolah dengan pilihan dari daftar resmi kecamatan yang dipilih. Tulisan yang cocok dirapikan ke ejaan resmi.
+     Nama yang tidak ada di daftar hanya diterima bila guru menyatakan sekolahnya memang belum terdaftar (lihat sah()). */
   function pasang(input, pilihKec, ubah) {
-    const id = input.id + '-daftar', info = document.createElement('p');
+    const id = input.id + '-daftar', info = document.createElement('p'), lain = document.createElement('label');
     let dl = document.getElementById(id);
     if (!dl) { dl = document.createElement('datalist'); dl.id = id; input.after(dl); }
     info.className = 'bantu info-sekolah'; info.setAttribute('aria-live', 'polite'); dl.after(info);
+    lain.className = 'baris-radio sekolah-lain'; lain.hidden = true;
+    lain.innerHTML = '<input type="checkbox"><span>Sekolah saya memang belum ada di daftar resmi</span>'; info.after(lain);
+    const centang = lain.querySelector('input');
     input.setAttribute('list', id);
     const isiDaftar = () => { const k = pilihKec.value; dl.innerHTML = k ? diKecamatan(k).map((s) => `<option value="${U.esc(s.nama)}">${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}</option>`).join('') : ''; };
     const periksa = (rapikan) => {
       const v = input.value.trim();
-      if (!v) { info.textContent = pilihKec.value ? 'Ketik nama sekolah, lalu pilih dari daftar resmi.' : 'Pilih kecamatan dulu agar daftar sekolah muncul.'; info.classList.remove('ok'); return; }
+      info.classList.remove('ok', 'galat-sekolah');
+      if (!v) { info.textContent = pilihKec.value ? 'Ketik nama sekolah, lalu pilih dari daftar resmi.' : 'Pilih kecamatan dulu agar daftar sekolah muncul.'; lain.hidden = true; return; }
       const s = cari(v, pilihKec.value);
+      lain.hidden = !!s;
       if (s) {
         if (rapikan && input.value !== s.nama) { input.value = s.nama; if (ubah) ubah(s.nama); }
-        info.textContent = `Terdaftar resmi: ${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}, Kecamatan ${s.kecamatan}, NPSN ${s.npsn}.`; info.classList.add('ok');
-      } else { info.textContent = 'Belum ditemukan di daftar resmi. Periksa ejaannya, atau biarkan bila sekolah memang belum terdaftar.'; info.classList.remove('ok'); }
+        info.textContent = `Terdaftar resmi: ${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}, Kecamatan ${s.kecamatan}, NPSN ${s.npsn}.`; info.classList.add('ok'); centang.checked = false;
+      } else {
+        const m = saran(v, pilihKec.value);
+        info.textContent = 'Belum ditemukan di daftar resmi Kecamatan ' + (pilihKec.value || '…') + '. ' + (m ? `Mungkin maksudnya ${m.nama}? Ketuk namanya di daftar pilihan.` : 'Periksa ejaannya, lalu pilih dari daftar yang muncul saat mengetik.');
+      }
     };
     muat().then(() => { isiDaftar(); periksa(false); }).catch(() => { info.textContent = ''; });
     pilihKec.addEventListener('change', () => { if (semua) { isiDaftar(); periksa(true); } });
     input.addEventListener('change', () => { if (semua) periksa(true); });
     input.addEventListener('input', () => { if (semua && cari(input.value, pilihKec.value)) periksa(false); });
+    return {
+      /* boleh disimpan: daftar belum termuat, nama cocok dengan daftar resmi, atau guru mencentang "belum ada di daftar" */
+      sah() {
+        if (!semua || !input.value.trim() || cari(input.value, pilihKec.value) || centang.checked) return true;
+        periksa(true); info.classList.add('galat-sekolah'); return false;
+      }
+    };
   }
+  /* sekolah resmi sekecamatan yang paling mirip, untuk saran saat tulisan guru tidak ditemukan */
+  function saran(nama, kec) {
+    if (!kec) return null;
+    const kata = (t) => String(t).toLowerCase().replace(/\./g, ' ').split(/[^a-z0-9]+/).filter((x) => x && !UMUM.has(x));
+    const a = kata(nama).filter((x) => !/^\d+$/.test(x)), n = kata(nama).filter((x) => /^\d+$/.test(x));
+    if (!a.length) return null;
+    const nilai = (s) => { const b = kata(s.nama), k = a.filter((x) => b.includes(x)).length; return k ? k * 10 + n.filter((x) => b.includes(x)).length - b.length / 100 : 0; };
+    const l = diKecamatan(kec).map((s) => [nilai(s), s]).filter(([v]) => v > 0).sort((x, y) => y[0] - x[0]);
+    return l.length ? l[0][1] : null;
+  }
+  const UMUM = new Set(['uptd', 'tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'negeri', 'swasta', 'satu', 'atap']);
 
   window.Sekolah = { muat, cari, kunci, jenjang, diKecamatan, pasang, semua: () => semua || [], diambil: () => (window.SEKOLAH || {}).diambil || '' };
 })();

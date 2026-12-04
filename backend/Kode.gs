@@ -44,8 +44,16 @@ var PENGATURAN_AWAL = [
   ['target_kecamatan', '4', 'Target karya terbit untuk tiap kecamatan'],
   ['pengumuman', '', 'Pengumuman singkat di bagian atas portal. Boleh kosong'],
   ['maks_mb', '15', 'Ukuran berkas terbesar dalam MB, paling banyak ' + MAKS_MB_MUTLAK],
-  ['google_client_id', '', 'Client ID untuk tombol Masuk dengan Google. Kosongkan bila tidak dipakai']
+  ['google_client_id', '', 'Client ID untuk tombol Masuk dengan Google. Kosongkan bila tidak dipakai'],
+  ['banner_judul', '', 'Banner beranda: judul. Banner tampil bila judul dan tautan terisi'],
+  ['banner_teks', '', 'Banner beranda: keterangan singkat'],
+  ['banner_tautan', '', 'Banner beranda: alamat tujuan saat diklik (https://...)'],
+  ['banner_tombol', '', 'Banner beranda: tulisan tombol'],
+  ['banner_sampai', '', 'Banner beranda: tampil sampai tanggal ini (yyyy-mm-dd). Kosong berarti terus tampil'],
+  ['banner_warna', 'hijau', 'Banner beranda: hijau, biru, kuning, atau merah'],
+  ['banner_gambar', '', 'Banner beranda: versi gambar (diatur dari dashboard)']
 ];
+var WARNA_BANNER = ['hijau', 'biru', 'kuning', 'merah'];
 
 /* Kolom yang ditambahkan setelah pemasangan pertama. Dibuat otomatis tanpa menjalankan pasang. */
 var KOLOM_BARU = { Karya: ['email', 'kepegawaian', 'foto', 'kontributor', 'dilihat', 'tantangan'], Akun: ['email'], Kontributor: ['terakhir_masuk'] };
@@ -76,8 +84,8 @@ var DASBOR_ = {
   nilai: [nilai_, ['admin', 'kurator']], kabari: [kabari_, ['admin', 'kurator']],
   pilihan: [pilihan_, ADMIN_], tarik: [tarik_, ADMIN_], hapus: [hapus_, ADMIN_],
   akun: [akun_, ADMIN_], tambahAkun: [tambahAkun_, ADMIN_], ubahAkun: [ubahAkun_, ADMIN_], sandiAkun: [sandiAkun_, ADMIN_],
-  simpanPengaturan: [simpanPengaturan_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
-  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
+  simpanPengaturan: [simpanPengaturan_, ADMIN_], simpanBanner: [simpanBanner_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
+  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], tandaiBukanGanda: [tandaiBukanGanda_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
   usulan: [usulan_, ADMIN_], putuskanUsulan: [putuskanUsulan_, ADMIN_],
   cerita: [cerita_, ADMIN_], putuskanCerita: [putuskanCerita_, ADMIN_], gantiSekolah: [gantiSekolah_, ADMIN_],
   simpanTantangan: [simpanTantangan_, ADMIN_], hapusTantangan: [hapusTantangan_, ADMIN_], pilihTantangan: [pilihTantangan_, ADMIN_]
@@ -289,8 +297,12 @@ function pengaturan_() {
   PENGATURAN_AWAL.forEach(function (x) { p[x[0]] = x[1]; });
   baca_('Pengaturan').forEach(function (b) { var k = teks_(b.kunci); if (p.hasOwnProperty(k)) p[k] = teks_(b.nilai); });
   var t = parseInt(p.target_kecamatan, 10), m = parseInt(p.maks_mb, 10);
+  var b = { judul: p.banner_judul.slice(0, 80), teks: p.banner_teks.slice(0, 160), tautan: /^https?:\/\//i.test(p.banner_tautan) ? p.banner_tautan.slice(0, 600) : '',
+    tombol: p.banner_tombol.slice(0, 30), sampai: /^\d{4}-\d{2}-\d{2}$/.test(p.banner_sampai) ? p.banner_sampai : '', warna: WARNA_BANNER.indexOf(p.banner_warna) >= 0 ? p.banner_warna : 'hijau',
+    gambar: /^s\d+$/.test(p.banner_gambar) ? p.banner_gambar : '' };
+  b.tampil = !!(b.judul && b.tautan && (!b.sampai || b.sampai >= hariIni_()));
   return { terima: p.pengumpulan.toLowerCase() !== 'tutup', target: t > 0 ? Math.min(t, 500) : 4, pengumuman: p.pengumuman.slice(0, 200), maksMb: m > 0 ? Math.min(m, MAKS_MB_MUTLAK) : 15,
-    googleClientId: typeof periksaGoogle_ === 'function' && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(p.google_client_id) ? p.google_client_id : '' };
+    googleClientId: typeof periksaGoogle_ === 'function' && /^[\w.-]+\.apps\.googleusercontent\.com$/.test(p.google_client_id) ? p.google_client_id : '', banner: b };
 }
 
 /* ---------- Karya ---------- */
@@ -533,6 +545,7 @@ function simpanSampul_(id, gambar) {
 function ambilSampul_(ids, saring) {
   var minta = (Array.isArray(ids) ? ids : []).map(teks_).slice(0, 30), hasil = {}, boleh = {};
   semua_().forEach(function (k) { if (!saring(k)) return; if (k.sampul) boleh[k.id] = true; if (k.foto) boleh[fotoId_(k)] = true; });
+  boleh['#banner'] = true; // gambar banner beranda, publik
   baca_('Sampul').forEach(function (b) { var id = teks_(b.id); if (minta.indexOf(id) >= 0 && boleh[id]) hasil[id] = teks_(b.gambar); });
   return hasil;
 }
@@ -1077,8 +1090,21 @@ function kontributor_() {
   var hitung = {}, belum = 0, surel = typeof kirimSurel_ === 'function';
   semua_().forEach(function (k) { if (k._kontributor) hitung[k._kontributor] = (hitung[k._kontributor] || 0) + 1; else if (!k.contoh) belum++; });
   return { belumBerakun: belum, surel: surel, sisaSurel: surel ? sisaSurel_() : 0, kontributor: semuaKontributor_().map(function (p) {
-    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, terakhirMasuk: p.terakhirMasuk, pesanWa: p.pesanWa, foto: p.foto };
-  }) };
+    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, nip: p.nip, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, terakhirMasuk: p.terakhirMasuk, pesanWa: p.pesanWa, foto: p.foto };
+  }), bukanGanda: bukanGanda_() };
+}
+
+/* Pasangan akun yang sudah diperiksa admin dan memang dua orang berbeda (id akun diurutkan, dipisah koma). */
+function bukanGanda_() { var l = json_(PropertiesService.getScriptProperties().getProperty('BUKAN_GANDA'), []); return Array.isArray(l) ? l : []; }
+function tandaiBukanGanda_(m, siapa) {
+  var k = teks_(m.kunci);
+  if (!/^[\w-]+(,[\w-]+)+$/.test(k) || k.length > 400) tolak_('isian', 'Pilihan akun tidak dikenali.');
+  return kunci_(function () {
+    var l = bukanGanda_().filter(function (x) { return x !== k; }); l.push(k);
+    PropertiesService.getScriptProperties().setProperty('BUKAN_GANDA', JSON.stringify(l.slice(-300)));
+    barisLog_(siapa.pengguna, 'menandai bukan akun ganda', k);
+    return l.slice(-300);
+  });
 }
 
 function kontributorAda_(id) {
@@ -1479,6 +1505,24 @@ function sandiAkun_(m, siapa) {
     barisLog_(siapa.pengguna, 'membuat kata sandi sementara', a.pengguna);
   });
   return { sandi: sandi };
+}
+
+/* Banner beranda: judul, keterangan, tautan tujuan, tombol, warna, batas tanggal, dan gambar opsional.
+   Kosongkan judul untuk menyembunyikan banner. */
+function simpanBanner_(m, siapa) {
+  var judul = bersih_(m.judul, 80), baru = { banner_judul: judul, banner_teks: bersih_(m.teks, 160), banner_tombol: bersih_(m.tombol, 30),
+    banner_tautan: judul || teks_(m.tautan) ? tautan_(m.tautan) : '', banner_warna: WARNA_BANNER.indexOf(teks_(m.warna)) >= 0 ? teks_(m.warna) : 'hijau', banner_sampai: teks_(m.sampai) };
+  if (baru.banner_sampai && !/^\d{4}-\d{2}-\d{2}$/.test(baru.banner_sampai)) tolak_('isian', 'Tanggal selesai tidak dikenali.');
+  var gambar = m.hapusGambar === true ? '' : sampulSah_(m.gambar);
+  kunci_(function () {
+    if (gambar || m.hapusGambar === true) { simpanSampul_('#banner', gambar); baru.banner_gambar = gambar ? 's' + Date.now() : ''; }
+    var ada = {};
+    baca_('Pengaturan').forEach(function (b) { ada[teks_(b.kunci)] = b._baris; });
+    Object.keys(baru).forEach(function (k) { if (ada[k]) ubah_('Pengaturan', ada[k], { nilai: baru[k] }); else tambah_('Pengaturan', [{ kunci: k, nilai: baru[k], keterangan: '' }]); });
+    barisLog_(siapa.pengguna, judul ? 'mengubah banner beranda' : 'menyembunyikan banner beranda', judul ? judul + ' -> ' + baru.banner_tautan : '');
+  });
+  segarkan_();
+  return pengaturan_();
 }
 
 function simpanPengaturan_(m, siapa) {

@@ -31,7 +31,7 @@
     const kc = document.getElementById('keluar-contoh'); if (kc) kc.onclick = () => Api.keluarContoh();
     const kaki = document.getElementById('kaki');
     kaki.innerHTML = `<div class="lebar kaki-kisi"><div><a class="merek" href="${ke('index.html')}">${logo(true)}</a><p>Wadah bersama karya pembelajaran guru PAUD, SD, dan SMP di Kabupaten Sampang.</p></div>
-      <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a></nav>
+      <nav aria-label="Karya"><h2>Karya</h2>${Object.entries(D.JENIS).map(([i, j]) => `<a href="${ke('halaman/jelajah.html', { jenis: i })}">${j.nama}</a>`).join('')}<a href="${ke('halaman/jelajah.html')}">Semua karya</a><a href="${ke('halaman/sekolah.html')}">Sekolah yang berkarya</a></nav>
       <nav aria-label="Untuk guru"><h2>Untuk guru</h2>${taut([['', 'halaman/kirim.html', 'Kirim karya'], ['', 'halaman/akun.html', 'Akun guru'], ['', 'halaman/tantangan.html', 'Tantangan karya'], ['', 'halaman/lacak.html', 'Lacak karya'], ['', 'halaman/panduan.html', 'Panduan pengiriman']])}</nav>
       <nav aria-label="Tentang"><h2>Tentang</h2>${taut([['', 'halaman/tentang.html', 'Tentang Taneyan'], ['', 'halaman/privasi.html', 'Kebijakan privasi'], ['', 'halaman/masuk.html', 'Masuk dashboard']])}</nav></div>
       <div class="kaki-bawah"><div class="lebar"><p>© ${new Date().getFullYear()} Taneyan. Hak cipta setiap karya milik guru pembuatnya dan dipakai sesuai izin yang dipilih.</p><p>Didukung <a href="https://yukmain.id/">Yuk Main</a>, game edukasi gratis untuk PAUD sampai SMA</p><button type="button" class="tbl pasang-aplikasi" id="pasang-aplikasi" hidden>${ikon('unduh')}Pasang aplikasi Taneyan</button>${S.contoh ? '<p>Mode contoh: data tersimpan di perangkat ini saja.</p>' : ''}</div></div>`;
@@ -120,5 +120,14 @@
       const r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = (r.top - h - 8 > 4 ? r.top - h - 8 : r.bottom + 8) + 'px'; };
     document.addEventListener('mouseover', buka); document.addEventListener('focusin', buka); addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
   }
-  window.Kerangka = { publik, dasbor, antrean, halamanDasbor: SEMUA.map((m) => m[1]).concat('tinjau.html', 'sandi.html') };
+  /* Banner beranda yang diatur admin di Pengaturan. gambar: data URL pratinjau, bila tidak ada dipakai gambar tersimpan (#banner). */
+  function banner(b, gambar) {
+    const x = U.urlAman(b.tautan), sendiri = x && x.origin === location.origin;
+    const img = gambar ? `<img src="${esc(gambar)}" alt="">` : b.gambar ? `<img data-sampul="#banner" data-versi="${esc(b.gambar)}" alt="" hidden>` : '';
+    return `<a class="banner-beranda warna-${esc(b.warna || 'hijau')}${img ? ' bergambar' : ''}" href="${x ? esc(x.href) : '#'}"${x && !sendiri ? ' target="_blank" rel="noopener"' : ''}>${img ? `<span class="banner-gambar">${img}</span>` : ''}
+      <span class="banner-teks"><strong>${esc(b.judul)}</strong>${b.teks ? `<span>${esc(b.teks)}</span>` : ''}</span><span class="banner-tombol">${esc(b.tombol || 'Selengkapnya')}${ikon(x && !sendiri ? 'luar' : 'lanjut')}</span></a>`;
+  }
+  const bannerTampil = (b) => !!(b && b.judul && b.tautan && (!b.sampai || b.sampai >= new Date().toLocaleDateString('sv')));
+
+  window.Kerangka = { publik, dasbor, antrean, banner, bannerTampil, halamanDasbor: SEMUA.map((m) => m[1]).concat('tinjau.html', 'sandi.html') };
 })();

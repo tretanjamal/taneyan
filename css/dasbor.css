@@ -112,3 +112,9 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 /* pengaturan: cadangan */
 .info-cadangan{display:flex;gap:10px;align-items:flex-start;background:#FBF3E2;color:var(--kuning2);border-radius:var(--r2);padding:10px 14px;margin:8px 0 12px;font-weight:600}
 .info-cadangan.ok{background:#E6F2EC;color:var(--daun)}.info-cadangan .ikon{flex:none;margin-top:2px}
+/* pengaturan banner */
+.info-banner{display:flex;gap:8px;align-items:center;color:var(--redup);font-weight:600}.info-banner.ok{color:var(--daun)}.info-banner svg{width:18px;height:18px}
+.pilih-warna{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 18px}.pilih-warna legend{font-weight:600;margin-bottom:6px;padding:0}
+.contoh-warna{width:18px;height:18px;border-radius:50%;background:var(--daun)}.contoh-warna.warna-biru{background:var(--biru)}.contoh-warna.warna-merah{background:var(--mengkudu)}.contoh-warna.warna-kuning{background:#F4D58D;border:1px solid var(--tepi)}
+.label-pratinjau{font-weight:600;margin-bottom:6px}#pratinjau-banner .banner-beranda{cursor:default}
+.alasan-ganda{flex-basis:100%;margin:0 0 4px;font-size:13px;font-weight:700;color:var(--mengkudu);text-transform:uppercase;letter-spacing:.04em}

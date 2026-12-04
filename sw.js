@@ -2,9 +2,10 @@
    - Halaman: ambil dari jaringan dulu, bila gagal pakai salinan terakhir.
    - CSS, JS, gambar, dan huruf: pakai salinan (alamatnya berganti setiap versi baru).
    - Berkas karya (MPI, video, dokumen): diunduh sekali, lalu dibuka dari perangkat.
-   - Detail dan sampul karya: dari jaringan dulu, salinan dipakai saat luring. */
+   - Detail dan sampul karya: dari jaringan dulu, salinan dipakai saat luring.
+   - Karya yang disimpan guru ("Simpan di HP ini", permintaan bertanda simpan) masuk ke SIMPAN dan tidak pernah dibuang otomatis. */
 const VERSI = new URL(self.location.href).searchParams.get('v') || '0';
-const STATIS = 'taneyan-statis-' + VERSI, HALAMAN = 'taneyan-halaman', DATA = 'taneyan-data', BERKAS = 'taneyan-berkas';
+const STATIS = 'taneyan-statis-' + VERSI, HALAMAN = 'taneyan-halaman', DATA = 'taneyan-data', BERKAS = 'taneyan-berkas', SIMPAN = 'taneyan-simpan';
 const MAKS_BERKAS = 30, MAKS_DATA = 200;
 const API = 'https://script.google.com/macros/s/';
 
@@ -25,21 +26,30 @@ async function kunciApi(teks) {
 const jsonSalinan = async (r) => new Response(await r.blob(), { headers: { 'Content-Type': 'application/json' } });
 
 async function api(e) {
-  const teks = await e.request.clone().text();
-  let aksi = '';
-  try { const m = JSON.parse(teks); aksi = m.aksi; if (m.token) return fetch(e.request); } catch (x) { return fetch(e.request); }
-  if (!['karya', 'berkas', 'sampul'].includes(aksi)) return fetch(e.request);
-  const kunci = await kunciApi(teks), nama = aksi === 'berkas' ? BERKAS : DATA, c = await caches.open(nama);
-  if (aksi === 'berkas') { const ada = await c.match(kunci); if (ada) return jsonSalinan(ada); }
+  let teks = await e.request.clone().text(), aksi = '', simpan = false, minta = e.request;
   try {
-    const r = await fetch(e.request);
+    const m = JSON.parse(teks); aksi = m.aksi; if (m.token) return fetch(e.request);
+    /* tanda simpan dibuang sebelum dikirim, supaya kuncinya sama dengan permintaan biasa */
+    if (m.simpan) { simpan = true; delete m.simpan; teks = JSON.stringify(m); minta = new Request(e.request.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: teks, redirect: 'follow', credentials: 'omit' }); }
+  } catch (x) { return fetch(e.request); }
+  if (!['karya', 'berkas', 'sampul', 'daftar'].includes(aksi)) return fetch(minta);
+  const kunci = await kunciApi(teks), nama = aksi === 'berkas' ? BERKAS : DATA, c = await caches.open(nama), cs = await caches.open(SIMPAN);
+  if (aksi === 'berkas') {
+    const ada = (await c.match(kunci)) || (await cs.match(kunci));
+    if (ada) { if (simpan) await cs.put(kunci, ada.clone()); return jsonSalinan(ada); }
+  }
+  try {
+    const r = await fetch(minta);
     if (r.ok) {
-      const salin = r.clone();
-      e.waitUntil(salin.clone().json().then((j) => j && j.ok ? c.put(kunci, salin).then(() => rapikan(nama, aksi === 'berkas' ? MAKS_BERKAS : MAKS_DATA)) : null).catch(() => {}));
+      const salin = r.clone(), j = await r.clone().json().catch(() => null);
+      if (j && j.ok) {
+        if (simpan) await cs.put(kunci, salin.clone());
+        e.waitUntil(c.put(kunci, salin).then(() => rapikan(nama, aksi === 'berkas' ? MAKS_BERKAS : MAKS_DATA)).catch(() => {}));
+      }
     }
     return r;
   } catch (x) {
-    const ada = await c.match(kunci);
+    const ada = (await c.match(kunci)) || (await cs.match(kunci));
     if (ada) return jsonSalinan(ada);
     throw x;
   }

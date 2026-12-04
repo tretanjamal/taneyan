@@ -408,6 +408,28 @@ uji('admin merapikan nama sekolah di akun guru dan semua karyanya', () => {
   ok(kirim('gantiSekolah', { token: admin(), lama: 'SDN Lepelle 1', kecamatan: 'Robatal', baru: 'UPTD SDN P.MANDANGIN 2', kecamatanBaru: 'Sampang' }));
   assert.equal(kolom('Kontributor', id, 'kecamatan'), 'Sampang'); assert.equal(kolom('Karya', a.id, 'kecamatan'), 'Sampang');
 });
+uji('banner beranda diatur admin dan tampil di daftar publik', () => {
+  const awal = ok(kirim('daftar', {})).pengaturan.banner; assert.equal(awal.tampil, false);
+  const isi = { judul: 'Lomba gim edukasi', teks: 'Daftar sampai akhir bulan', tautan: 'https://yukmain.id/lomba', tombol: 'Daftar', warna: 'biru', sampai: '' };
+  galat(kirim('simpanBanner', { token: buat('pim', 'pimpinan'), ...isi }), 'akses');
+  galat(kirim('simpanBanner', { token: admin(), ...isi, tautan: 'javascript:alert(1)' }), 'isian');
+  galat(kirim('simpanBanner', { token: admin(), ...isi, sampai: 'besok' }), 'isian');
+  const h = ok(kirim('simpanBanner', { token: admin(), ...isi, warna: 'ungu', gambar: PNG })).banner;
+  assert.equal(h.tampil, true); assert.equal(h.warna, 'hijau'); assert.match(h.gambar, /^s\d+$/);
+  const b = ok(kirim('daftar', {})).pengaturan.banner; assert.equal(b.judul, 'Lomba gim edukasi'); assert.equal(b.tautan, 'https://yukmain.id/lomba'); assert.equal(b.tampil, true);
+  assert.equal(ok(kirim('sampul', { ids: ['#banner'] }))['#banner'], PNG);
+  assert.equal(ok(kirim('simpanBanner', { token: admin(), ...isi, sampai: '2020-01-01' })).banner.tampil, false, 'tanggal lewat tidak tampil');
+  const k = ok(kirim('simpanBanner', { token: admin(), judul: '', tautan: '', hapusGambar: true })).banner; assert.equal(k.tampil, false); assert.equal(k.gambar, '');
+  assert.ok(!ok(kirim('sampul', { ids: ['#banner'] }))['#banner'], 'gambar banner terhapus');
+});
+uji('tanda bukan akun ganda tersimpan di server', () => {
+  const t = admin(), a = idAkun(), b = idAkun(akunBaru('budi', { ...G, nama: 'Siti Aminah S.Pd', email: 'siti.lain@guru.sd.belajar.id', nip: '199001012020121002' })), kunci = [a, b].sort().join(',');
+  assert.deepEqual(ok(kirim('kontributor', { token: t })).bukanGanda, []);
+  assert.equal(ok(kirim('kontributor', { token: t })).kontributor.find((x) => x.id === a).nip, G.nip);
+  galat(kirim('tandaiBukanGanda', { token: t, kunci: 'satu' }), 'isian'); galat(kirim('tandaiBukanGanda', { token: buat('pim', 'pimpinan'), kunci }), 'akses');
+  assert.deepEqual(ok(kirim('tandaiBukanGanda', { token: t, kunci })), [kunci]); ok(kirim('tandaiBukanGanda', { token: t, kunci }));
+  assert.deepEqual(ok(kirim('kontributor', { token: t })).bukanGanda, [kunci], 'tidak tercatat dua kali');
+});
 uji('tab Cerita dan Tantangan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Cerita; delete s.simpanan.lembar.Tantangan; assert.deepEqual(s.buka().data.tantangan, []); assert.equal(baris('Tantangan')[0][0], 'id'); const k = daftarBaru(); ok(nilai(admin(), k.id)); assert.deepEqual(ok(kirim('karya', { id: k.id })).cerita, []); assert.equal(baris('Cerita')[0][1], 'karya'); });
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);

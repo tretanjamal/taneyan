@@ -22,6 +22,18 @@ Kerangka.publik(function () {
   angkaBeranda();
   S.kunjung().then((h) => { if (h) angkaBeranda(); });
 
+  /* banner dari admin (Pengaturan > Banner beranda) */
+  const bn = S.pengaturan().banner;
+  if (Kerangka.bannerTampil(bn)) { $('#banner-beranda').innerHTML = Kerangka.banner(bn); $('#banner-beranda').hidden = false; }
+
+  /* karya yang disimpan untuk dibuka tanpa internet */
+  const lr = S.luring.daftar();
+  if (lr.length) {
+    $('#luring-kisi').innerHTML = lr.map(kartu).join('');
+    if (!navigator.onLine) $('#luring-ket').textContent = 'Sedang tidak ada internet. Karya di bawah ini tetap bisa dibuka.';
+    $('#bagian-luring').hidden = false;
+  }
+
   /* tantangan yang sedang berjalan diumumkan di bawah ilustrasi */
   const hari = new Date().toLocaleDateString('sv'), jalan = S.tantangan().filter((x) => x.mulai <= hari && hari <= x.selesai).sort((a, b) => a.selesai.localeCompare(b.selesai));
   if (jalan.length) {

@@ -155,7 +155,7 @@ Kerangka.publik(async function () {
       try { await S.putuskanGoogle(); U.pesan('Akun Google sudah diputuskan.'); tampil(); } catch (e) { galat(ag, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
     };
     const fp = $('#f-profil');
-    Sekolah.pasang($('#a-sekolah'), $('#a-kecamatan'), (v) => { d.sekolah = v; });
+    const isianSekolah = Sekolah.pasang($('#a-sekolah'), $('#a-kecamatan'), (v) => { d.sekolah = v; });
     fp.addEventListener('input', async (e) => {
       const t = e.target;
       if (t.id === 'a-foto') {
@@ -174,6 +174,7 @@ Kerangka.publik(async function () {
         : !d.kepegawaian ? 'Pilih status kepegawaian.' : !(d.kepegawaian === 'non' ? /^\d{16}$/ : /^\d{18}$/).test(ni) ? (d.kepegawaian === 'non' ? 'NUPTK terdiri dari 16 angka.' : 'NIP terdiri dari 18 angka.')
         : !foto && !p.foto ? 'Pilih foto terlebih dahulu.' : '';
       if (salah) return galat(fp, salah);
+      if (!isianSekolah.sah()) { $('#a-sekolah').focus(); return galat(fp, 'Pilih nama sekolah dari daftar resmi. Bila sekolah memang belum ada di daftar, centang pilihan di bawah isian nama sekolah.'); }
       const isi = { nama: d.nama, sekolah: d.sekolah, kecamatan: d.kecamatan, kontak: d.kontak, email: em, kepegawaian: d.kepegawaian, nip: ni };
       if (foto) isi.foto = foto;
       kirimForm(fp, 'Menyimpan…', async () => {

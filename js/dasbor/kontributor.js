@@ -27,18 +27,29 @@ Admin Taneyan`;
   /* jenjang guru dibaca dari karya-karyanya */
   const jenjangGuru = () => { const j = {}; try { S.semua().forEach((k) => { if (k.kontributor) (j[k.kontributor] = j[k.kontributor] || new Set()).add(k.jenjang); }); } catch (e) { /* data karya belum dimuat */ } return j; };
   const fotoGuru = (x) => U.foto({ guru: { nama: x.nama }, foto: x.foto, fotoId: '@' + x.id });
-  /* akun ganda: nama sama atau mirip (salah ketik, gelar). Nomor WhatsApp sama tidak cukup, karena operator sekolah bisa mengirim untuk beberapa guru. */
-  const BUKAN = 'taneyan.bukanGanda', bukan = () => { try { return JSON.parse(localStorage.getItem(BUKAN)) || []; } catch (e) { return []; } };
+  /* akun ganda: email belajar.id atau NIP/NUPTK sama (pasti satu orang), atau nama sama/mirip (salah ketik, gelar) di kecamatan yang sama.
+     Nomor WhatsApp sama tidak cukup, karena operator sekolah bisa mengirim untuk beberapa guru.
+     Tanda "bukan akun ganda" disimpan di server supaya berlaku untuk semua admin dan perangkat. */
+  const BUKAN = 'taneyan.bukanGanda', bukanLama = () => { try { return JSON.parse(localStorage.getItem(BUKAN)) || []; } catch (e) { return []; } };
+  const bukan = () => (data.bukanGanda || []).concat(bukanLama());
   const rapiNama = (n) => String(n || '').split(',')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
   const rapiSekolah = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(uptd)?(sdn|smpn|sd|smp|tk|ra|mi|mts)/, '');
   const jarak = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
-  const mirip = (a, b) => { const x = rapiNama(a.nama), y = rapiNama(b.nama), d = jarak(x, y); return x === y || (Math.min(x.length, y.length) >= 6 && d <= 2) || (rapiSekolah(a.sekolah) === rapiSekolah(b.sekolah) && d <= 4); };
+  /* alasan dua akun dianggap satu orang, atau '' */
+  const mirip = (a, b) => {
+    if (a.email && a.email === b.email) return 'Email sama';
+    if (a.nip && a.nip.length >= 16 && a.nip === b.nip) return 'NIP/NUPTK sama';
+    const x = rapiNama(a.nama), y = rapiNama(b.nama), d = jarak(x, y), kec = !a.kecamatan || !b.kecamatan || a.kecamatan === b.kecamatan;
+    if (x && x === y) return 'Nama sama';
+    if (kec && ((Math.min(x.length, y.length) >= 6 && d <= 2) || (rapiSekolah(a.sekolah) === rapiSekolah(b.sekolah) && d <= 4))) return 'Nama mirip';
+    return '';
+  };
   function cariGanda() {
-    const l = data.kontributor, induk = l.map((_, i) => i), akar = (i) => (induk[i] === i ? i : (induk[i] = akar(induk[i])));
-    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (mirip(l[i], l[j])) induk[akar(i)] = akar(j);
+    const l = data.kontributor, induk = l.map((_, i) => i), akar = (i) => (induk[i] === i ? i : (induk[i] = akar(induk[i]))), alasan = {};
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const m = mirip(l[i], l[j]); if (m) { induk[akar(i)] = akar(j); alasan[l[i].id] = alasan[l[j].id] = m; } }
     const g = {}; l.forEach((x, i) => { (g[akar(i)] = g[akar(i)] || []).push(x); });
     const tolak = bukan();
-    return Object.values(g).filter((x) => x.length > 1 && !tolak.includes(x.map((y) => y.id).sort().join(',')));
+    return Object.values(g).filter((x) => x.length > 1 && !tolak.includes(x.map((y) => y.id).sort().join(','))).map((x) => Object.assign(x, { alasan: [...new Set(x.map((y) => alasan[y.id]).filter(Boolean))].join(', ') }));
   }
   async function gabungkan(dari, ke) {
     for (const id of dari) { await S.minta('gabungKontributor', { dari: id, ke }, 120000); const s2 = ambil(); delete s2[id]; taruh(s2); }
@@ -62,7 +73,7 @@ Admin Taneyan`;
     const tanpaSandi = data.kontributor.filter((x) => x.aktif && x.wajibGanti && !x.pesanWa && !s[x.id] && !x.google);
     const keadaan = (x) => !x.aktif ? ['s-ditolak', 'silang', 'Nonaktif'] : x.wajibGanti ? ['s-revisi', 'kunci', 'Belum ganti sandi'] : !x.lengkap ? ['s-baru', 'orang', 'Data belum lengkap'] : ['s-terbit', 'cek', 'Aktif'];
     main.innerHTML = kepala('Akun guru', 'Guru masuk ke akun untuk mengirim karya. Satu guru satu akun, semua karyanya terkumpul di sana.') +
-      `${laporan}${ganda.length ? `<section class="panel sorot-panel"><h2>${ikon('orang')}Kemungkinan akun ganda (${angka(ganda.length)})</h2><p>Nama guru sama atau mirip, misalnya beda gelar atau salah ketik. Pilih akun yang benar sebagai akun utama: karya dari akun lain dipindah ke sana, lalu akun lain dihapus. Data akun utama yang dipakai, misalnya emailnya.</p>${ganda.map((g) => `<div class="ganda">${g.map((x) => `<div class="ganda-akun">${fotoGuru(x)}<span><strong>${esc(x.nama)}</strong><small>${esc(x.pengguna)}${x.email && x.email !== x.pengguna ? ', ' + esc(x.email) : ''}</small><small>${esc(x.sekolah)}, ${esc(x.kecamatan)}. ${angka(x.karya)} karya${x.wajibGanti ? '' : ', sudah dipakai masuk'}</small></span><button class="tbl kecil" type="button" data-utama="${x.id}" data-grup="${g.map((y) => y.id).join(',')}">Jadikan akun utama</button></div>`).join('')}<button class="tbl kecil teks" type="button" data-bukan="${g.map((y) => y.id).sort().join(',')}">Bukan akun ganda</button></div>`).join('')}</section>` : ''}${data.belumBerakun ? `<section class="panel sorot-panel"><h2>${angka(data.belumBerakun)} kiriman lama belum punya akun</h2><p>Kiriman dari sebelum ada akun dikelompokkan per guru menurut email belajar.id, atau nomor WhatsApp bila email kosong. Setiap guru mendapat satu akun berisi semua karyanya. Nama pengguna memakai email itu, dan kata sandi sementara dibuat acak untuk dikirim lewat WhatsApp. Karya tidak diubah atau dihapus.</p><button class="tbl utama" type="button" id="pindah">${ikon('orang')}Buatkan akun untuk kiriman lama</button></section>` : ''}
+      `${laporan}${ganda.length ? `<section class="panel sorot-panel"><h2>${ikon('orang')}Kemungkinan akun ganda (${angka(ganda.length)})</h2><p>Email belajar.id atau NIP sama, atau nama guru sama atau mirip di kecamatan yang sama (beda gelar, salah ketik). Pilih akun yang benar sebagai akun utama: karya dari akun lain dipindah ke sana, lalu akun lain dihapus. Data akun utama yang dipakai, misalnya emailnya.</p>${ganda.map((g) => `<div class="ganda"><p class="alasan-ganda">${esc(g.alasan)}</p>${g.map((x) => `<div class="ganda-akun">${fotoGuru(x)}<span><strong>${esc(x.nama)}</strong><small>${esc(x.pengguna)}${x.email && x.email !== x.pengguna ? ', ' + esc(x.email) : ''}</small><small>${esc(x.sekolah)}, ${esc(x.kecamatan)}. ${angka(x.karya)} karya${x.wajibGanti ? '' : ', sudah dipakai masuk'}</small></span><button class="tbl kecil" type="button" data-utama="${x.id}" data-grup="${g.map((y) => y.id).join(',')}">Jadikan akun utama</button></div>`).join('')}<button class="tbl kecil teks" type="button" data-bukan="${g.map((y) => y.id).sort().join(',')}">Bukan akun ganda</button></div>`).join('')}</section>` : ''}${data.belumBerakun ? `<section class="panel sorot-panel"><h2>${angka(data.belumBerakun)} kiriman lama belum punya akun</h2><p>Kiriman dari sebelum ada akun dikelompokkan per guru menurut email belajar.id, atau nomor WhatsApp bila email kosong. Setiap guru mendapat satu akun berisi semua karyanya. Nama pengguna memakai email itu, dan kata sandi sementara dibuat acak untuk dikirim lewat WhatsApp. Karya tidak diubah atau dihapus.</p><button class="tbl utama" type="button" id="pindah">${ikon('orang')}Buatkan akun untuk kiriman lama</button></section>` : ''}
       ${keSurel.length ? (data.surel ? `<section class="panel sorot-panel hijau"><h2>${ikon('surat')}Kirim kata sandi lewat email ke ${angka(keSurel.length)} guru sekaligus</h2><p>Setiap guru menerima email berisi nama pengguna dan kata sandi sementara miliknya sendiri, dikirim otomatis dari Gmail pemilik Spreadsheet. Sisa kuota email hari ini: <b>${angka(data.sisaSurel)}</b>.${keSurel.length > data.sisaSurel ? ` Hari ini baru ${angka(data.sisaSurel)} yang bisa dikirim, sisanya tekan lagi besok.` : ''} Guru tanpa email tetap dikirimi lewat WhatsApp.</p><button class="tbl utama" type="button" id="surel-massal"${data.sisaSurel ? '' : ' disabled'}>${ikon('surat')}Kirim email ke ${angka(Math.min(keSurel.length, data.sisaSurel))} guru</button><p class="bantu" id="kemajuan-surel" role="status"></p></section>`
         : `<section class="panel"><h2>${ikon('surat')}Kirim email sekaligus</h2><p class="bantu">${angka(keSurel.length)} guru punya email tetapi belum menerima kata sandi. Untuk mengirim semuanya sekaligus secara otomatis, pasang berkas <b>Surel.gs</b> di Apps Script (lihat dokumen/pemasangan.md). Sementara itu, pakai tombol Kirim email per guru.</p></section>`) : ''}
       ${tanpaSandi.length ? `<section class="panel sorot-panel"><h2>${ikon('kunci')}${angka(tanpaSandi.length)} guru belum menerima kata sandi</h2><p>Akunnya sudah ada, tetapi kata sandi sementaranya belum tersimpan di tab ini, misalnya karena halaman tertutup atau proses pembuatan akun terlalu lama. Buat ulang kata sandi sementara untuk semuanya, lalu kirim lewat WhatsApp atau email satu per satu.</p><button class="tbl utama" type="button" id="sandi-massal">${ikon('kunci')}Buat sandi sementara untuk ${angka(tanpaSandi.length)} guru</button><p class="bantu" id="kemajuan" role="status"></p></section>` : ''}
@@ -74,7 +85,7 @@ Admin Taneyan`;
     $('#f-kec').onchange = (e) => { fl.kec = e.target.value; gambar(); };
     $('#f-jenjang').onchange = (e) => { fl.jenjang = e.target.value; gambar(); };
     $('#f-urut').onchange = (e) => { fl.urut = e.target.value; gambar(); };
-    $$('[data-bukan]').forEach((b) => { b.onclick = () => { const t = bukan(); t.push(b.dataset.bukan); try { localStorage.setItem(BUKAN, JSON.stringify(t)); } catch (e) { /* abaikan */ } gambar(); }; });
+    $$('[data-bukan]').forEach((b) => { b.onclick = async () => { if (await U.tekan(b, 'Menyimpan…', async () => { data.bukanGanda = await S.minta('tandaiBukanGanda', { kunci: b.dataset.bukan }); })) { U.pesan('Ditandai bukan akun ganda.'); gambar(); } }; });
     $$('[data-utama]').forEach((b) => { b.onclick = async () => {
       const ke = data.kontributor.find((y) => y.id === b.dataset.utama), dari = data.kontributor.filter((y) => b.dataset.grup.split(',').includes(y.id) && y.id !== ke.id);
       if (!await U.tanya({ judul: `Jadikan ${ke.pengguna} akun utama?`, isi: `${dari.map((y) => y.pengguna).join(', ')} dihapus. ${angka(dari.reduce((n, y) => n + y.karya, 0))} karyanya pindah ke akun ${ke.pengguna}. Tidak bisa dibatalkan.`, ya: 'Gabungkan', bahaya: true })) return;

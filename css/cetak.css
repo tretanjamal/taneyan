@@ -19,3 +19,15 @@
   .laporan .gulir{overflow:visible}.laporan table{font-size:12px}.laporan .kpi{margin-bottom:12px}
   .kpi-laporan dd{font-size:22px}.sumber-data{font-size:11px}
 }
+/* daftar sasaran sekolah: hanya tampil saat dicetak, satu kecamatan per halaman */
+#cetak-sasaran{display:none}
+@media print{
+  body.cetak-sasaran>*:not(#cetak-sasaran){display:none!important}
+  body.cetak-sasaran #cetak-sasaran{display:block}
+  .sasaran-kec{break-after:page}.sasaran-kec:last-child{break-after:auto}
+  .sasaran-kec table{width:100%;border-collapse:collapse;font-size:11.5px}
+  .sasaran-kec th,.sasaran-kec td{border:1px solid #A9BBBD;padding:5px 7px;text-align:left;vertical-align:top}
+  .sasaran-kec thead{display:table-header-group}.sasaran-kec tr{break-inside:avoid}
+  .sasaran-kec th:nth-child(5),.sasaran-kec td.kotak-centang{width:70px;text-align:center;font-size:15px}.sasaran-kec th:last-child{width:28%}
+  .sasaran-kec .ang{text-align:right;width:34px}.sasaran-kec .kop-laporan{margin-bottom:10px}
+}

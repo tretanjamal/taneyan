@@ -49,7 +49,7 @@ Kerangka.dasbor(async function (akun) {
   const kpi = `<dl class="kpi kpi-sekolah">${ubin('Semua sekolah', semua)}${Object.keys(D.JENJANG).map((j) => ubin(D.JENJANG[j].nama, semua.filter((s) => s.jenjang === j))).join('')}${ubin('Sekolah negeri', semua.filter((s) => s.negeri))}${ubin('Sekolah swasta', semua.filter((s) => !s.negeri))}</dl>`;
   const sumber = `<p class="sumber-data">Sumber daftar sekolah: Data Referensi Kemendikdasmen (referensi.data.kemendikdasmen.go.id), diambil ${tgl(Sekolah.diambil())}. ${angka(semua.length)} satuan pendidikan PAUD, SD, dan SMP sederajat, negeri dan swasta.</p>`;
 
-  main.innerHTML = kepala('Sebaran sekolah', `${angka(ikut.size)} dari ${angka(semua.length)} sekolah resmi sudah punya guru yang mengirim karya.`, `<button class="tbl" type="button" id="unduh">${ikon('unduh')}Unduh CSV</button>`) + kpi
+  main.innerHTML = kepala('Sebaran sekolah', `${angka(ikut.size)} dari ${angka(semua.length)} sekolah resmi sudah punya guru yang mengirim karya.`, `<button class="tbl" type="button" id="sasaran">${ikon('cetak')}Cetak daftar sasaran</button><button class="tbl" type="button" id="unduh">${ikon('unduh')}Unduh CSV</button>`) + kpi
     + `<form class="saring-dasbor" id="saring"><label>Jenjang<select name="jenjang">${opsi(Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), f.jenjang, 'Semua jenjang')}</select></label>
       <label>Status<select name="status">${opsi(STATUS, f.status, 'Negeri dan swasta')}</select></label>
       <label>Kecamatan<select name="kec">${opsi(D.KECAMATAN.map((k) => [k, k]), f.kec, 'Semua kecamatan')}</select></label>
@@ -61,7 +61,7 @@ Kerangka.dasbor(async function (akun) {
     const dasar = semua.filter((s) => cocok(s, true)), l = semua.filter((s) => cocok(s)).sort((a, b) => a.kecamatan.localeCompare(b.kecamatan) || a.nama.localeCompare(b.nama, 'id', { numeric: true }));
     const r = D.KECAMATAN.filter((k) => !f.kec || k === f.kec).map((k) => { const x = dasar.filter((s) => s.kecamatan === k), n = x.filter(ada).length; return { k, n, t: x.length, p: persen(n, x.length) }; }).sort((a, b) => (b.t ? b.n / b.t : 0) - (a.t ? a.n / a.t : 0) || a.k.localeCompare(b.k));
     const m = Math.max(1, ...r.map((x) => x.t));
-    const baris = l.slice(0, BATAS).map((s) => { const a = ikut.get(s); return `<tr><th scope="row">${esc(s.nama)}<small>${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}, NPSN ${esc(s.npsn)}</small></th><td>${esc(s.kecamatan)}</td><td>${a ? `<span class="tanda-sekolah sudah">${ikon('cek')}Sudah</span>` : '<span class="tanda-sekolah">Belum</span>'}</td><td class="ang">${a ? a.guru : ''}</td><td class="ang">${a ? a.terbit : ''}</td></tr>`; }).join('');
+    const baris = l.slice(0, BATAS).map((s) => { const a = ikut.get(s); return `<tr><th scope="row">${a ? `<a href="../halaman/sekolah.html?npsn=${esc(s.npsn)}" target="_blank" rel="noopener">${esc(s.nama)}</a>` : esc(s.nama)}<small>${s.bentuk} ${s.negeri ? 'negeri' : 'swasta'}, NPSN ${esc(s.npsn)}</small></th><td>${esc(s.kecamatan)}</td><td>${a ? `<span class="tanda-sekolah sudah">${ikon('cek')}Sudah</span>` : '<span class="tanda-sekolah">Belum</span>'}</td><td class="ang">${a ? a.guru : ''}</td><td class="ang">${a ? a.terbit : ''}</td></tr>`; }).join('');
     const rp = [...rapikan.values()].filter((r) => !f.kec || r.kec === f.kec).sort((a, b) => a.kec.localeCompare(b.kec) || a.nama.localeCompare(b.nama));
     const ejaan = rp.filter((r) => r.resmi), belum = rp.filter((r) => !r.resmi);
     const nm = (r, s, i) => `<option value="${i}">${esc(s.nama)}${s.kecamatan !== r.kec ? ' (Kec. ' + esc(s.kecamatan) + ')' : ''}</option>`;
@@ -107,6 +107,24 @@ Kerangka.dasbor(async function (akun) {
   saring.onchange = ubah;
   saring.oninput = (e) => { if (e.target.name !== 'cari') return; clearTimeout(jeda); jeda = setTimeout(() => ubah(e), 250); };
   saring.onsubmit = (e) => e.preventDefault();
+  /* Daftar sasaran: sekolah yang belum berkontribusi, satu kecamatan per halaman kertas, dengan kolom untuk dicentang
+     saat sekolah sudah dihubungi. Untuk dibawa pengawas, K3S, atau ketua KKG/MGMP. Mengikuti saringan jenjang, status, dan kecamatan. */
+  $('#sasaran').onclick = () => {
+    const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const batas = [f.jenjang && D.JENJANG[f.jenjang].nama, f.status && 'sekolah ' + f.status].filter(Boolean).join(', ') || 'semua jenjang, negeri dan swasta';
+    const kec = D.KECAMATAN.filter((k) => !f.kec || k === f.kec).map((k) => { const x = semua.filter((s) => cocok(s, true) && s.kecamatan === k); return { k, semua: x.length, belum: x.filter((s) => !ada(s)).sort((a, b) => b.negeri - a.negeri || a.jenjang.localeCompare(b.jenjang) || a.nama.localeCompare(b.nama, 'id', { numeric: true })) }; }).filter((r) => r.belum.length);
+    const n = kec.reduce((t, r) => t + r.belum.length, 0);
+    if (!n) { U.pesan('Semua sekolah pada saringan ini sudah berkontribusi.'); return; }
+    let el = $('#cetak-sasaran'); if (!el) { el = document.createElement('article'); el.id = 'cetak-sasaran'; document.body.append(el); }
+    el.innerHTML = kec.map((r) => `<section class="sasaran-kec"><header class="kop-laporan"><img src="../aset/logo/lambang.svg" alt="" width="48" height="48"><div><p>${esc(D.NAMA.nama)}, ${esc(D.NAMA.panjang)}</p><h2>Sekolah sasaran Kecamatan ${esc(r.k)}</h2><p>${angka(r.belum.length)} dari ${angka(r.semua)} sekolah belum punya guru yang mengirim karya (${esc(batas)}). Keadaan ${tgl}.</p></div></header>
+      <table><thead><tr><th class="ang">No</th><th>Nama sekolah</th><th>Bentuk</th><th>NPSN</th><th>Sudah dihubungi</th><th>Catatan</th></tr></thead><tbody>${r.belum.map((s, i) => `<tr><td class="ang">${i + 1}</td><td>${esc(s.nama)}</td><td>${esc(s.bentuk)} ${s.negeri ? 'negeri' : 'swasta'}</td><td>${esc(s.npsn)}</td><td class="kotak-centang">&#9744;</td><td></td></tr>`).join('')}</tbody></table>
+      <p class="sumber-data">Guru mendaftar di yukmain.id/taneyan, lalu mengirim karya lewat menu Kirim karya. Sekolah dihitung berkontribusi setelah ada guru yang mengirim karya.</p></section>`).join('');
+    document.body.classList.add('cetak-sasaran');
+    const selesai = () => { document.body.classList.remove('cetak-sasaran'); removeEventListener('afterprint', selesai); };
+    addEventListener('afterprint', selesai);
+    U.pesan(`Menyiapkan ${angka(n)} sekolah di ${kec.length} kecamatan. Pilih printer atau Simpan sebagai PDF.`);
+    setTimeout(() => window.print(), 50);
+  };
   $('#unduh').onclick = () => {
     const s = (v) => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const brs = l.map((x) => { const a = ikut.get(x); return [x.npsn, x.nama, x.bentuk, x.negeri ? 'Negeri' : 'Swasta', x.kecamatan, a ? 'Sudah' : 'Belum', a ? a.guru : 0, a ? a.terbit : 0]; });

@@ -32,7 +32,23 @@ Kerangka.publik(async function () {
   // karya yang baru terbit belum punya halaman bagikan sampai situs diterbitkan ulang
   if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok && a) a.href = U.wa(k, U.tautanBagikan(k)); }).catch(() => {});
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
+  /* simpan di HP: isi karya dan berkasnya tetap bisa dibuka saat tidak ada sinyal */
+  if (S.luring.bisa() && S.luring.cocok(k) && !k.contoh) {
+    const b = document.createElement('button'), tulis = () => { const ada = S.luring.ada(k.id); b.innerHTML = ikon(ada ? 'cek' : 'unduh') + (ada ? 'Tersimpan di HP ini' : 'Simpan untuk tanpa internet'); b.setAttribute('aria-pressed', ada); b.classList.toggle('tersimpan', ada); b.disabled = false; };
+    b.type = 'button'; b.className = 'tbl simpan-luring'; tulis();
+    b.onclick = async () => {
+      if (S.luring.ada(k.id)) {
+        if (!await U.tanya({ judul: 'Hapus dari HP ini?', isi: 'Karya ini tidak bisa lagi dibuka tanpa internet. Saat ada sinyal tetap bisa dibuka seperti biasa.', ya: 'Hapus dari HP' })) return;
+        await S.luring.hapus(k.id); U.pesan('Karya dihapus dari HP ini.'); tulis(); return;
+      }
+      if (await U.tekan(b, 'Menyimpan…', () => S.luring.simpan(k, S.terbit().find((x) => x.id === k.id) || k))) U.pesan('Tersimpan. Buka dari Beranda kapan saja, juga saat tidak ada internet.');
+      tulis();
+    };
+    $('#aksi').append(b);
+  }
   if (!k.kreator) { const p = $('.pembuat'); p.removeAttribute('href'); $('.lihat-kreator').remove(); }
+  /* tautan ke halaman sekolah bila sekolahnya ada di daftar resmi */
+  if (window.Sekolah) Sekolah.muat().then(() => { const s = Sekolah.cari(k.guru.sekolah, k.guru.kecamatan); if (s) $('.pembuat').insertAdjacentHTML('afterend', `<a class="ke-sekolah" href="${ke('halaman/sekolah.html', { npsn: s.npsn })}">${ikon('sekolah')}Karya lain dari ${esc(s.nama)}</a>`); }).catch(() => {});
   if (!k.contoh) S.lihat(k.id).then((n) => { if (n !== null) $('#jml').textContent = angka(n); });
   cerita();
 
