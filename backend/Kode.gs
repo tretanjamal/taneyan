@@ -215,13 +215,13 @@ function wajib_(v, maks, label) {
 
 function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 
-/* Ejaan baku nama sekolah negeri: "UPTD SDN PAMOLAAN 2". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
+/* Ejaan baku nama sekolah negeri: "UPTD TKN ...", "UPTD SDN PAMOLAAN 2", "UPTD SMPN ...". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
    "UPTDN Pamolaan 2", dan sejenisnya. Nama yang tidak jelas negeri (madrasah, sekolah swasta) dibiarkan. */
 function bakuSekolah_(v) {
   var asli = teks_(v).replace(/\s+/g, ' '), u = asli.toUpperCase(), uptd = false, jenjang = '';
   var m = /^UPTD?N?(?![A-Z])\.?\s*/.exec(u);
   if (m) { uptd = true; u = u.slice(m[0].length); }
-  m = /^(SD|SMP)\s*\.?\s*(N|NEGERI)(?![A-Z])\.?\s*/.exec(u) || (uptd && /^(SD|SMP)(?![A-Z])\.?\s*/.exec(u));
+  m = /^(TK|SD|SMP)\s*\.?\s*(N|NEGERI)(?![A-Z])\.?\s*/.exec(u) || (uptd && /^(TK|SD|SMP)(?![A-Z])\.?\s*/.exec(u));
   if (m) { jenjang = m[1]; u = u.slice(m[0].length); }
   if (!jenjang && !uptd) return asli;
   u = u.replace(/\.(?=[A-Z])/g, '. ').replace(/([A-Z])(\d)/g, '$1 $2').replace(/^[\s.,\-]+/, '').replace(/\s+/g, ' ').trim();
