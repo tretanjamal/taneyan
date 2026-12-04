@@ -62,3 +62,11 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 .batang-kec b{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:1200px){.tiga-donat{grid-template-columns:1fr 1fr}.tiga-donat .panel:last-child{grid-column:1/-1}}
 @media(max-width:760px){.tiga-donat{grid-template-columns:1fr}.batang-kec li{grid-template-columns:92px minmax(0,1fr) 30px}}
+/* akun guru: foto, saringan, akun ganda */
+.guru-sel{display:flex;align-items:center;gap:10px;min-width:230px}.guru-sel>span{min-width:0}
+.saring-akun{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.saring-akun select{height:40px;border:1px solid var(--garis);border-radius:10px;padding:0 10px;background:var(--putih);font:inherit;font-size:14px}
+.ganda{border:1px solid var(--garis);border-radius:12px;background:var(--putih);padding:6px 12px;margin-top:12px;display:grid}
+.ganda-akun{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--garis)}
+.ganda-akun span{display:grid;gap:1px}.ganda-akun small{color:var(--redup);font-size:13px;overflow-wrap:anywhere}
+.ganda>.teks{justify-self:start;margin:8px 0 4px;background:none;border:0;color:var(--redup);text-decoration:underline;padding:0;min-height:0}
+@media(max-width:700px){.ganda-akun{grid-template-columns:auto minmax(0,1fr)}.ganda-akun .tbl{grid-column:1/-1;justify-self:start}}

@@ -73,7 +73,7 @@ var DASBOR_ = {
   pilihan: [pilihan_, ADMIN_], tarik: [tarik_, ADMIN_], hapus: [hapus_, ADMIN_],
   akun: [akun_, ADMIN_], tambahAkun: [tambahAkun_, ADMIN_], ubahAkun: [ubahAkun_, ADMIN_], sandiAkun: [sandiAkun_, ADMIN_],
   simpanPengaturan: [simpanPengaturan_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
-  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_]
+  kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_]
 };
 
 function jalankan_(minta) {
@@ -515,7 +515,12 @@ function ambilSampul_(ids, saring) {
 }
 
 function sampul_(m) { return ambilSampul_(m.ids, function (k) { return k.status === 'terbit'; }); }
-function sampulTinjau_(m) { return ambilSampul_(m.ids, function () { return true; }); }
+function sampulTinjau_(m) {
+  var h = ambilSampul_(m.ids, function () { return true; }), akun = {}, minta = (Array.isArray(m.ids) ? m.ids : []).map(teks_).slice(0, 30);
+  semuaKontributor_().forEach(function (p) { if (p.foto) akun['@' + p.id] = true; });
+  if (minta.some(function (id) { return akun[id] && !h[id]; })) baca_('Sampul').forEach(function (b) { var id = teks_(b.id); if (minta.indexOf(id) >= 0 && akun[id]) h[id] = teks_(b.gambar); });
+  return h;
+}
 
 /* ---------- Kiriman guru ---------- */
 
@@ -794,7 +799,7 @@ function kontributor_() {
   var hitung = {}, belum = 0, surel = typeof kirimSurel_ === 'function';
   semua_().forEach(function (k) { if (k._kontributor) hitung[k._kontributor] = (hitung[k._kontributor] || 0) + 1; else if (!k.contoh) belum++; });
   return { belumBerakun: belum, surel: surel, sisaSurel: surel ? sisaSurel_() : 0, kontributor: semuaKontributor_().map(function (p) {
-    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, pesanWa: p.pesanWa };
+    return { id: p.id, pengguna: p.pengguna, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, kontak: p.kontak, email: p.email, aktif: p.aktif, wajibGanti: p.wajibGanti, google: !!p.google, punyaSandi: !!p._sandi, lengkap: lengkap_(p), karya: hitung[p.id] || 0, terdaftar: p.terdaftar, pesanWa: p.pesanWa, foto: p.foto };
   }) };
 }
 
@@ -863,6 +868,32 @@ function surelSandi_(m, siapa) {
   var n = hasil.filter(function (h) { return h.ok; }).length;
   if (n) barisLog_(siapa.pengguna, 'mengirim kata sandi lewat email', n + ' guru');
   return { hasil: hasil, sisa: sisa };
+}
+
+/* Satu guru terdata di dua akun (misalnya email salah ketik): semua karya akun "dari" pindah ke akun "ke",
+   lalu akun "dari" dihapus. Data akun tujuan dipakai; yang kosong diisi dari akun lama. */
+function gabungKontributor_(m, siapa) {
+  if (!teks_(m.dari) || teks_(m.dari) === teks_(m.ke)) tolak_('isian', 'Pilih dua akun yang berbeda.');
+  var n = kunci_(function () {
+    var a = kontributorAda_(m.dari), b = kontributorAda_(m.ke), isi = {};
+    ['nama', 'sekolah', 'kecamatan', 'kontak', 'kepegawaian', 'nip'].forEach(function (f) { if (!b[f] && a[f]) isi[f] = b[f] = a[f]; });
+    if (!b.email && a.email && a.email !== a.pengguna) isi.email = b.email = a.email;
+    if (!b.google && a.google) isi.google = b.google = a.google;
+    if (!b.foto && a.foto) {
+      var g = baca_('Sampul').filter(function (x) { return teks_(x.id) === '@' + a.id; })[0];
+      if (g) { simpanSampul_('@' + b.id, teks_(g.gambar)); isi.foto = b.foto = 's' + Date.now(); }
+    }
+    if (Object.keys(isi).length) ubah_('Kontributor', b._baris, isi);
+    var k = { kontributor: b.id }; salinProfil_(k, b);
+    var pindah = semua_().filter(function (x) { return x._kontributor === a.id; });
+    pindah.forEach(function (x) { ubah_('Karya', x._baris, k); });
+    hapusBaris_('Kontributor', function (x) { return teks_(x.id) === a.id; });
+    hapusBaris_('Sampul', function (x) { return teks_(x.id) === '@' + a.id; });
+    barisLog_(siapa.pengguna, 'menggabungkan akun guru', a.pengguna + ' ke ' + b.pengguna + ', ' + pindah.length + ' karya');
+    return pindah.length;
+  });
+  segarkan_();
+  return { pindah: n };
 }
 
 /* Kiriman lama tanpa akun dikelompokkan per guru (email belajar.id, atau nomor WhatsApp bila email kosong).

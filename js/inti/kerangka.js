@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   const { ke, esc, $, akar } = U, aktif = document.body.dataset.halaman || '';
+  /* tombol masuk guru: berbingkai, beda dari tautan menu; setelah masuk berisi inisial dan nama depan */
+  const tombolAkun = () => { const k = S.kontributor(), n = k && k.profil && k.profil.nama ? k.profil.nama : '';
+    return `<a class="tombol-akun${k ? ' masuk' : ''}" href="${ke('halaman/akun.html')}"${aktif === 'akun' ? ' aria-current="page"' : ''}>${k ? `<span class="inisial-akun" aria-hidden="true">${esc(U.inisial(n || 'G'))}</span>Akun saya` : `${ikon('orang')}Masuk / Daftar`}</a>`; };
   const logo = (terang) => `<img src="${akar}aset/logo/lambang${terang ? '-terang' : ''}.svg" alt="" width="42" height="42"><span><strong>${D.NAMA.nama}</strong><span>${D.NAMA.panjang}</span></span>`;
   const taut = (l) => l.map(([id, href, t]) => `<a href="${ke(href)}"${aktif === id ? ' aria-current="page"' : ''}>${t}</a>`).join('');
 
@@ -25,7 +28,7 @@
     const a = S.akun();
     kepala.innerHTML = `<div class="bilah"><div class="lebar"><p id="bilah-teks">${KET}</p>${S.contoh && Api.sambung ? '<button type="button" id="keluar-contoh">Keluar dari mode contoh</button>' : ''}<a href="${ke(a ? 'dasbor/index.html' : 'halaman/masuk.html')}">${ikon('kunci')}${a ? 'Buka dashboard' : 'Masuk dashboard'}</a></div></div>
       <div class="kepala-utama"><div class="lebar"><a class="merek" href="${ke('index.html')}">${logo()}</a><form class="cari-kepala" action="${ke('halaman/jelajah.html')}" role="search"><label class="sr" for="cari-kepala">Cari karya</label><input id="cari-kepala" name="q" type="search" placeholder="Cari karya" autocomplete="off" enterkeyhint="search" value="${aktif === 'jelajah' ? esc(U.param.get('q') || '') : ''}"><button aria-label="Cari karya">${ikon('cari')}</button></form><button class="tbl-menu" type="button" aria-expanded="false" aria-controls="nav">${ikon('menu')}<span class="sr">Menu</span></button>
-      <nav id="nav" aria-label="Utama">${taut([['beranda', 'index.html', 'Beranda'], ['jelajah', 'halaman/jelajah.html', 'Jelajahi karya'], ['panduan', 'halaman/panduan.html', 'Panduan'], ['tentang', 'halaman/tentang.html', 'Tentang'], ['lacak', 'halaman/lacak.html', 'Lacak karya'], ['akun', 'halaman/akun.html', S.kontributor() ? 'Akun saya' : 'Masuk guru']])}<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a></nav></div></div>`;
+      <nav id="nav" aria-label="Utama">${taut([['beranda', 'index.html', 'Beranda'], ['jelajah', 'halaman/jelajah.html', 'Jelajahi karya'], ['panduan', 'halaman/panduan.html', 'Panduan'], ['tentang', 'halaman/tentang.html', 'Tentang'], ['lacak', 'halaman/lacak.html', 'Lacak karya']])}${tombolAkun()}<a class="tbl utama" href="${ke('halaman/kirim.html')}">${ikon('kirim')}Kirim karya</a></nav></div></div>`;
     const kc = document.getElementById('keluar-contoh'); if (kc) kc.onclick = () => Api.keluarContoh();
     const kaki = document.getElementById('kaki');
     kaki.innerHTML = `<div class="lebar kaki-kisi"><div><a class="merek" href="${ke('index.html')}">${logo(true)}</a><p>Wadah bersama karya pembelajaran guru PAUD, SD, dan SMP di Kabupaten Sampang.</p></div>

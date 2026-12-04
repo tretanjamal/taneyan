@@ -217,6 +217,18 @@ uji('daftar publik memuat kreator tanpa data akun', () => {
 });
 uji('kabari guru dicatat setelah keputusan', () => { const k = daftarBaru(), t = admin(), kur = buat('kur', 'kurator', ['SMP']); galat(kirim('kabari', { token: t, id: k.id }), 'status'); ok(nilai(t, k.id)); galat(kirim('kabari', { token: kur, id: k.id }), 'akses'); ok(kirim('kabari', { token: t, id: k.id })); const r = JSON.parse(kolom('Karya', k.id, 'riwayat')); assert.equal(r.pop().aksi, 'Guru dikabari lewat WhatsApp'); });
 uji('Google tertutup tanpa berkas Google.gs', () => { setel('Pengaturan', 'google_client_id', 'nilai', GID); globalThis.KREDENSIAL_GOOGLE = { 'a.b.c': GT() }; assert.equal(s.buka().data.pengaturan.googleClientId, ''); galat(kirim('masukGoogle', { kredensial: 'a.b.c' }), 'tutup'); galat(kirim('masukGoogleDasbor', { kredensial: 'a.b.c' }), 'tutup'); });
+uji('gabungkan dua akun guru', () => {
+  const t = admin(), benar = idAkun();
+  lama(rpm(), { guru: 'Siti Aminah, S.Pd', email: 'siti.salah@guru.sd.belajar.id', kontak: '6281234567890' }); const k2 = lama(rpm(), { guru: 'Siti Aminah, S.Pd', email: 'siti.salah@guru.sd.belajar.id', kontak: '6281234567890' });
+  const h = ok(kirim('pindahkanLama', { token: t })), salah = h.akun.find((x) => x.pengguna === 'siti.salah@guru.sd.belajar.id').id; daftarBaru();
+  galat(kirim('gabungKontributor', { token: t, dari: benar, ke: benar }), 'isian'); galat(kirim('gabungKontributor', { token: t, dari: 'TIDAKADA', ke: benar }), 'tidak_ada');
+  assert.equal(ok(kirim('gabungKontributor', { token: t, dari: salah, ke: benar })).pindah, 2);
+  const d = ok(kirim('kontributor', { token: t })); assert.equal(d.kontributor.length, 1); assert.equal(d.kontributor[0].karya, 3); assert.ok(d.kontributor[0].foto);
+  assert.equal(kolom('Karya', k2.id, 'kontributor'), benar); assert.equal(kolom('Karya', k2.id, 'email'), 'siti.aminah12@guru.sd.belajar.id'); assert.equal(kolom('Karya', k2.id, 'guru'), 'Siti Aminah');
+  assert.ok(!baris('Sampul').some((x) => x[0] === '@' + salah)); galat(kirim('masukKontributor', { pengguna: 'siti.salah@guru.sd.belajar.id', sandi: h.akun.find((x) => x.id === salah).sandi }), 'login');
+  assert.equal(ok(kirim('saya', { token: guru })).karya.length, 3);
+  galat(kirim('gabungKontributor', { token: buat('kur2', 'kurator', ['SD']), dari: benar, ke: benar }), 'akses');
+});
 uji('email sandi massal tertutup tanpa Surel.gs', () => { const t = admin(); assert.equal(ok(kirim('kontributor', { token: t })).surel, false); galat(kirim('surelSandi', { token: t, ids: [idAkun()] }), 'tutup'); });
 uji('email sandi massal: sandi baru sampai ke email guru', () => {
   const t = admin(); lama(rpm(), { guru: 'Rina', email: 'rina@guru.smp.belajar.id', kontak: '6285700000009' }); lama(rpm(), { guru: 'Rina', email: 'rina@guru.smp.belajar.id', kontak: '6285700000009' }); lama(rpm(), { guru: 'Tanpa Email', email: '', kontak: '6285700000001' });
