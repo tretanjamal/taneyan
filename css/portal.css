@@ -171,3 +171,43 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 .ks-usulan{display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#EAF2F8;color:var(--biru2);border-radius:6px;padding:8px 10px;margin:4px 0 0}.ks-usulan .ikon{width:16px;height:16px;flex:none;margin-top:3px}.ks-usulan.ok{background:#E6F2EC;color:var(--daun)}.ks-usulan .tautan{font-size:14px}#data-diri>.ks-usulan,#data-diri>.ks-catatan{margin:0 0 14px}
 dialog.ubah-karya{max-width:min(620px,100vw - 24px);width:100%;max-height:calc(100dvh - 24px);overflow-y:auto}.ubah-karya .u-pra{display:block;width:100%;max-width:320px;aspect-ratio:8/5;object-fit:cover;border-radius:8px;margin-top:10px;border:1px solid var(--garis)}
 @media(max-width:600px){dialog.ubah-karya{padding:20px 16px}}
+
+/* isian sekolah dari daftar resmi */
+.info-sekolah{margin-top:6px;color:var(--redup)}.info-sekolah.ok{color:var(--daun);font-weight:600}
+/* cerita dari kelas di halaman karya */
+.cerita-kelas{padding-top:56px}.cerita-kelas .kepala-bagian{margin-bottom:18px}
+.daftar-cerita{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-bottom:20px}
+.daftar-cerita li{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:20px 22px;display:grid;gap:12px;align-content:space-between}
+.daftar-cerita blockquote{margin:0;font-size:16px;line-height:1.65;position:relative;padding-left:16px;border-left:3px solid var(--kuning)}
+.daftar-cerita p{font-weight:700;font-size:15px}.daftar-cerita p span{display:block;font-weight:400;font-size:13px;color:var(--redup)}
+.tulis-cerita{max-width:640px}.tulis-cerita summary{list-style:none;display:inline-flex;cursor:pointer}.tulis-cerita summary::-webkit-details-marker{display:none}
+.tulis-cerita[open] summary{margin-bottom:16px}.tulis-cerita form{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:20px 22px}
+.sebagai{font-size:15px;background:var(--garam);border-radius:var(--r2);padding:8px 12px}
+.jebakan{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* tantangan karya */
+.lencana-tantangan{display:flex;gap:10px;align-items:flex-start;text-decoration:none;color:var(--tinta);background:#FBF3E2;border:1px solid #EBD3A0;border-radius:var(--r);padding:12px 14px;margin:0 0 14px;font-size:14px}
+.lencana-tantangan .ikon{flex:none;color:var(--kuning2);margin-top:2px}.lencana-tantangan strong{display:block;font-size:15px}.lencana-tantangan:hover strong{text-decoration:underline}
+.lencana-tantangan.terpilih{background:var(--dalam);border-color:var(--dalam);color:#fff}.lencana-tantangan.terpilih .ikon{color:var(--kuning)}
+.ikut-tantangan{border:1px solid var(--garis);border-radius:var(--r);padding:16px 18px!important;background:var(--garam)}.ikut-tantangan legend{display:flex;gap:8px;align-items:center;font-weight:700;padding:0 6px}
+.ikut-tantangan .bantu{margin-bottom:8px}.ikut-tantangan .baris-radio{padding:6px 0}
+.kepala-halaman{padding:8px 0 8px}.kepala-halaman p{color:var(--redup);max-width:62ch;margin-top:10px;font-size:17px}
+.daftar-tantangan{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.kartu-tantangan{display:grid;gap:8px;align-content:start;text-decoration:none;color:var(--tinta);background:var(--putih);border:1px solid var(--garis);border-top:4px solid var(--tepi);border-radius:var(--r);padding:20px 22px;transition:border-color .15s,box-shadow .15s}
+.kartu-tantangan:hover{box-shadow:0 6px 20px rgba(13,46,58,.08);border-color:var(--tepi)}.kartu-tantangan:hover strong{text-decoration:underline}
+.kartu-tantangan.jalan{border-top-color:var(--kuning)}.kartu-tantangan.nanti{border-top-color:var(--biru)}
+.kartu-tantangan strong{font-size:20px;line-height:1.25}.kartu-tantangan .ket{color:var(--redup);font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kaki-kartu{font-size:13px;color:var(--redup);border-top:1px solid var(--garis2);padding-top:10px;margin-top:4px}
+.tantangan-status{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:700;color:var(--kuning2);text-transform:uppercase;letter-spacing:.04em}.tantangan-status .ikon{width:16px;height:16px}
+.selesai .tantangan-status{color:var(--redup)}.nanti .tantangan-status{color:var(--biru2)}
+.tantangan-kepala{background:var(--putih);border:1px solid var(--garis);border-top:4px solid var(--kuning);border-radius:var(--r);padding:28px 32px}.tantangan-kepala.selesai{border-top-color:var(--tepi)}.tantangan-kepala.nanti{border-top-color:var(--biru)}
+.tantangan-kepala>div{max-width:760px;display:grid;gap:12px}.tantangan-ket{font-size:17px;white-space:pre-line}.tantangan-kepala .rincian{margin:6px 0 0}.tantangan-kepala .aksi{margin-top:6px}
+.tantangan-kepala+.bagian,.tantangan-kepala~.bagian{padding-top:48px}
+#tantangan-beranda{display:grid;gap:10px;margin-top:28px}
+.pita-tantangan{display:flex;align-items:center;gap:14px;text-decoration:none;color:#fff;background:var(--dalam);border-radius:var(--r);padding:14px 20px}
+.pita-tantangan>.ikon:first-child{color:var(--kuning);flex:none}.pita-tantangan span:not(.sisa){flex:1;min-width:0}.pita-tantangan b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#BFD3D8}
+.pita-tantangan strong{font-size:17px}.pita-tantangan:hover strong{text-decoration:underline}.pita-tantangan .sisa{font-size:14px;font-weight:600;background:rgba(255,255,255,.12);border-radius:20px;padding:4px 12px;white-space:nowrap}
+@media(max-width:600px){.pita-tantangan{flex-wrap:wrap;padding:14px 16px}.pita-tantangan>.ikon:last-child{display:none}.tantangan-kepala{padding:22px 18px}.daftar-tantangan,.daftar-cerita{grid-template-columns:1fr}}
+/* halaman akun: tautan cerita dan tantangan pada karya */
+a.ks-angka{text-decoration:none;color:var(--biru2)}a.ks-angka:hover{text-decoration:underline}
+.kepala-bagian h2>.ikon{width:26px;height:26px;margin-right:10px;vertical-align:-3px;color:var(--kuning2)}
+.cerita-kelas .info-draf{display:flex;gap:8px;align-items:center;background:#E6F2EC;color:var(--daun);border-radius:var(--r2);padding:10px 14px;max-width:640px;font-weight:600}.cerita-kelas .info-draf .ikon{flex:none}

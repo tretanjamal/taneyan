@@ -107,11 +107,16 @@
       insertSheet: n => { s.lembar[n] = { isi: [], maks: 1000 }; return bungkus(n); }
     };
     const blob = (isi, tipe, nama) => ({ getBytes: () => isi, getContentType: () => tipe, getName: () => nama });
-    const berkas = id => ({ getId: () => id, getBlob: () => blob(s.berkas[id].isi, s.berkas[id].tipe, s.berkas[id].nama), setTrashed: () => { delete s.berkas[id]; } });
+    const berkas = id => ({ getId: () => id, getName: () => s.berkas[id].nama, getDateCreated: () => new Date(s.berkas[id].dibuat || 0), getBlob: () => blob(s.berkas[id].isi, s.berkas[id].tipe, s.berkas[id].nama), setTrashed: () => { delete s.berkas[id]; } });
+    let urutBerkas = 0;
+    // Salinan Spreadsheet untuk cadangan: hanya nama dan foldernya yang dicatat.
+    const bukuBerkas = { getId: () => 'buku-tiruan', makeCopy: (nama, f) => { const i = uuid(); s.berkas[i] = { isi: [], tipe: 'application/vnd.google-apps.spreadsheet', nama, folder: f.getId(), dibuat: Date.now() + urutBerkas++ }; return berkas(i); } };
     const folder = id => ({
       getId: () => id,
       createFolder: n => { const i = 'folder-' + (Object.keys(s.folder).length + 1); s.folder[i] = n; return folder(i); },
-      createFile: b => { const i = uuid(); s.berkas[i] = { isi: b.getBytes(), tipe: b.getContentType(), nama: b.getName() }; return berkas(i); }
+      createFile: b => { const i = uuid(); s.berkas[i] = { isi: b.getBytes(), tipe: b.getContentType(), nama: b.getName(), folder: id }; return berkas(i); },
+      getName: () => s.folder[id],
+      getFiles: () => { const l = Object.keys(s.berkas).filter(i => s.berkas[i].folder === id); let n = 0; return { hasNext: () => n < l.length, next: () => berkas(l[n++]) }; }
     });
 
     const layanan = {
@@ -144,7 +149,14 @@
       DriveApp: {
         createFolder: n => folder('akar').createFolder(n),
         getFolderById: i => { if (!s.folder[i]) throw new Error('Folder hilang'); return folder(i); },
-        getFileById: i => { if (!s.berkas[i]) throw new Error('Berkas hilang'); return berkas(i); }
+        getFileById: i => { if (i === 'buku-tiruan') return bukuBerkas; if (!s.berkas[i]) throw new Error('Berkas hilang'); return berkas(i); }
+      },
+      // Pemicu waktu tiruan: dicatat di simpanan.pemicu.
+      ScriptApp: {
+        WeekDay: { SUNDAY: 'SUNDAY' },
+        getProjectTriggers: () => (s.pemicu || []).map(p => ({ getHandlerFunction: () => p.fungsi })),
+        deleteTrigger: t => { s.pemicu = (s.pemicu || []).filter(p => p.fungsi !== t.getHandlerFunction()); },
+        newTrigger: fungsi => { const p = { fungsi }, r = { timeBased: () => r, everyWeeks: n => { p.minggu = n; return r; }, onWeekDay: d => { p.hari = d; return r; }, atHour: j => { p.jam = j; return r; }, create: () => { (s.pemicu = s.pemicu || []).push(p); return r; } }; return r; }
       },
       ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ isi: t, setMimeType() { return this; } }) },
       // Kredensial tiruan: data tokeninfo yang ditaruh di globalThis.KREDENSIAL_GOOGLE.
@@ -159,7 +171,7 @@
   /* Menjalankan Kode.gs di atas tiruan. */
   global.GasTiruan = function (kode, simpanan) {
     const g = buat(simpanan), nama = Object.keys(g.layanan);
-    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { jalankan: function (n) { return ({ seragamkanDataGuru: typeof seragamkanDataGuru === "function" ? seragamkanDataGuru : null })[n](); }, doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; d.email = o.email || ""; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
+    const f = new Function(...nama, kode + String.fromCharCode(10) + ';return { jalankan: function (n) { return ({ seragamkanDataGuru: typeof seragamkanDataGuru === "function" ? seragamkanDataGuru : null, cadangkan: typeof cadangkan === "function" ? cadangkan : null, pasangCadangan: typeof pasangCadangan === "function" ? pasangCadangan : null })[n](); }, doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, onEdit: onEdit, akun: function (o) { var d = sandiAcak_(o.sandi); d.pengguna = o.pengguna; d.nama = o.nama; d.peran = o.peran; d.jenjang = o.jenjang; d.aktif = "ya"; d.email = o.email || ""; tambah_("Akun", [d]); } };')(...nama.map(n => g.layanan[n]));
     return {
       pasang: f.pasang, sandiBaru: f.sandiBaru, akun: f.akun, jalankan: f.jalankan, simpanan: g.simpanan, log: g.log,
       buka: () => JSON.parse(f.doGet().isi),

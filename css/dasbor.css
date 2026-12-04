@@ -80,3 +80,33 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 .us-riwayat summary{cursor:pointer;font-weight:700}.us-riwayat .usulan{border:0;border-top:1px solid var(--garis2);border-radius:0;padding:18px 0 4px;margin:14px 0 0}
 @media(max-width:700px){.us-tabel th[scope=row]{width:auto;white-space:normal}.us-tabel .us-sampul{width:140px}}
 .info-usulan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#EAF2F8;color:var(--biru2);border-radius:var(--r);padding:12px 16px;margin:0 0 18px;font-weight:600}.info-usulan .ikon{flex:none}.info-usulan span{flex:1;min-width:200px}
+
+/* sebaran sekolah */
+.kpi dd small{font-size:15px;font-weight:500;color:var(--redup);letter-spacing:0}
+.tabel-sekolah th[scope=row] small{display:block;font-weight:400;font-size:13px;color:var(--redup)}
+.tanda-sekolah{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--redup);background:var(--garam);border-radius:20px;padding:2px 10px}
+.tanda-sekolah.sudah{color:var(--daun);background:#E6F2EC}.tanda-sekolah .ikon{width:14px;height:14px}
+.saring-dasbor input[type=search]{min-height:40px;width:min(240px,100%)}
+.sumber-data{font-size:13px;color:var(--redup);margin:16px 0 8px;max-width:90ch}
+/* cerita dari kelas */
+.sub-dasbor{font-size:18px;margin:0 0 12px}
+.kartu-cerita blockquote{margin:10px 0;font-size:16px;line-height:1.65;padding-left:14px;border-left:3px solid var(--kuning)}
+.kartu-cerita .aksi{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}.kartu-cerita.ditolak blockquote{color:var(--redup);border-color:var(--garis)}
+/* tantangan karya */
+.tantangan-admin{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.tantangan-admin #wadah-form input,.tantangan-admin #wadah-form select,.tantangan-admin #wadah-form textarea{width:100%;min-width:0}.tantangan-admin #wadah-form{position:sticky;top:90px}
+.kartu-tantangan-admin{border-top:4px solid var(--tepi)}.kartu-tantangan-admin.jalan{border-top-color:var(--kuning)}.kartu-tantangan-admin.nanti{border-top-color:var(--biru)}
+.kartu-tantangan-admin>p{margin-bottom:8px;white-space:pre-line}.kartu-tantangan-admin .kepala-panel{display:grid;gap:10px}.kartu-tantangan-admin .aksi{display:flex;flex-wrap:wrap;gap:8px}
+.ikut-daftar{display:grid;margin-top:8px;border-top:1px solid var(--garis2)}
+.ikut-daftar li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--garis2)}
+.ikut-daftar li small{display:block;font-size:13px;color:var(--redup)}.ikut-daftar li.terpilih a{font-weight:700}
+.dua-isian{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.dua-isian label{display:grid;gap:5px}
+.formulir .aksi{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:1180px){.tantangan-admin{grid-template-columns:1fr}.tantangan-admin #wadah-form{position:static;order:-1}}
+/* laporan bulanan */
+.laporan{display:block}
+.kop-laporan{display:flex;gap:16px;align-items:center;background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:18px 22px;margin-bottom:20px}
+.kop-laporan h2{font-size:24px;margin:2px 0}.kop-laporan p{font-size:14px;color:var(--redup)}
+.laporan tr.jumlah th,.laporan tr.jumlah td{font-weight:700;border-top:2px solid var(--garis)}
+/* pengaturan: cadangan */
+.info-cadangan{display:flex;gap:10px;align-items:flex-start;background:#FBF3E2;color:var(--kuning2);border-radius:var(--r2);padding:10px 14px;margin:8px 0 12px;font-weight:600}
+.info-cadangan.ok{background:#E6F2EC;color:var(--daun)}.info-cadangan .ikon{flex:none;margin-top:2px}

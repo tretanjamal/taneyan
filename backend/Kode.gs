@@ -29,12 +29,14 @@ var BERKAS = {
 
 var TAB = {
   Pengaturan: ['kunci', 'nilai', 'keterangan'],
-  Karya: ['id', 'status', 'jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'sekolah', 'kecamatan', 'kontak', 'nip', 'lisensi', 'sumber', 'tautan', 'alat', 'durasi', 'petunjuk', 'berkas_nama', 'berkas_ukuran', 'dikirim', 'terbit', 'nilai_kurikulum', 'nilai_isi', 'nilai_sajian', 'nilai_mendalam', 'catatan', 'kurator', 'dipakai', 'pilihan', 'contoh', 'sampul', 'kode', 'berkas_id', 'rencana', 'isi_contoh', 'riwayat', 'id_klien', 'email', 'kepegawaian', 'foto', 'kontributor', 'dilihat'],
+  Karya: ['id', 'status', 'jenis', 'judul', 'jenjang', 'kelas', 'mapel', 'topik', 'deskripsi', 'tujuan', 'guru', 'sekolah', 'kecamatan', 'kontak', 'nip', 'lisensi', 'sumber', 'tautan', 'alat', 'durasi', 'petunjuk', 'berkas_nama', 'berkas_ukuran', 'dikirim', 'terbit', 'nilai_kurikulum', 'nilai_isi', 'nilai_sajian', 'nilai_mendalam', 'catatan', 'kurator', 'dipakai', 'pilihan', 'contoh', 'sampul', 'kode', 'berkas_id', 'rencana', 'isi_contoh', 'riwayat', 'id_klien', 'email', 'kepegawaian', 'foto', 'kontributor', 'dilihat', 'tantangan'],
   Kontributor: ['id', 'pengguna', 'nama', 'sekolah', 'kecamatan', 'kontak', 'email', 'kepegawaian', 'nip', 'foto', 'google', 'aktif', 'terdaftar', 'pesan_wa', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi', 'terakhir_masuk'],
   Sampul: ['id', 'gambar'],
   Akun: ['pengguna', 'nama', 'peran', 'jenjang', 'aktif', 'sandi_baru', 'wajib_ganti', 'garam', 'sandi', 'email'],
   Log: ['waktu', 'pelaku', 'aksi', 'rincian'],
-  Usulan: ['id', 'jenis', 'sasaran', 'kontributor', 'data', 'lama', 'status', 'diajukan', 'diputuskan', 'oleh', 'catatan']
+  Usulan: ['id', 'jenis', 'sasaran', 'kontributor', 'data', 'lama', 'status', 'diajukan', 'diputuskan', 'oleh', 'catatan'],
+  Cerita: ['id', 'karya', 'nama', 'sekolah', 'isi', 'status', 'dikirim', 'diputuskan', 'oleh', 'kontributor'],
+  Tantangan: ['id', 'judul', 'deskripsi', 'mulai', 'selesai', 'jenis', 'jenjang', 'terpilih', 'dibuat', 'oleh', 'dihapus']
 };
 
 var PENGATURAN_AWAL = [
@@ -46,7 +48,7 @@ var PENGATURAN_AWAL = [
 ];
 
 /* Kolom yang ditambahkan setelah pemasangan pertama. Dibuat otomatis tanpa menjalankan pasang. */
-var KOLOM_BARU = { Karya: ['email', 'kepegawaian', 'foto', 'kontributor', 'dilihat'], Akun: ['email'], Kontributor: ['terakhir_masuk'] };
+var KOLOM_BARU = { Karya: ['email', 'kepegawaian', 'foto', 'kontributor', 'dilihat', 'tantangan'], Akun: ['email'], Kontributor: ['terakhir_masuk'] };
 
 /* ---------- Pintu masuk ---------- */
 
@@ -65,7 +67,7 @@ function jawab_(isi) {
 /* Aksi tanpa login. */
 var PUBLIK_ = { daftar: daftar_, karya: karya_, berkas: berkas_, sampul: sampul_, kirim: kirim_, lacak: lacak_, revisi: revisi_, pakai: pakai_, lihat: lihat_, masuk: masuk_, masukGoogleDasbor: masukGoogleDasbor_,
   daftarKontributor: daftarKontributor_, masukKontributor: masukKontributor_, masukGoogle: masukGoogle_, hubungkanGoogle: hubungkanGoogle_, putuskanGoogle: putuskanGoogle_, saya: saya_, ubahProfil: ubahProfil_, gantiSandiKontributor: gantiSandiKontributor_,
-  ajukanUbahKarya: ajukanUbahKarya_, batalUsulan: batalUsulan_ };
+  ajukanUbahKarya: ajukanUbahKarya_, batalUsulan: batalUsulan_, kirimCerita: kirimCerita_ };
 /* Aksi dashboard dan peran yang boleh memakainya. Yang tidak tertulis di sini selalu ditolak. */
 var SEMUA_ = ['admin', 'kurator', 'pimpinan'], ADMIN_ = ['admin'];
 var DASBOR_ = {
@@ -76,7 +78,9 @@ var DASBOR_ = {
   akun: [akun_, ADMIN_], tambahAkun: [tambahAkun_, ADMIN_], ubahAkun: [ubahAkun_, ADMIN_], sandiAkun: [sandiAkun_, ADMIN_],
   simpanPengaturan: [simpanPengaturan_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
   kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
-  usulan: [usulan_, ADMIN_], putuskanUsulan: [putuskanUsulan_, ADMIN_]
+  usulan: [usulan_, ADMIN_], putuskanUsulan: [putuskanUsulan_, ADMIN_],
+  cerita: [cerita_, ADMIN_], putuskanCerita: [putuskanCerita_, ADMIN_],
+  simpanTantangan: [simpanTantangan_, ADMIN_], hapusTantangan: [hapusTantangan_, ADMIN_], pilihTantangan: [pilihTantangan_, ADMIN_]
 };
 
 function jalankan_(minta) {
@@ -116,10 +120,11 @@ function buku_() {
   return (BUKU_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet());
 }
 
+var TAB_SUSULAN_ = ['Kontributor', 'Usulan', 'Cerita', 'Tantangan'];
 function lembar_(nama) {
   var l = buku_().getSheetByName(nama);
   // Tab yang ditambahkan setelah pemasangan pertama dibuat sendiri.
-  if (!l && (nama === 'Kontributor' || nama === 'Usulan') && buku_().getSheetByName('Karya')) {
+  if (!l && TAB_SUSULAN_.indexOf(nama) >= 0 && buku_().getSheetByName('Karya')) {
     try { l = buku_().insertSheet(nama); } catch (x) { l = buku_().getSheetByName(nama); }
     if (l && l.getLastRow() === 0) {
       if (l.getMaxColumns() < TAB[nama].length) l.insertColumnsAfter(l.getMaxColumns(), TAB[nama].length - l.getMaxColumns());
@@ -301,7 +306,7 @@ function dariBaris_(b) {
     topik: teks_(b.topik), deskripsi: teks_(b.deskripsi), tujuan: teks_(b.tujuan), lisensi: teks_(b.lisensi),
     guru: { nama: teks_(b.guru), sekolah: teks_(b.sekolah), kecamatan: teks_(b.kecamatan) },
     tgl: milidetik_(b.dikirim), tglTerbit: milidetik_(b.terbit) || null, nilai: nilai, catatan: teks_(b.catatan),
-    dipakai: parseInt(b.dipakai, 10) || 0, dilihat: (parseInt(b.dilihat, 10) || 0) + (parseInt(b.dipakai, 10) || 0), _dilihat: parseInt(b.dilihat, 10) || 0, pilihan: ya_(b.pilihan), contoh: ya_(b.contoh), sampul: teks_(b.sampul), foto: teks_(b.foto), riwayat: json_(b.riwayat, []),
+    dipakai: parseInt(b.dipakai, 10) || 0, dilihat: (parseInt(b.dilihat, 10) || 0) + (parseInt(b.dipakai, 10) || 0), _dilihat: parseInt(b.dilihat, 10) || 0, pilihan: ya_(b.pilihan), contoh: ya_(b.contoh), tantangan: teks_(b.tantangan), sampul: teks_(b.sampul), foto: teks_(b.foto), riwayat: json_(b.riwayat, []),
     isi: function () {
       var i = { sumber: teks_(b.sumber) };
       if (i.sumber === 'bawaan') { var c = json_(b.isi_contoh, {}); Object.keys(c).forEach(function (k) { i[k] = c[k]; }); i.sumber = 'bawaan'; return i; }
@@ -342,7 +347,7 @@ function kreator_(k) { return k._kontributor || 'n' + sidik_(k.guru.nama.toLower
 function fotoId_(k) { return k._kontributor ? '@' + k._kontributor : k.id + '#foto'; }
 
 function ringkas_(k) {
-  return { id: k.id, status: k.status, jenis: k.jenis, judul: k.judul, jenjang: k.jenjang, kelas: k.kelas, mapel: k.mapel, topik: k.topik, deskripsi: k.deskripsi, tujuan: k.tujuan, guru: k.guru, tglTerbit: k.tglTerbit, dipakai: k.dipakai, dilihat: k.dilihat, pilihan: k.pilihan, contoh: k.contoh, sampul: k.sampul, foto: k.foto, fotoId: k.foto ? fotoId_(k) : '', kreator: kreator_(k) };
+  return { id: k.id, status: k.status, jenis: k.jenis, judul: k.judul, jenjang: k.jenjang, kelas: k.kelas, mapel: k.mapel, topik: k.topik, deskripsi: k.deskripsi, tujuan: k.tujuan, guru: k.guru, tglTerbit: k.tglTerbit, dipakai: k.dipakai, dilihat: k.dilihat, pilihan: k.pilihan, contoh: k.contoh, sampul: k.sampul, foto: k.foto, fotoId: k.foto ? fotoId_(k) : '', kreator: kreator_(k), tantangan: k.tantangan };
 }
 
 function boleh_(siapa, k) { return siapa.peran === 'admin' || (siapa.peran === 'kurator' && siapa.jenjang.indexOf(k.jenjang) >= 0); }
@@ -376,14 +381,14 @@ function segarkan_() { CacheService.getScriptCache().remove('daftar'); }
 function daftar_() {
   var t = ambilBesar_('daftar');
   if (t) { var lama = json_(t, null); if (lama) return lama; }
-  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_) };
+  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_), tantangan: semuaTantangan_().map(publikTantangan_) };
   simpanBesar_('daftar', JSON.stringify(d), 300);
   return d;
 }
 
 function karya_(m) {
   var k = terbit_(m.id), h = ringkas_(k);
-  h.isi = k.isi(); h.lisensi = k.lisensi;
+  h.isi = k.isi(); h.lisensi = k.lisensi; h.cerita = ceritaTampil_(k.id);
   return h;
 }
 
@@ -551,6 +556,7 @@ function kirim_(m) {
   batas_('kirim', 60, 600);
   var d = periksaKarya_(m, null, p), s = sampulSah_(m.sampul);
   if (!s) tolak_('isian', 'Gambar sampul belum dipilih.');
+  if (teks_(m.tantangan)) d.tantangan = ikutTantangan_(m.tantangan, d);
   var b = d.sumber === 'berkas' ? siapkanBerkas_(m.berkas, d.jenis) : null;
   var fid = b ? simpanBerkas_(b, d) : '', jadi = false;
   try {
@@ -805,10 +811,12 @@ function masukGoogle_(m) {
 function saya_(m) {
   var p = sesiKontributor_(m.token, true, true), foto = p.foto ? ambilFotoKontributor_(p.id) : '';
   tandaiMasuk_(p, 36e5);
+  var cerita = {};
+  semuaCerita_().forEach(function (c) { if (c.status === 'tampil') cerita[c.karya] = (cerita[c.karya] || 0) + 1; });
   var karya = semua_().filter(function (k) { return k._kontributor === p.id; }).sort(function (a, b) { return b.tgl - a.tgl; }).map(function (k) {
     var i = k.isi();
     return { id: k.id, kode: k._kode, judul: k.judul, jenis: k.jenis, jenjang: k.jenjang, mapel: k.mapel, kelas: k.kelas, topik: k.topik, deskripsi: k.deskripsi, tujuan: k.tujuan, petunjuk: i.petunjuk || '', durasi: i.durasi || '', bawaan: i.sumber === 'bawaan',
-      status: k.status, catatan: k.status === 'revisi' || k.status === 'ditolak' ? k.catatan : '', tgl: k.tgl, dilihat: k.dilihat, dipakai: k.dipakai, sampul: k.sampul };
+      status: k.status, catatan: k.status === 'revisi' || k.status === 'ditolak' ? k.catatan : '', tgl: k.tgl, dilihat: k.dilihat, dipakai: k.dipakai, sampul: k.sampul, cerita: cerita[k.id] || 0, tantangan: k.tantangan };
   });
   var h = profil_(p); h.fotoGambar = foto;
   return { profil: h, karya: karya, usulan: usulanSaya_(p) };
@@ -1271,7 +1279,9 @@ function gantiSandi_(m, siapa) {
 
 function data_(m, siapa) {
   return { siapa: { pengguna: siapa.pengguna, nama: siapa.nama, peran: siapa.peran, jenjang: siapa.jenjang }, pengaturan: pengaturan_(), karya: semua_().map(function (k) { return ringkasDasbor_(k, siapa); }),
-    usulan: siapa.peran === 'admin' ? semuaUsulan_().filter(function (u) { return u.status === 'menunggu'; }).length : 0 };
+    usulan: siapa.peran === 'admin' ? semuaUsulan_().filter(function (u) { return u.status === 'menunggu'; }).length : 0,
+    cerita: semuaCerita_().map(function (c) { return { karya: c.karya, status: c.status, t: c.dikirim }; }),
+    tantangan: semuaTantangan_().map(publikTantangan_), cadangan: siapa.peran === 'admin' ? infoCadangan_() : null };
 }
 
 function tinjau_(m, siapa) {
@@ -1514,11 +1524,167 @@ function terapkanSandiSel_(baris) {
   try { return !!kunci_(function () { var h = sandiDariSel_(lembar_('Akun'), baris); SpreadsheetApp.flush(); return h; }); } catch (x) { if (x.tolak) return false; throw x; }
 }
 
+/* ---------- Cerita dari kelas: guru yang memakai karya menulis pengalamannya, tampil setelah disetujui admin ---------- */
+
+function bentukCerita_(b) {
+  return { _baris: b._baris, id: teks_(b.id), karya: teks_(b.karya), nama: teks_(b.nama), sekolah: teks_(b.sekolah), isi: teks_(b.isi), status: teks_(b.status) || 'menunggu',
+    dikirim: milidetik_(b.dikirim), diputuskan: milidetik_(b.diputuskan), oleh: teks_(b.oleh), kontributor: teks_(b.kontributor) };
+}
+function semuaCerita_() { return baca_('Cerita').filter(function (b) { return teks_(b.id); }).map(bentukCerita_); }
+function ceritaTampil_(id) {
+  return semuaCerita_().filter(function (c) { return c.karya === id && c.status === 'tampil'; }).sort(function (a, b) { return b.dikirim - a.dikirim; }).slice(0, 30)
+    .map(function (c) { return { nama: c.nama, sekolah: c.sekolah, isi: c.isi, t: c.dikirim }; });
+}
+
+/* Guru yang masuk memakai nama dan sekolah dari akunnya. Satu perangkat satu cerita per karya dalam sehari. */
+function kirimCerita_(m) {
+  if (teks_(m.situs)) tolak_('isian', 'Cerita tidak bisa diproses.'); // kolom jebakan untuk robot
+  var alat = teks_(m.perangkat), p = null;
+  if (!/^[0-9a-f-]{32,40}$/.test(alat)) tolak_('permintaan', 'Muat ulang halaman, lalu coba lagi.');
+  var k = terbit_(m.id);
+  if (teks_(m.token)) { try { p = sesiKontributor_(m.token, true, true); } catch (x) { if (!x.tolak) throw x; } }
+  if (p && k._kontributor === p.id) tolak_('isian', 'Cerita ditulis oleh guru lain yang memakai karya ini di kelasnya.');
+  var nama = p && p.nama ? p.nama : wajib_(m.nama, 80, 'Nama'), sekolah = p && p.sekolah ? p.sekolah : bakuSekolah_(wajib_(m.sekolah, 80, 'Nama sekolah')), isi = wajib_(m.isi, 500, 'Cerita');
+  if (isi.length < 15) tolak_('isian', 'Ceritakan sedikit lebih panjang, paling sedikit 15 huruf.');
+  var c = CacheService.getScriptCache(), kc = 'cerita_' + k.id + '_' + sidik_(alat).slice(0, 20);
+  if (c.get(kc)) tolak_('isian', 'Cerita dari perangkat ini untuk karya ini sudah terkirim dan sedang diperiksa admin.');
+  batas_('cerita', 60, 600);
+  kunci_(function () {
+    var ada = semuaCerita_(), id;
+    do { id = acak_(8); } while (ada.some(function (x) { return x.id === id; }));
+    tambah_('Cerita', [{ id: id, karya: k.id, nama: nama, sekolah: sekolah, isi: isi, status: 'menunggu', dikirim: teksWaktu_(), kontributor: p ? p.id : '' }]);
+  });
+  c.put(kc, '1', 86400);
+  return true;
+}
+
+function cerita_() {
+  var karya = {}, batas = Date.now() - 60 * 864e5;
+  semua_().forEach(function (k) { karya[k.id] = k; });
+  return semuaCerita_().filter(function (c) { return c.status === 'menunggu' || c.status === 'tampil' || c.diputuskan > batas; })
+    .sort(function (a, b) { return (a.status === 'menunggu' ? 0 : 1) - (b.status === 'menunggu' ? 0 : 1) || (a.status === 'menunggu' ? a.dikirim - b.dikirim : b.diputuskan - a.diputuskan); }).slice(0, 300)
+    .map(function (c) { var k = karya[c.karya]; return { id: c.id, karya: c.karya, judul: k ? k.judul : '', guru: k ? k.guru.nama : '', nama: c.nama, sekolah: c.sekolah, isi: c.isi, status: c.status, dikirim: c.dikirim, diputuskan: c.diputuskan, oleh: c.oleh }; });
+}
+
+function putuskanCerita_(m, siapa) {
+  var st = salah_(['tampil', 'ditolak'], m.status, 'Keputusan');
+  kunci_(function () {
+    var c = semuaCerita_().filter(function (x) { return x.id === teks_(m.id); })[0];
+    if (!c) tolak_('tidak_ada', 'Cerita tidak ditemukan.');
+    ubah_('Cerita', c._baris, { status: st, diputuskan: teksWaktu_(), oleh: siapa.pengguna });
+    barisLog_(siapa.pengguna, st === 'tampil' ? 'menampilkan cerita dari kelas' : 'menyembunyikan cerita dari kelas', c.karya + ' dari ' + c.nama);
+  });
+  return cerita_();
+}
+
+/* ---------- Tantangan karya: tema dengan tenggat, karya ikut saat dikirim, admin memilih karya terpilih ---------- */
+
+function bentukTantangan_(b) {
+  return { _baris: b._baris, id: teks_(b.id), judul: teks_(b.judul), deskripsi: teks_(b.deskripsi), mulai: tanggal_(b.mulai), selesai: tanggal_(b.selesai), jenis: teks_(b.jenis), jenjang: teks_(b.jenjang),
+    terpilih: json_(b.terpilih, []), dihapus: ya_(b.dihapus) };
+}
+function tanggal_(v) { return v instanceof Date ? Utilities.formatDate(v, ZONA, 'yyyy-MM-dd') : teks_(v).slice(0, 10); }
+function semuaTantangan_() { return baca_('Tantangan').filter(function (b) { return teks_(b.id); }).map(bentukTantangan_).filter(function (t) { return !t.dihapus; }); }
+function publikTantangan_(t) { return { id: t.id, judul: t.judul, deskripsi: t.deskripsi, mulai: t.mulai, selesai: t.selesai, jenis: t.jenis, jenjang: t.jenjang, terpilih: t.terpilih }; }
+function hariIni_() { return Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd'); }
+
+function ikutTantangan_(id, d) {
+  var t = semuaTantangan_().filter(function (x) { return x.id === teks_(id); })[0], h = hariIni_();
+  if (!t || t.mulai > h || t.selesai < h) tolak_('isian', 'Tantangan ini sudah ditutup. Kirim karya tanpa ikut tantangan.');
+  if (t.jenis && t.jenis !== d.jenis) tolak_('isian', 'Jenis karya ini tidak sesuai dengan tantangan yang dipilih.');
+  if (t.jenjang && t.jenjang !== d.jenjang) tolak_('isian', 'Jenjang karya ini tidak sesuai dengan tantangan yang dipilih.');
+  return t.id;
+}
+
+function simpanTantangan_(m, siapa) {
+  var b = { judul: wajib_(m.judul, 80, 'Judul tantangan'), deskripsi: wajib_(m.deskripsi, 600, 'Penjelasan tantangan'), mulai: teks_(m.mulai), selesai: teks_(m.selesai),
+    jenis: teks_(m.jenis) ? salah_(MASTER.jenis, m.jenis, 'Jenis karya') : '', jenjang: teks_(m.jenjang) ? salah_(Object.keys(MASTER.jenjang), m.jenjang, 'Jenjang') : '' };
+  [b.mulai, b.selesai].forEach(function (x) { if (!/^\d{4}-\d{2}-\d{2}$/.test(x) || isNaN(new Date(x).getTime())) tolak_('isian', 'Isi tanggal mulai dan selesai.'); });
+  if (b.selesai < b.mulai) tolak_('isian', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
+  kunci_(function () {
+    var semua = baca_('Tantangan').filter(function (x) { return teks_(x.id); }).map(bentukTantangan_), ada = teks_(m.id) ? semua.filter(function (x) { return x.id === teks_(m.id) && !x.dihapus; })[0] : null;
+    if (teks_(m.id) && !ada) tolak_('tidak_ada', 'Tantangan tidak ditemukan.');
+    if (ada) ubah_('Tantangan', ada._baris, b);
+    else {
+      do { b.id = acak_(6); } while (semua.some(function (x) { return x.id === b.id; }));
+      b.terpilih = '[]'; b.dibuat = teksWaktu_(); b.oleh = siapa.pengguna; tambah_('Tantangan', [b]);
+    }
+    barisLog_(siapa.pengguna, ada ? 'mengubah tantangan' : 'membuat tantangan', b.judul);
+  });
+  segarkan_();
+  return semuaTantangan_().map(publikTantangan_);
+}
+
+function hapusTantangan_(m, siapa) {
+  kunci_(function () {
+    var t = semuaTantangan_().filter(function (x) { return x.id === teks_(m.id); })[0];
+    if (!t) tolak_('tidak_ada', 'Tantangan tidak ditemukan.');
+    ubah_('Tantangan', t._baris, { dihapus: 'ya' });
+    barisLog_(siapa.pengguna, 'menghapus tantangan', t.judul);
+  });
+  segarkan_();
+  return semuaTantangan_().map(publikTantangan_);
+}
+
+function pilihTantangan_(m, siapa) {
+  kunci_(function () {
+    var t = semuaTantangan_().filter(function (x) { return x.id === teks_(m.id); })[0], k = terbit_(m.karya);
+    if (!t || k.tantangan !== t.id) tolak_('tidak_ada', 'Karya ini tidak ikut tantangan tersebut.');
+    var l = t.terpilih.filter(function (x) { return x !== k.id; });
+    if (m.nilai === true) l.push(k.id);
+    ubah_('Tantangan', t._baris, { terpilih: JSON.stringify(l) });
+    barisLog_(siapa.pengguna, m.nilai === true ? 'memilih karya tantangan' : 'membatalkan karya terpilih tantangan', t.judul + ': ' + k.judul);
+  });
+  segarkan_();
+  return semuaTantangan_().map(publikTantangan_);
+}
+
+/* ---------- Cadangan: salinan Spreadsheet di Google Drive, otomatis tiap Minggu dini hari ---------- */
+
+var SIMPAN_CADANGAN = 8;
+
+function folderCadangan_() {
+  var prop = PropertiesService.getScriptProperties(), id = prop.getProperty('FOLDER_CADANGAN');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (x) {} }
+  var f = DriveApp.createFolder('Taneyan: cadangan Spreadsheet');
+  prop.setProperty('FOLDER_CADANGAN', f.getId());
+  return f;
+}
+
+/* Dipanggil pemicu mingguan. Salinan lama dibuang ke sampah Drive, yang tersimpan paling banyak SIMPAN_CADANGAN. */
+function cadangkan() {
+  var f = folderCadangan_(), nama = 'Taneyan cadangan ' + Utilities.formatDate(new Date(), ZONA, 'yyyy-MM-dd HH.mm'), l = [], it;
+  DriveApp.getFileById(buku_().getId()).makeCopy(nama, f);
+  it = f.getFiles();
+  while (it.hasNext()) { var x = it.next(); if (/^Taneyan cadangan /.test(x.getName())) l.push(x); }
+  l.sort(function (a, b) { return b.getDateCreated().getTime() - a.getDateCreated().getTime(); }).slice(SIMPAN_CADANGAN).forEach(function (x) { x.setTrashed(true); });
+  PropertiesService.getScriptProperties().setProperty('CADANGAN_TERAKHIR', String(Date.now()));
+  catat_('sistem', 'mencadangkan Spreadsheet', nama);
+  return nama;
+}
+
+function cadangkanSekarang() { beritahu_('Cadangan tersimpan: ' + cadangkan() + '\n\nLetaknya di folder "Taneyan: cadangan Spreadsheet" di Google Drive.'); }
+
+/* Jalankan sekali dari menu Taneyan atau editor. Aman diulang: pemicu lama diganti. */
+function pasangCadangan() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'cadangkan') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('cadangkan').timeBased().everyWeeks(1).onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(2).create();
+  PropertiesService.getScriptProperties().setProperty('CADANGAN_JADWAL', 'ya');
+  var nama = cadangkan();
+  beritahu_('Cadangan mingguan aktif: setiap Minggu dini hari. ' + SIMPAN_CADANGAN + ' salinan terakhir disimpan di folder "Taneyan: cadangan Spreadsheet" di Google Drive.\n\nCadangan pertama: ' + nama);
+}
+
+function infoCadangan_() {
+  var p = PropertiesService.getScriptProperties();
+  return { terakhir: Number(p.getProperty('CADANGAN_TERAKHIR')) || 0, mingguan: p.getProperty('CADANGAN_JADWAL') === 'ya', simpan: SIMPAN_CADANGAN };
+}
+
 /* ---------- Pemasangan, dijalankan dari editor atau menu Spreadsheet ---------- */
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Taneyan')
-    .addItem('Pasang atau perbaiki tab', 'pasang').addItem('Buat kata sandi baru untuk admin', 'sandiBaru').addItem('Segarkan portal sekarang', 'segarkan').addToUi();
+    .addItem('Pasang atau perbaiki tab', 'pasang').addItem('Buat kata sandi baru untuk admin', 'sandiBaru').addItem('Segarkan portal sekarang', 'segarkan')
+    .addSeparator().addItem('Cadangkan Spreadsheet sekarang', 'cadangkanSekarang').addItem('Aktifkan cadangan mingguan', 'pasangCadangan').addToUi();
 }
 
 /* Dipakai setelah mengubah isi Spreadsheet secara langsung, supaya portal tidak menunggu 5 menit. */

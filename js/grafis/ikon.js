@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const P = {
+    bendera: '<path d="M5 21V4"/><path d="M5 4h12l-2.500 4 2.500 4H5"/>', pena: '<path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/>',
+    obrol: '<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.500h8M8 12.500h5"/>', sekolah: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/>',
     cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>', kirim: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/>',
     jam: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', ulang: '<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 19v-5h5"/>',
     cek: '<path d="M4 12.500l5 5L20 6.500"/>', silang: '<path d="M6 6l12 12M18 6L6 18"/>', kembali: '<path d="M14 5l-7 7 7 7"/>', lanjut: '<path d="M10 5l7 7-7 7"/>',

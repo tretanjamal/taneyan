@@ -10,13 +10,20 @@ Kerangka.publik(async function () {
   if (k.contoh || S.contoh) $('meta[name=robots]').content = 'noindex';
   else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://yukmain.id/taneyan/halaman/karya.html?id=${esc(k.id)}">`);
   const mirip = S.terbit().filter((x) => x.id !== k.id).map((x) => [x, (x.mapel === k.mapel) * 3 + (x.jenjang === k.jenjang) * 2 + (x.jenis !== k.jenis) + (x.topik === k.topik) * 4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
+  /* tantangan yang diikuti karya ini, bila tantangannya masih ada */
+  function tantangan() {
+    const t = S.tantangan().find((x) => x.id === k.tantangan); if (!t) return '';
+    const pilih = (t.terpilih || []).includes(k.id);
+    return `<a class="lencana-tantangan${pilih ? ' terpilih' : ''}" href="${ke('halaman/tantangan.html', { id: t.id })}">${ikon(pilih ? 'bintang' : 'bendera')}<span>${pilih ? 'Karya terpilih' : 'Ikut tantangan'}<strong>${esc(t.judul)}</strong></span></a>`;
+  }
   const r = [['Mata pelajaran', k.mapel], ['Fase', D.FASE_KET[k.kelas] || k.kelas], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
   wadah.innerHTML = `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html', { jenis: k.jenis })}">${D.JENIS[k.jenis].nama}</a></li><li aria-current="page">${esc(k.judul)}</li></ol></nav>
     <div class="detail"><div><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>
     <aside>${jenis(k.jenis)}<h1>${esc(k.judul)}</h1><a class="pembuat" href="${ke('halaman/kreator.html', { id: k.kreator || '' })}" title="Lihat semua karya ${esc(k.guru.nama)}">${U.foto(k)}<span><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}<br>Kecamatan ${esc(k.guru.kecamatan)}</span><span class="lihat-kreator">Lihat semua karyanya ${ikon('lanjut')}</span></span></a>
     <p>${esc(k.deskripsi)}</p><dl class="rincian">${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
-    <div class="pakai"><p><strong id="jml">${angka(k.dilihat || 0)}</strong> guru sudah memakainya di kelas</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
+    ${tantangan()}<div class="pakai"><p><strong id="jml">${angka(k.dilihat || 0)}</strong> guru sudah memakainya di kelas</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
+    <section class="bagian cerita-kelas" id="cerita"><div class="kepala-bagian"><h2>Cerita dari kelas</h2></div><div id="cerita-isi"></div></section>
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
   const isi = $('#isi');
   Penampil.tampil(isi, k);
@@ -27,4 +34,31 @@ Kerangka.publik(async function () {
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
   if (!k.kreator) { const p = $('.pembuat'); p.removeAttribute('href'); $('.lihat-kreator').remove(); }
   if (!k.contoh) S.lihat(k.id).then((n) => { if (n !== null) $('#jml').textContent = angka(n); });
+  cerita();
+
+  /* Cerita guru lain yang sudah memakai karya ini. Tampil setelah diperiksa admin. */
+  function cerita() {
+    const l = k.cerita || [], akun = S.kontributor(), p = akun && akun.profil, milik = p && p.id && p.id === k.kreator;
+    const daftar = l.length ? `<ul class="daftar-cerita">${l.map((c) => `<li><blockquote>${esc(c.isi)}</blockquote><p>${esc(c.nama)}<span>${esc(c.sekolah)}, ${tgl(c.t)}</span></p></li>`).join('')}</ul>`
+      : '<p class="bantu">Belum ada cerita. Jadilah guru pertama yang menceritakan pengalaman memakai karya ini di kelas.</p>';
+    const isian = milik ? '<p class="bantu">Cerita ditulis oleh guru lain yang memakai karya Bapak/Ibu di kelasnya.</p>'
+      : `<details class="tulis-cerita"><summary class="tbl">${ikon('pena')}Tulis cerita dari kelas saya</summary><form id="f-cerita" class="formulir" novalidate>
+        <p class="bantu">Ceritakan singkat bagaimana karya ini dipakai dan tanggapan murid. Cerita tampil setelah diperiksa admin.</p>
+        ${p && p.nama ? `<p class="sebagai">Ditulis sebagai <b>${esc(p.nama)}</b>${p.sekolah ? `, ${esc(p.sekolah)}` : ''}</p>` : `<div class="kolom-isian"><label>Nama guru<input name="nama" maxlength="80" autocomplete="name" required></label><label>Nama sekolah<input name="sekolah" maxlength="80" autocomplete="organization" placeholder="UPTD SDN Pamolaan 2" required></label></div>`}
+        <label>Cerita<textarea name="isi" rows="4" maxlength="500" required placeholder="Misalnya: saya pakai di kelas 4 untuk membuka pelajaran. Murid jadi lebih berani bertanya."></textarea></label>
+        <label class="jebakan" aria-hidden="true">Situs<input name="situs" tabindex="-1" autocomplete="off"></label>
+        <p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Kirim cerita</button></form></details>`;
+    $('#cerita-isi').innerHTML = daftar + isian;
+    const f = $('#f-cerita'); if (!f) return;
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : ''), g = $('.galat', f), b = $('button[type=submit]', f);
+      const salah = f.elements.nama && !v('nama') ? 'Isi nama guru.' : f.elements.sekolah && !v('sekolah') ? 'Isi nama sekolah.' : v('isi').length < 15 ? 'Ceritakan sedikit lebih panjang, paling sedikit 15 huruf.' : '';
+      g.hidden = !salah; g.textContent = salah; if (salah) return;
+      await U.tekan(b, 'Mengirim…', async () => {
+        await S.kirimCerita({ id: k.id, nama: v('nama'), sekolah: v('sekolah'), isi: v('isi'), situs: v('situs') });
+        f.closest('details').outerHTML = `<p class="info-draf">${ikon('cek')}Terima kasih, ceritanya terkirim. Cerita tampil di sini setelah diperiksa admin.</p>`;
+      });
+    };
+  }
 }, document.getElementById('wadah'));

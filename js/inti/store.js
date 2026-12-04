@@ -76,6 +76,8 @@
     terbit: () => publik.karya,
     semua: () => dasbor.karya,
     usulanMenunggu: () => (dasbor && dasbor.usulan) || 0,
+    cerita: () => (dasbor && dasbor.cerita) || [],
+    cadangan: () => (dasbor && dasbor.cadangan) || null,
     pengaturan: () => (dasbor || publik || {}).pengaturan || { terima: true, target: 4, pengumuman: '', maksMb: 15 },
     /* ---- publik ---- */
     detail: (id) => Api.panggil('karya', { id }),
@@ -89,6 +91,9 @@
     },
     /* kunjungan dihitung sekali per perangkat dalam 6 jam; gagal tidak mengganggu halaman */
     async lihat(id) { try { return (await Api.panggil('lihat', { id, perangkat: perangkat() })).dilihat; } catch (e) { return null; } },
+    /* cerita guru yang memakai karya; guru yang masuk memakai nama dan sekolah dari akunnya */
+    kirimCerita: (d) => { const s = sesiK(); return Api.panggil('kirimCerita', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' })); },
+    tantangan: () => ((dasbor || publik || {}).tantangan || []),
     draf: () => json(lama.ambil('draf'), null),
     simpanDraf: (d) => lama.taruh('draf', JSON.stringify(d)),
     hapusDraf: () => lama.buang('draf'),

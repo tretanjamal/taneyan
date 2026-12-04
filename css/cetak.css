@@ -12,3 +12,10 @@
   .sertifikat-gulir{max-width:none;margin:0}
   .sertifikat{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;break-inside:avoid}
 }
+/* laporan bulanan: kop dan tabel tetap utuh di kertas */
+@media print{
+  body[data-halaman=laporan] .judul-dasbor{display:none}
+  .kop-laporan{border:0;border-bottom:2px solid #0D2E3A;border-radius:0;padding:0 0 12px}
+  .laporan .gulir{overflow:visible}.laporan table{font-size:12px}.laporan .kpi{margin-bottom:12px}
+  .kpi-laporan dd{font-size:22px}.sumber-data{font-size:11px}
+}

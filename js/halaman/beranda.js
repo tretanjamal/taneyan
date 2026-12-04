@@ -5,6 +5,14 @@ Kerangka.publik(function () {
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
 
+  /* tantangan yang sedang berjalan diumumkan di bawah ilustrasi */
+  const hari = new Date().toLocaleDateString('sv'), jalan = S.tantangan().filter((x) => x.mulai <= hari && hari <= x.selesai).sort((a, b) => a.selesai.localeCompare(b.selesai));
+  if (jalan.length) {
+    const tb = $('#tantangan-beranda'), sisa = (x) => Math.round((new Date(x.selesai) - new Date(hari)) / 864e5);
+    tb.innerHTML = jalan.slice(0, 2).map((x) => `<a class="pita-tantangan" href="${ke('halaman/tantangan.html', { id: x.id })}">${ikon('bendera')}<span><b>Tantangan karya</b><strong>${esc(x.judul)}</strong></span><span class="sisa">${sisa(x) > 0 ? `Sisa ${sisa(x)} hari` : 'Hari terakhir'}</span>${ikon('lanjut')}</a>`).join('');
+    tb.hidden = false;
+  }
+
   /* ilustrasi taneyan */
   isi('taneyan', gambarTaneyan(perKec, (k) => ke('halaman/jelajah.html', { kec: k })));
   /* nama kecamatan muncul di samping rumah yang ditunjuk */
