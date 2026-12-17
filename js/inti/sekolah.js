@@ -2,7 +2,7 @@
    Datanya (js/data/sekolah.js, sekitar 130 KB) baru dimuat saat dibutuhkan. */
 (function () {
   'use strict';
-  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'] };
+  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'], SMA: ['SMA', 'SMK', 'MA', 'SMALB', 'SPK SMA', 'PDF Ulya', 'SPM Ulya'] };
   const jenjang = (b) => Object.keys(BENTUK).find((j) => BENTUK[j].includes(b)) || '';
   /* Ejaan yang hanya beda huruf besar, spasi, tanda baca, "Negeri" atau awalan UPTD dianggap sama. */
   const kunci = (s) => String(s || '').toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
