@@ -38,7 +38,9 @@ Kerangka.publik(async function () {
     if (isi.requestFullscreen) isi.requestFullscreen().catch(besar); else besar();
   }
   const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', layarPenuh], ['salin', '<span>Salin<span class="lebih"> tautan</span></span>', () => U.salin(tautan, 'Tautan disalin')]];
-  $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}<span>Bagikan<span class="lebih"> ke WhatsApp</span></span></a><a class="tbl" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>`;
+  /* sertifikat hanya untuk pemilik karya */
+  const akunSaya = S.kontributor(), milikSaya = !!(akunSaya && akunSaya.profil && akunSaya.profil.id === k.kreator);
+  $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}<span>Bagikan<span class="lebih"> ke WhatsApp</span></span></a>${milikSaya ? `<a class="tbl" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>` : ''}`;
   // karya yang baru terbit belum punya halaman bagikan sampai situs diterbitkan ulang
   if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok) { tautan = U.tautanBagikan(k); if (a) a.href = U.wa(k, tautan); } }).catch(() => {});
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; if (i === 'salin') $('#aksi').append(b); else { b.classList.add('utama'); $('#aksi').prepend(b); } });

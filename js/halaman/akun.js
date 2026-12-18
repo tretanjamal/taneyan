@@ -3,7 +3,7 @@ Kerangka.publik(async function () {
   'use strict';
   const { $, $$, esc, opsi, ke, angka, tgl, lalu, param } = U, wadah = $('#wadah');
   /* hanya halaman portal sendiri yang boleh menjadi tujuan setelah masuk */
-  const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
+  const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah|sertifikat)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
   const galat = (f, t) => { const g = $('.galat', f); g.textContent = t || ''; g.hidden = !t; if (t) g.scrollIntoView({ block: 'nearest' }); };
   /* Video perkenalan berputar sendiri dengan suara begitu terlihat di layar. Peramban melarang suara bila pengunjung belum pernah
      mengeklik apa pun di situs ini; kalau begitu video berputar tanpa suara dulu, lalu suaranya menyala pada klik, ketukan, atau

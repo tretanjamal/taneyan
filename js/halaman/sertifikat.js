@@ -1,5 +1,6 @@
 /* Sertifikat karya terbit. Data diambil langsung dari Taneyan, sehingga halaman ini sekaligus menjadi bukti keaslian:
-   kode QR di sertifikat membuka halaman ini, dan karya yang ditarik tidak lagi punya sertifikat. */
+   kode QR di sertifikat membuka halaman ini, dan karya yang ditarik tidak lagi punya sertifikat.
+   Lembar sertifikatnya hanya ditampilkan kepada akun pemilik karya; orang lain melihat keterangan keasliannya saja. */
 Kerangka.publik(async function () {
   'use strict';
   const { $, esc, tgl, ke, kosong, param } = U, wadah = $('#wadah');
@@ -13,6 +14,19 @@ Kerangka.publik(async function () {
   const alamat = new URL(ke('halaman/sertifikat.html', { id: k.id }), location.href).href;
   const nomor = `TNY/${new Date(k.tglTerbit).getFullYear()}/${k.id}`;
   const jenjang = (D.JENJANG[k.jenjang] || {}).nama || k.jenjang;
+  const sesi = S.kontributor(), nama = U.namaRapi(k.guru.nama);
+  let pemilik = false;
+  /* pemilik dipastikan oleh server, bukan dari catatan di peramban */
+  if (sesi && sesi.profil && sesi.profil.id === k.kreator) try { pemilik = (await S.saya()).karya.some((x) => x.id === k.id); } catch (e) { if (e.galat !== 'sesi_kontributor') throw e; }
+  if (!pemilik) {
+    const masuk = S.kontributor();
+    document.title = `Sertifikat ${k.judul}, Taneyan`;
+    wadah.innerHTML = `<section class="sert-cek"><span class="sert-tanda">${ikon('cek')}</span><h1>Sertifikat ini sah</h1><p>Tercatat di Taneyan dengan nomor ${esc(nomor)}.</p>
+      <dl class="rincian"><div><dt>Guru</dt><dd>${esc(nama)}</dd></div><div><dt>Sekolah</dt><dd>${esc(k.guru.sekolah)}</dd></div><div><dt>Karya</dt><dd>${esc(k.judul)}</dd></div><div><dt>Terbit</dt><dd>${tgl(k.tglTerbit)}</dd></div></dl>
+      <a class="tbl utama" href="${ke('halaman/karya.html', { id: k.id })}">Lihat karya</a>
+      <p class="bantu">${masuk ? 'Sertifikat hanya bisa diunduh dengan akun pemilik karya.' : `Pemilik karya ini? <a href="${ke('halaman/akun.html', { lanjut: 'sertifikat.html?id=' + k.id })}">Masuk untuk mengunduh</a>`}</p></section>`;
+    return;
+  }
   let qr = '';
   try { const q = qrcode(0, 'M'); q.addData(alamat); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Kode QR verifikasi sertifikat' }); } catch (e) { /* sertifikat tetap tampil tanpa QR */ }
   document.title = `Sertifikat ${k.judul}, Taneyan`;
@@ -26,7 +40,7 @@ Kerangka.publik(async function () {
         <header class="sert-kepala"><img src="${U.akar}aset/logo/logo-taneyan.svg" alt="Taneyan" height="54"><span class="sert-nomor">No. ${esc(nomor)}</span></header>
         <p class="sert-jenis">Sertifikat Karya Terbit</p>
         <p class="sert-kecil">Diberikan kepada</p>
-        <h1 class="sert-nama">${esc(k.guru.nama)}</h1>
+        <h1 class="sert-nama">${esc(nama)}</h1>
         <p class="sert-sekolah">${esc(k.guru.sekolah)}${k.guru.kecamatan ? `, Kecamatan ${esc(k.guru.kecamatan)}` : ''}</p>
         <p class="sert-kecil">atas karya ${esc(D.JENIS[k.jenis].nama)} berjudul</p>
         <h2 class="sert-judul">“${esc(k.judul)}”</h2>
