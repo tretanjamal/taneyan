@@ -58,7 +58,7 @@
   const tautanTerbaik = (k) => (S.adaBagikan(k.id) ? tautanBagikan(k) : tautanKarya(k));
   const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${namaRapi(k.guru.nama)}, ${k.guru.sekolah}\n\n${tautan || tautanTerbaik(k)}`);
   /* berapa kali halaman karya dibuka */
-  const dilihat = (k) => `<span class="dilihat">${ikon('mata')}${angka(k.dilihat || 0)}x dikunjungi</span>`;
+  const dilihat = (k) => `<span class="dilihat">${ikon('mata')}${angka(k.dilihat || 0)}x dipakai</span>`;
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
   /* nama guru dirapikan hanya saat ditampilkan, data aslinya tetap: huruf besar semua jadi huruf judul, gelar sesudah koma diseragamkan */
@@ -86,7 +86,7 @@
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
   /* isi kartu karya: sampul melengkung bergaris warna mapel, foto guru di tengah lengkungan; dipakai juga oleh pratinjau di formulir kirim */
   const isiKartu = (k, f, kunjungan) => `<span class="kartu-atas" style="${Grafis.warnaMapel(k.mapel)}">${Grafis.sampul(k)}</span>${f}<span class="kartu-isi"><strong>${esc(k.judul)}</strong><span class="kartu-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><span class="kartu-guru"><b>${esc(namaRapi(k.guru.nama))}</b>${esc(k.guru.sekolah)}</span></span><span class="kartu-bawah"><span class="jenis j-${k.jenis}">${ikon(k.jenis)}${k.jenis === 'gim' ? 'Interaktif' : D.JENIS[k.jenis].pendek}</span>${kunjungan}</span>`;
-  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${isiKartu(k, foto(k), !k.dilihat ? '' : `<span class="dilihat" title="Dikunjungi ${angka(k.dilihat || 0)} kali">${ikon('mata')}${angka(k.dilihat || 0)}x<span class="sr"> dikunjungi</span></span>`)}</a>`);
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${isiKartu(k, foto(k), !k.dilihat ? '' : `<span class="dilihat" title="Dipakai ${angka(k.dilihat || 0)} kali">${ikon('mata')}${angka(k.dilihat || 0)}x<span class="sr"> dipakai</span></span>`)}</a>`);
   /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto.
      Sampul yang bentuknya bukan 8:5 tidak dipotong: gambarnya utuh di tengah, sisanya diisi warna gambar itu yang dikaburkan. */
   async function kecilkan(f, persegi) {

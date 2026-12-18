@@ -18,7 +18,7 @@ Kerangka.publik(async function () {
     <div class="karya-isi"><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>
     <aside><p>${esc(k.deskripsi)}</p><dl class="rincian">${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
-    ${tantangan()}<div class="pakai"${k.dilihat ? '' : ' hidden'}><p><strong id="jml">${angka(k.dilihat || 0)}</strong> kali dikunjungi</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
+    ${tantangan()}<div class="pakai"${k.dilihat ? '' : ' hidden'}><p><strong id="jml">${angka(k.dilihat || 0)}</strong> kali dipakai</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
     <section class="bagian cerita-kelas" id="cerita"><div class="kepala-bagian"><h2>Cerita dari kelas</h2><a href="${ke('halaman/galeri.html', { karya: k.id })}#unggah">Unggah foto kelas</a></div><div id="cerita-isi"></div></section>
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
   const isi = $('#isi');
