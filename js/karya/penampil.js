@@ -39,19 +39,43 @@
     if (x.protocol === 'https:' && /\.(mp4|webm)$/i.test(p)) return { src: x.href, berkas: true, video: true };
     return x.protocol === 'https:' ? { src: x.href, umum: true } : null;
   }
+  /* Pemutar YouTube dan Google Drive: pengunjung hanya bisa memutar dan menjeda.
+     Bingkainya dibuat lebih besar daripada yang terlihat, dengan gambar video tepat di tengah, sehingga judul, logo, dan tombol lain jatuh di luar.
+     - YouTube: lebih tinggi 60px di atas dan bawah; pinggirnya ditutup lapisan bening, hanya bagian tengah yang bisa diketuk.
+     - Google Drive: dibuat 1120x900 lalu dikecilkan. Pada bingkai kecil pemutarnya menutupi video dengan lapisan hitam selama tombolnya tampil. */
+  function pemutar(wadah, f, drive) {
+    const ukur = () => { const w = Math.min(wadah.clientWidth, wadah.clientHeight * 16 / 9); f.style.cssText = drive ? `width:1120px;height:900px;transform:translate(-50%,-50%) scale(${w / 1120})` : `width:${w}px;height:${w * 9 / 16 + 120}px;transform:translate(-50%,-50%)`; };
+    const buat = (k) => { const e = document.createElement('span'); e.className = k; return e; };
+    wadah.className = 'panggung video pemutar'; wadah.replaceChildren(f);
+    if (drive) {
+      /* tombol putar bawaannya ikut mengecil, jadi ditimpa yang besar sampai videonya diketuk */
+      const t = buat('pemutar-mulai'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'; wadah.append(t);
+      const mulai = () => setTimeout(() => { if (document.activeElement === f) { t.remove(); removeEventListener('blur', mulai); } }); addEventListener('blur', mulai);
+    } else {
+      wadah.append(...['atas', 'bawah', 'kiri', 'kanan'].map((x) => buat('pemutar-tutup ' + x)));
+      /* setelah tamat YouTube menawarkan video lain; pemutarnya dikembalikan ke awal */
+      const dengar = () => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com');
+      f.addEventListener('load', dengar);
+      addEventListener('message', (e) => { if (e.source !== f.contentWindow || e.origin !== 'https://www.youtube.com') return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d && d.info && d.info.playerState === 0) f.src = f.src; });
+    }
+    new ResizeObserver(ukur).observe(wadah); ukur();
+  }
   /* situs lain ditampilkan di bingkai terkurung; tidak bisa memindahkan halaman ini */
   function tautan(wadah, k, u, tinjau) {
-    const t = tanam(u), x = urlAman(u);
-    if (!t || (t.yt && !location.protocol.startsWith('http'))) { wadah.className = 'panggung luar'; wadah.innerHTML = luar(u, k.jenis === 'video' ? 'Tonton video' : 'Buka karya'); return; }
-    /* video ditonton di Taneyan saja: tanpa tautan keluar, dan tautan di dalam pemutarnya tidak membuka situs lain. Kurator tetap punya tautannya. */
-    const diSini = k.jenis === 'video' && !t.umum && !tinjau;
+    const t = tanam(u), x = urlAman(u), drive = !!t && t.src.startsWith('https://drive.google.com/');
+    /* Google Sites menolak dibingkai, jadi hanya bisa dibuka di tempatnya */
+    if (!t || x.hostname === 'sites.google.com' || (t.yt && !location.protocol.startsWith('http'))) { wadah.className = 'panggung luar'; wadah.innerHTML = luar(u, k.jenis === 'video' ? 'Tonton video' : 'Buka karya'); return; }
+    /* pengunjung melihat karyanya di Taneyan saja, tanpa bilah dan tautan keluar. Kurator tetap punya tautannya. */
+    const diSini = !tinjau, khusus = diSini && k.jenis === 'video' && (t.yt || drive);
     const kotak = document.createElement('div'), bar = document.createElement('div');
     kotak.className = 'panggung ' + (t.video ? 'video' : 'gim') + (/(^|\.)(canva\.com|scratch\.mit\.edu|wordwall\.net|lumi\.education)$/.test(x.hostname) || /docs\.google\.com\/presentation/.test(t.src) ? ' mendatar' : '');
     if (t.berkas) { const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = t.src; kotak.append(v); } else {
       const f = document.createElement('iframe'), asal = new URL(t.src).origin === location.origin;
-      f.title = k.judul; f.allow = 'fullscreen; encrypted-media; picture-in-picture; autoplay'; f.allowFullscreen = true; f.referrerPolicy = t.yt ? 'strict-origin-when-cross-origin' : 'no-referrer';
-      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-presentation allow-pointer-lock' + (diSini ? '' : ' allow-popups allow-popups-to-escape-sandbox') + (asal ? '' : ' allow-same-origin'));
-      f.src = t.src; kotak.append(f);
+      f.title = k.judul; f.allow = (khusus ? '' : 'fullscreen; ') + 'encrypted-media; picture-in-picture; autoplay'; f.allowFullscreen = !khusus; f.referrerPolicy = t.yt ? 'strict-origin-when-cross-origin' : 'no-referrer';
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-presentation allow-pointer-lock' + (diSini && k.jenis === 'video' ? '' : ' allow-popups allow-popups-to-escape-sandbox') + (asal ? '' : ' allow-same-origin'));
+      f.src = t.src + (khusus && t.yt ? '&controls=0&fs=0&disablekb=1&iv_load_policy=3&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin) : '');
+      if (khusus) { pemutar(wadah, f, drive); return; }
+      kotak.append(f);
     }
     if (diSini) { wadah.className = kotak.className; wadah.replaceChildren(...kotak.childNodes); return; }
     bar.className = 'dok-bar';

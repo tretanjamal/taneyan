@@ -454,10 +454,14 @@ function periksaKarya_(m, lama, p) {
 
   b.sumber = isi.sumber;
   var sah = b.jenis === 'rpm' ? ['formulir', 'berkas'] : ['tautan', 'berkas'];
-  if (lama && lama.isi().sumber === 'bawaan') sah.push('bawaan');
+  var isiLama = lama ? lama.isi() : {};
+  /* video baru hanya dari YouTube; revisi karya lama boleh tetap memakai isi yang sama */
+  if (b.jenis === 'video') { sah = ['tautan']; if (isiLama.sumber === 'berkas') sah.push('berkas'); if (b.sumber === 'berkas' && sah.length < 2) tolak_('isian', 'Video hanya bisa dikirim lewat tautan YouTube. Unggah videonya ke YouTube lebih dulu.'); }
+  if (isiLama.sumber === 'bawaan') sah.push('bawaan');
   salah_(sah, b.sumber, 'Cara mengirim isi');
   b.tautan = b.alat = b.durasi = b.petunjuk = b.rencana = '';
   if (b.sumber === 'tautan') b.tautan = tautan_(isi.tautan);
+  if (b.jenis === 'video' && b.sumber === 'tautan' && b.tautan !== isiLama.tautan && !/^https?:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|(?:www\.)?youtu\.be\/)[\w-]{11}(?![\w-])/i.test(b.tautan)) tolak_('isian', 'Video hanya bisa dikirim lewat tautan YouTube. Salin tautannya dari tombol Bagikan di YouTube.');
   if (b.jenis === 'gim' && b.sumber !== 'bawaan') { b.alat = salah_(M.alat, isi.alat, 'Alat pembuat'); b.petunjuk = bersih_(isi.petunjuk, 600); }
   if (b.jenis === 'video') b.durasi = bersih_(isi.durasi, 40);
   if (b.sumber === 'formulir') {
@@ -645,7 +649,7 @@ function revisi_(m) {
   var d = periksaKarya_(m, k, p), s = sampulSah_(m.sampul), foto = p ? '' : sampulSah_(m.foto), lama = k.isi();
   if (!p && !foto && !k.foto) tolak_('isian', 'Foto pengirim belum dipilih.');
   if (!s && (!k.sampul || m.hapusSampul === true)) tolak_('isian', 'Gambar sampul belum dipilih.');
-  var baruBerkas = d.sumber === 'berkas' && m.berkas ? siapkanBerkas_(m.berkas, k.jenis) : null;
+  var baruBerkas = d.sumber === 'berkas' && m.berkas && k.jenis !== 'video' ? siapkanBerkas_(m.berkas, k.jenis) : null;
   if (d.sumber === 'berkas' && !baruBerkas && !(lama.sumber === 'berkas' && k._berkas)) tolak_('isian', 'Berkas belum dipilih.');
   var fid = baruBerkas ? simpanBerkas_(baruBerkas, d) : '', jadi = false;
   try {

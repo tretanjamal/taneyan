@@ -114,8 +114,8 @@ uji('berkas hanya bisa diambil setelah terbit', () => { const k = daftarBaru(gim
 uji('berkas palsu ditolak', () => {
   const p = (j, nama, isi) => kirim('kirim', rpm({ jenis: j, isi: { sumber: 'berkas', alat: 'Scratch' }, berkas: { nama, data: b64(isi) } }));
   galat(p('gim', 'a.exe', 'MZ'), 'isian'); galat(p('rpm', 'a.pdf', 'bukan pdf'), 'isian'); galat(p('rpm', 'a.docx', '%PDF'), 'isian'); galat(p('video', 'a.mp4', 'xxxxxxxxxxxx'), 'isian'); galat(p('gim', 'a.html', ''), 'isian'); galat(p('rpm', 'a.html', '<h1>'), 'isian'); galat(p('rpm', 'constructor', 'x'), 'isian');
-  ok(p('rpm', 'a.pdf', '%PDF-1.7')); ok(p('video', 'a.mp4', '\0\0\0\x18ftypmp42')); ok(p('video', 'a.webm', '\x1a\x45\xdf\xa3')); galat(kirim('kirim', rpm({ isi: { sumber: 'berkas' } })), 'isian');
-  assert.equal(Object.keys(s.simpanan.berkas).length, 3);
+  ok(p('rpm', 'a.pdf', '%PDF-1.7')); galat(kirim('kirim', rpm({ isi: { sumber: 'berkas' } })), 'isian');
+  assert.equal(Object.keys(s.simpanan.berkas).length, 1);
 });
 uji('berkas terlalu besar ditolak', () => { setel('Pengaturan', 'maks_mb', 'nilai', '1'); galat(kirim('kirim', gim({ nama: 'a.html', data: 'A'.repeat(1500000) })), 'isian'); assert.equal(Object.keys(s.simpanan.berkas).length, 0); });
 uji('revisi dengan berkas baru membuang berkas lama', () => { const k = daftarBaru(gim()), t = admin(); ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Perbesar tombolnya.' })); const lama = Object.keys(s.simpanan.berkas)[0]; ok(kirim('revisi', { ...gim({ nama: 'b.html', data: b64('<h1>baru</h1>') }), kode: k.kode })); assert.equal(Object.keys(s.simpanan.berkas).length, 1); assert.notEqual(Object.keys(s.simpanan.berkas)[0], lama); });
@@ -494,6 +494,15 @@ uji('kunjungan lama disebar sekali ke Kabupaten Sampang menurut tanggal terbit',
   const h = ok(kirim('lokasi', { token: admin() })), semua = (o) => Object.values(o).flatMap((x) => Object.values(x)).reduce((x, y) => x + y, 0), per = (n) => h.harian[hari(n).slice(0, 7)][hari(n).slice(8)] || 0;
   assert.equal(semua(h.bulan), 1005); assert.equal(semua(h.harian), 1005); assert.equal(Object.values(h.bulan).reduce((x, y) => x + (y['ID|East Java|Sampang'] || 0), 0), 1000);
   assert.ok(per(10) > 0 && per(2) > per(10)); assert.equal(per(1), 3); assert.equal(per(0), 2);
+});
+uji('video baru hanya dari YouTube, revisi boleh memakai tautan lamanya', () => {
+  const v = (tautan) => kirim('kirim', video({ isi: { sumber: 'tautan', tautan } })), drive = 'https://drive.google.com/file/d/abcdefghijkl/view';
+  for (const t of ['https://youtu.be/abc12345678?si=x', 'https://www.youtube.com/watch?app=desktop&v=abc12345678&t=3', 'https://m.youtube.com/shorts/abc12345678', 'https://youtube.com/live/abc12345678']) ok(v(t));
+  for (const t of [drive, 'https://vimeo.com/123456', 'https://youtube.com.palsu.id/watch?v=abc12345678', 'https://youtu.be/pendek', 'https://palsu.id/?u=https://youtu.be/abc12345678']) galat(v(t), 'isian');
+  galat(kirim('kirim', video({ isi: { sumber: 'berkas' }, berkas: { nama: 'a.mp4', data: 'AAAAIGZ0eXBpc29t' } })), 'isian');
+  const a = daftarBaru(video()); setel('Karya', a.id, 'tautan', drive); setel('Karya', a.id, 'status', 'revisi');
+  galat(kirim('revisi', { ...video({ isi: { sumber: 'tautan', tautan: drive + '?x' } }), token: guru, id: a.id, kode: a.kode }), 'isian');
+  ok(kirim('revisi', { ...video({ isi: { sumber: 'tautan', tautan: drive } }), token: guru, id: a.id, kode: a.kode }));
 });
 uji('lokasi pengunjung dijumlahkan per kota tanpa identitas, hanya untuk admin', () => {
   const p = klien(), sp = { negara: 'ID', wilayah: 'East Java', kota: 'Sampang' }; for (const l of [sp, sp, { negara: 'ID', wilayah: 'East Java', kota: 'Sura|baya<b>' }, null, { negara: 'xx' }, 'ngawur']) ok(kirim('kunjung', { perangkat: p, lokasi: l }));

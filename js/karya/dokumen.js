@@ -137,8 +137,8 @@
      Di sana halamannya digambar sendiri dengan PDF.js (Mozilla, Apache 2.0, aset/pustaka), hanya yang sedang terlihat. */
   const perluPdfJs = () => navigator.pdfViewerEnabled === false || matchMedia('(pointer:coarse)').matches;
   async function pdf(blob, isi, unduh) {
-    const P = new URL((document.body.dataset.akar || '') + 'aset/pustaka/pdfjs-6.5.438/', location.href).href, gulir = buat('div', 'pdf-gulir'), alat = buat('div', 'pdf-alat');
-    const pesan = buat('p', 'dok-gagal'); pesan.textContent = 'Membuka PDF…'; gulir.append(pesan); isi.replaceChildren(gulir);
+    const P = new URL((document.body.dataset.akar || '') + 'aset/pustaka/pdfjs-6.5.438/', location.href).href, baca = buat('div', 'pdf-baca'), gulir = buat('div', 'pdf-gulir'), alat = buat('div', 'pdf-alat'), MAKS_BESAR = 5;
+    const pesan = buat('p', 'dok-gagal'); pesan.textContent = 'Membuka PDF…'; gulir.append(pesan); baca.append(gulir); isi.replaceChildren(baca);
     const L = await import(P + 'pdf.min.mjs'); L.GlobalWorkerOptions.workerSrc = P + 'pdf.worker.min.mjs';
     const dok = await L.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), standardFontDataUrl: P + 'huruf/' }).promise, n = dok.numPages;
     const ukur = (await dok.getPage(1)).getViewport({ scale: 1 }), lembar = [], tampak = new Set(); let besar = 1;
@@ -156,17 +156,31 @@
     const lepas = (el) => { if (el._t && el._t.r) el._t.r.cancel(); el._t = null; el._l = 0; const c = el.firstChild; if (c) { c.width = c.height = 0; el.replaceChildren(); } };
     const mata = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { tampak.add(x.target); gambar(x.target); } else { tampak.delete(x.target); lepas(x.target); } }), { root: gulir, rootMargin: '80% 0px' });
     for (let i = 1; i <= n; i++) { const el = buat('div', 'pdf-hal'); el._n = i; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `Halaman ${i} dari ${n}`); el.style.aspectRatio = ukur.width + '/' + ukur.height; lembar.push(el); }
-    const nomor = buat('span'), kecil = buat('button'), lebih = buat('button');
+    const nomor = buat('span', 'pdf-nomor'), persen = buat('span', 'pdf-persen'), kecil = buat('button'), lebih = buat('button');
     const tulis = () => { const t = gulir.scrollTop + gulir.clientHeight * .4, i = lembar.findIndex((el) => el.offsetTop + el.offsetHeight > t); nomor.textContent = `${(i < 0 ? n - 1 : i) + 1} / ${n}`; };
-    const ubah = (b) => {
-      const y = (gulir.scrollTop + gulir.clientHeight / 2) / gulir.scrollHeight, x = (gulir.scrollLeft + gulir.clientWidth / 2) / gulir.scrollWidth;
-      besar = Math.min(3, Math.max(1, b)); gulir.style.setProperty('--besar', besar); kecil.disabled = besar <= 1; lebih.disabled = besar >= 3;
-      gulir.scrollTo(x * gulir.scrollWidth - gulir.clientWidth / 2, y * gulir.scrollHeight - gulir.clientHeight / 2); tampak.forEach(gambar); tulis();
+    /* titik x,y (dari pojok kiri atas penampil) tetap di tempatnya saat ukurannya berubah */
+    const atur = (b, x = gulir.clientWidth / 2, y = gulir.clientHeight / 2) => {
+      const i = Math.max(0, lembar.findIndex((el) => el.offsetTop + el.offsetHeight > gulir.scrollTop + y)), el = lembar[i], px = (gulir.scrollLeft + x - el.offsetLeft) / el.offsetWidth, py = (gulir.scrollTop + y - el.offsetTop) / el.offsetHeight;
+      besar = Math.min(MAKS_BESAR, Math.max(1, b)); gulir.style.setProperty('--besar', besar); kecil.disabled = besar <= 1; lebih.disabled = besar >= MAKS_BESAR; persen.textContent = Math.round(besar * 100) + '%';
+      gulir.scrollLeft = el.offsetLeft + px * el.offsetWidth - x; gulir.scrollTop = el.offsetTop + py * el.offsetHeight - y; tulis();
     };
-    kecil.type = lebih.type = 'button'; kecil.textContent = '−'; lebih.textContent = '+'; kecil.setAttribute('aria-label', 'Perkecil'); lebih.setAttribute('aria-label', 'Perbesar'); kecil.disabled = true;
+    const ubah = (b, x, y) => { atur(b, x, y); tampak.forEach(gambar); };
+    kecil.type = lebih.type = 'button'; kecil.textContent = '−'; lebih.textContent = '+'; kecil.setAttribute('aria-label', 'Perkecil'); lebih.setAttribute('aria-label', 'Perbesar');
     kecil.onclick = () => ubah(besar - .5); lebih.onclick = () => ubah(besar + .5);
-    alat.append(nomor, kecil, lebih);
-    if (unduh) { const b = buat('button'); b.type = 'button'; b.innerHTML = ikon('unduh'); b.setAttribute('aria-label', 'Unduh PDF'); b.onclick = unduh; alat.append(b); } gulir.replaceChildren(...lembar); isi.append(alat);
+    /* cubitan dua jari; ketuk dua kali untuk membesarkan atau mengembalikan; Ctrl dan roda tetikus di komputer */
+    let cubit = null, ketuk = null;
+    const letak = (t) => { const r = gulir.getBoundingClientRect(); return [t.clientX - r.left, t.clientY - r.top]; };
+    const jari = (e) => { const [a, b] = [letak(e.touches[0]), letak(e.touches[1])]; return { j: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+    gulir.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { e.preventDefault(); cubit = { j: jari(e).j, b: besar }; ketuk = null; } }, { passive: false });
+    gulir.addEventListener('touchmove', (e) => { if (!cubit || e.touches.length !== 2) { ketuk = null; return; } e.preventDefault(); const s = jari(e); atur(cubit.b * s.j / cubit.j, s.x, s.y); }, { passive: false });
+    gulir.addEventListener('touchend', (e) => {
+      if (cubit) { if (e.touches.length < 2) { cubit = null; tampak.forEach(gambar); } return; }
+      const [x, y] = letak(e.changedTouches[0]), t = Date.now();
+      if (ketuk && t - ketuk.t < 320 && Math.hypot(x - ketuk.x, y - ketuk.y) < 40) { e.preventDefault(); ketuk = null; ubah(besar > 1.1 ? 1 : 2.5, x, y); } else ketuk = { t, x, y };
+    });
+    gulir.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); ubah(besar * Math.exp(-e.deltaY / 300), ...letak(e)); }, { passive: false });
+    alat.append(nomor, kecil, persen, lebih);
+    if (unduh) { const b = buat('button'); b.type = 'button'; b.innerHTML = ikon('unduh'); b.setAttribute('aria-label', 'Unduh PDF'); b.onclick = unduh; alat.append(b); } gulir.replaceChildren(...lembar); baca.prepend(alat); atur(1);
     gulir.addEventListener('scroll', tulis, { passive: true }); lembar.forEach((el) => mata.observe(el)); tulis();
     new ResizeObserver(() => { tampak.forEach(gambar); tulis(); }).observe(gulir);
   }
