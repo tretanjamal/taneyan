@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Membuka PDF dan Word langsung di halaman. Dokumen tidak dikirim ke layanan luar.
    Isi Word selalu dipasang sebagai teks dan elemen yang dikenal, tidak pernah sebagai HTML mentah. */
 (function () {

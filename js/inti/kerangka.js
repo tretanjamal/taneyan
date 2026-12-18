@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Kepala dan kaki portal, serta menu dan penjaga akses dashboard. */
 (function () {
   'use strict';

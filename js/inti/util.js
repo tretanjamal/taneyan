@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Alat bantu umum untuk semua halaman. */
 (function () {
   'use strict';

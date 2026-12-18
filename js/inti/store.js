@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Data untuk halaman. Semua halaman mengambil dan mengubah data lewat S, tidak langsung ke backend. */
 (function () {
   'use strict';

@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Komponen bersama portal dan dashboard */
 .tbl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;border:1px solid var(--tepi);border-radius:var(--r2);background:var(--putih);color:var(--tinta);font-weight:600;font-size:15px;line-height:1.2;text-decoration:none;cursor:pointer}
 .tbl:hover{border-color:var(--dalam);background:#FAFCFB}.tbl:disabled{opacity:.55;cursor:default;border-color:var(--garis)}

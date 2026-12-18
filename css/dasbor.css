@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Dashboard */
 body.dasbor{display:grid;grid-template-columns:256px minmax(0,1fr);background:var(--garam)}
 body.dasbor:not(.siap) #utama{visibility:hidden}

@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Service worker Taneyan: situs bisa dipasang di HP, lebih hemat kuota, dan tetap terbuka saat sinyal hilang.
    - Halaman: ambil dari jaringan dulu, bila gagal pakai salinan terakhir.
    - CSS, JS, gambar, dan huruf: pakai salinan (alamatnya berganti setiap versi baru).

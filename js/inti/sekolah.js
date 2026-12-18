@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Daftar sekolah resmi (Data Referensi Kemendikdasmen) untuk isian data diri dan pemantauan di dashboard.
    Datanya (js/data/sekolah.js, sekitar 190 KB) baru dimuat saat dibutuhkan. */
 (function () {

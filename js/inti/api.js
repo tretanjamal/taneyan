@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Penghubung ke backend.
    Tersambung: permintaan dikirim ke Apps Script. Mode contoh: Kode.gs yang sama dijalankan di peramban ini. */
 (function () {

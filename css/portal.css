@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Halaman publik */
 #kepala{min-height:80px}.bilah[hidden]{display:none}.bilah{background:var(--dalam);color:#C7D8DB;font-size:13.5px}.bilah .lebar{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;min-height:38px}.bilah a{display:inline-flex;align-items:center;gap:7px;color:#fff;font-weight:600;text-decoration:none;white-space:nowrap;min-height:36px}.bilah a:hover{text-decoration:underline}.bilah .ikon{width:16px;height:16px}.bilah :focus-visible,.hero :focus-visible,.kaki :focus-visible,.ajakan :focus-visible{outline-color:#EBBB62}
 .kepala-utama{background:var(--putih);border-bottom:1px solid var(--garis)}.kepala-utama .lebar{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:80px;position:relative}

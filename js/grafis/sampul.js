@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Sampul karya. Urutan: gambar unggahan guru, gambar di aset/gambar/sampul, lalu sampul otomatis ini. */
 (function () {
   'use strict';

@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Gim dan video contoh. Masing-masing berjalan di dalam iframe terisolasi (srcdoc). */
 (function () {
   'use strict';

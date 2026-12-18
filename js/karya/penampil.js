@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Menampilkan isi karya: gim, video, dokumen perencanaan, tautan, dan berkas unggahan. */
 (function () {
   'use strict';

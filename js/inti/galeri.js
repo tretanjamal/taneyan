@@ -1,3 +1,4 @@
+/* Taneyan, https://taneyan.com. Dibuat oleh Jamaluddin (https://yukmain.id/cv/), 2026. */
 /* Galeri kelas: susunan foto dan tampilan besarnya. Dipakai beranda dan halaman galeri. */
 (function () {
   'use strict';
