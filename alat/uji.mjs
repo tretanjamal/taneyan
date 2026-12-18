@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import '../js/contoh/gas-tiruan.js';
 import { JENIS, halamanKarya, namaRapi } from './halaman-karya.mjs';
-import { susunKepala, pasangKepala } from './kepala-halaman.mjs';
+import { susunKepala, pasangKepala, judulSemua } from './kepala-halaman.mjs';
 
 const kodeSurel = '\n' + fs.readFileSync(new URL('../backend/Surel.gs', import.meta.url), 'utf8');
 const kode = fs.readFileSync(new URL('../backend/Kode.gs', import.meta.url), 'utf8'), kodeGoogle = '\n' + fs.readFileSync(new URL('../backend/Google.gs', import.meta.url), 'utf8');
@@ -525,6 +525,17 @@ uji('nama rapi di alat sama dengan di situs', () => {
   const teks = fs.readFileSync(new URL('../js/inti/util.js', import.meta.url), 'utf8'), m = /const GELAR = [\s\S]*?\n  \}\n/.exec(teks)[0], situs = new Function(m + 'return namaRapi')();
   ['SARI RAKHMAWATI', 'Rahmawati,S.Pd.SD', "MOCH MI'ROD WIRANTO, S. Pd. SD., M.Pd", 'Sri Sunarsih.S,Pd.SD', 'Siti Khodijah S Pd', '', 'abd mudhar'].forEach((x) => assert.equal(namaRapi(x), situs(x)));
   assert.equal(namaRapi('SARI RAKHMAWATI'), 'Sari Rakhmawati');
+});
+uji('judul karya untuk mesin pencari', () => {
+  const j = (judul, mapel = 'IPAS', kelas = 'Fase C') => judulSemua([{ id: 'A', judul, mapel, kelas, guru: { nama: 'X' } }]).get('A');
+  assert.equal(j('Jelajah Tata Surya'), 'Jelajah Tata Surya, IPAS Kelas 5 dan 6');
+  assert.equal(j('PERMAINAN BOLA DAN RAKET', 'PJOK', 'Fase B'), 'Permainan Bola dan Raket, PJOK Kelas 3 dan 4');
+  assert.equal(j('media_pembelajaran_ipas_kelas_6_sd'), 'Media Pembelajaran IPAS Kelas 6 SD');
+  assert.equal(j('SiPARU'), 'SiPARU, IPAS Kelas 5 dan 6');
+  assert.equal(j("CHEF KIKO'S KITCHEN", 'Bahasa Inggris', 'Fase D'), "Chef Kiko's Kitchen, Bahasa Inggris Kelas 7 sampai 9");
+  assert.ok(j('Rencana Pembelajaran Mendalam (RPM) Siklus Air Berbasis Game Edukatif dan Percobaan Sederhana').length <= 68);
+  const g = (id, nama) => ({ id, judul: 'Siklus Air', mapel: 'IPAS', kelas: 'Fase C', guru: { nama } });
+  assert.deepEqual([...judulSemua([g('A', 'Budi, S.Pd'), g('B', 'Siti')]).values()], ['Siklus Air oleh Budi, IPAS Kelas 5 dan 6', 'Siklus Air oleh Siti, IPAS Kelas 5 dan 6']);
 });
 uji('kepala halaman untuk mesin pencari', () => {
   const k = { id: 'ABC123', judul: 'Pecahan </script><b>$&', jenis: 'gim', mapel: 'Matematika', kelas: 'Fase C', topik: 'Pecahan', deskripsi: 'Belajar "pecahan"', tglTerbit: 1.79e12, kreator: 'KREATOR1', guru: { nama: 'SITI AMINAH,S.Pd', sekolah: 'UPTD SDN 1', kecamatan: 'Sampang' } };

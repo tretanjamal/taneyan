@@ -72,12 +72,12 @@
   const lencanaAngka = (l) => `<p class="lencana-angka">${l.filter((x) => x[0]).map(([n, t]) => `<span><b>${angka(n)}</b>${t}</span>`).join('')}</p>`;
   /* judul dan keterangan untuk mesin pencari; yang sudah disisipkan server (functions/halaman) tidak ditimpa */
   function mesin(judul, ket, alamat) {
-    document.title = judul + ' | Taneyan';
-    if (!alamat || S.contoh) { $('meta[name=robots]').content = 'noindex'; $('meta[name=description]').content = ket; return; }
+    const pasang = () => { document.title = judul + ' | Taneyan'; };
+    if (!alamat || S.contoh) { pasang(); $('meta[name=robots]').content = 'noindex'; $('meta[name=description]').content = ket; return; }
     const penuh = 'https://taneyan.com/halaman/' + alamat; let l = $('link[rel=canonical]');
     if (l && l.href === penuh) return;
     if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.append(l); }
-    l.href = penuh; $('meta[name=description]').content = ket;
+    l.href = penuh; pasang(); $('meta[name=description]').content = ket;
   }
   const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   /* kartu testimoni di beranda dan di dashboard; gambar: foto yang baru dipilih admin, belum tersimpan */

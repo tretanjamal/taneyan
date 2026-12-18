@@ -30,7 +30,7 @@ Kerangka.publik(async function () {
 
   function direktori() {
     const ada = [...per.entries()].filter(([, l]) => l.some((k) => !k.contoh) || S.contoh);
-    U.mesin('Sekolah yang berkarya di Kabupaten Sampang', `${ada.length} sekolah di Kabupaten Sampang yang gurunya sudah berbagi karya pembelajaran di Taneyan.`, 'sekolah');
+    U.mesin('Sekolah yang Berkarya di Kabupaten Sampang', `${ada.length} sekolah di Kabupaten Sampang yang gurunya sudah berbagi karya pembelajaran di Taneyan.`, 'sekolah');
     let cari = param.get('cari') || '';
     wadah.innerHTML = remah('') + `<header class="kepala-halaman"><h1>Sekolah yang berkarya</h1><p>${angka(ada.length)} dari ${angka(Sekolah.semua().length)} sekolah di Kabupaten Sampang sudah punya guru yang berbagi karya. Cari sekolah Bapak/Ibu, termasuk yang belum berkarya.</p></header>
       <form class="cari-sekolah" role="search" onsubmit="return false"><label for="cari-sekolah">Cari sekolah</label><input id="cari-sekolah" type="search" placeholder="Nama sekolah atau NPSN" autocomplete="off" value="${esc(cari)}"></form><div id="hasil"></div>`;
