@@ -130,13 +130,15 @@ Kerangka.publik(function () {
   $('#galeri-kisi').innerHTML = gl.length ? Galeri.kisi(gl) : `<div class="kosong kecil"><p>Belum ada foto. Jadilah yang pertama membagikan suasana kelas saat karya Taneyan dipakai.</p></div>`;
   Galeri.pasang($('#galeri-kisi'), gl);
 
-  /* testimoni dari admin (dashboard > Testimoni): enam pertama, sisanya lewat tombol */
-  const gambarTestimoni = (semua) => {
-    const l = S.testimoni(), w = $('#testimoni'), sisa = l.length - 6; $('#bagian-testimoni').hidden = !l.length; if (!l.length) return;
-    w.className = 'testi-beranda' + (l.length === 1 ? ' satu-saja' : l.length === 2 || l.length === 4 ? ' dua-saja' : '');
-    w.innerHTML = l.slice(0, semua ? 12 : 6).map((x) => U.testimoni(x)).join('');
-    const g = $('#testi-lagi'); g.hidden = semua || sisa < 1; g.innerHTML = `<button class="tbl" type="button">Tampilkan ${sisa} testimoni lagi</button>`; $('button', g).onclick = () => gambarTestimoni(true);
+  /* testimoni dari admin (dashboard > Testimoni), digeser dengan panah, jari, atau papan ketik */
+  const wt = $('#testimoni'), panah = $('#testi-panah');
+  const aturPanah = () => { const sisa = wt.scrollWidth - wt.clientWidth, [ki, ka] = $$('button', panah); panah.hidden = sisa < 4; ki.disabled = wt.scrollLeft < 4; ka.disabled = wt.scrollLeft > sisa - 4; };
+  const gambarTestimoni = () => {
+    const l = S.testimoni(); $('#bagian-testimoni').hidden = !l.length; if (!l.length) return;
+    wt.className = 'testi-beranda' + (l.length === 1 ? ' satu-saja' : l.length === 2 ? ' dua-saja' : ''); wt.innerHTML = l.map((x) => U.testimoni(x)).join(''); aturPanah();
   };
+  panah.onclick = (e) => { const t = e.target.closest('button'), k = wt.firstElementChild; if (t && k) wt.scrollBy({ left: t.dataset.arah * (k.offsetWidth + 18), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  wt.addEventListener('scroll', aturPanah, { passive: true }); addEventListener('resize', aturPanah);
   gambarTestimoni(); addEventListener('taneyan:segar', () => gambarTestimoni(), { once: true });
 
   $('#bagian-mapel').hidden = !t.length; $('#bagian-baru').hidden = !t.length;

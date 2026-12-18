@@ -25,17 +25,7 @@ Kerangka.dasbor(async function (a) {
     return tabel(['Mata pelajaran', ...js.map((j) => [D.JENJANG[j].nama, 'tgh'])], mp.map((m) => `<tr><th scope="row">${m}</th>${js.map((j) => { if (!D.JENJANG[j].mapel.includes(m)) return '<td class="tak-ada"><span class="sr">Tidak ada mapel ini</span></td>'; const l = t.filter((k) => k.mapel === m && k.jenjang === j); return `<td class="sel r${Math.min(4, l.length)}" data-tip="${m}, ${D.JENJANG[j].nama}|${l.length ? l.length + ' karya terbit|' + JID.map((x) => J[x].pendek + ': ' + l.filter((k) => k.jenis === x).length).join('|') : 'Belum ada karya'}">${l.length || 'Kosong'}</td>`; }).join('')}</tr>`).join(''));
   }
 
-  /* grafik lingkaran: komposisi dengan jumlah dan persen di legenda (legenda sekaligus tabelnya) */
-  const WARNA_JENJANG = { PAUD: '#6A4CE2', SD: '#0AA06E', SMP: '#EE7FAC', SMA: '#F29A2E' };
-  const WARNA_STATUS = { baru: '#2F7DB5', terbit: '#1D8A5F', revisi: '#D0951F', ditolak: '#B8352F' }; // merah dan hijau tidak bersebelahan
-  const persen = (v, t) => t ? Math.round(v / t * 100) : 0;
-  function donat(judul, isi, total, ket) {
-    const R = 42, K = 2 * Math.PI * R, ada = isi.filter((x) => x.n), celah = ada.length > 1 ? 1.6 : 0;
-    let jalan = 0;
-    const seg = ada.map((x) => { const pj = x.n / total * K, c = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${x.w}" stroke-width="15" stroke-dasharray="${Math.max(0.01, pj - celah).toFixed(2)} ${K.toFixed(2)}" stroke-dashoffset="${(-jalan).toFixed(2)}" tabindex="0" data-tip="${esc(x.t)}|${angka(x.n)} karya, ${persen(x.n, total)}%${x.sub ? '|' + esc(x.sub) : ''}"><title>${esc(x.t)}: ${x.n} karya</title></circle>`; jalan += pj; return c; }).join('');
-    return `<section class="panel donat"><h2>${judul}</h2><div class="donat-isi"><svg viewBox="0 0 120 120" role="img" aria-label="${judul}: ${ada.map((x) => `${x.t} ${x.n}`).join(', ') || 'belum ada data'}"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--garis2)" stroke-width="15"/><g transform="rotate(-90 60 60)">${seg}</g><text x="60" y="60" class="donat-angka">${angka(total)}</text><text x="60" y="76" class="donat-ket">${ket}</text></svg>
-      <ul class="donat-legenda">${isi.map((x) => `<li${x.n ? '' : ' class="nol"'}><i style="background:${x.w}">${x.ikon ? ikon(x.ikon) : ''}</i><span>${esc(x.t)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><b>${angka(x.n)}</b><em>${persen(x.n, total)}%</em></li>`).join('')}</ul></div></section>`;
-  }
+  const { WARNA_JENJANG, WARNA_STATUS, donat, persen } = Dsb;
   /* karya atau kreator per kecamatan: batang mendatar, yang terbit dan yang belum bertumpuk */
   const W_TERBIT = '#1D6B4F', W_BELUM = '#A9C9BC';
   let ukur = 'karya';

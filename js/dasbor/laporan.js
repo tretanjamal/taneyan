@@ -1,7 +1,7 @@
 /* Laporan bulanan: ringkasan satu bulan yang siap dicetak atau disimpan sebagai PDF untuk dinas. */
 Kerangka.dasbor(async function (a) {
   'use strict';
-  const { $, esc, angka, opsi, param, alamat } = U, { J, JID, kepala, tabel, idGuru, main } = Dsb;
+  const { $, esc, angka, opsi, param, alamat } = U, { J, JID, WARNA_JENJANG, WARNA_STATUS, donat, kepala, tabel, idGuru, main } = Dsb;
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const kunciBulan = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const namaBulan = (k) => { const [y, m] = k.split('-'); return BULAN[m - 1] + ' ' + y; };
@@ -18,12 +18,12 @@ Kerangka.dasbor(async function (a) {
   let bulan = daftar.includes(param.get('bulan')) ? param.get('bulan') : ini;
 
   main.innerHTML = kepala('Laporan bulanan', 'Ringkasan satu bulan untuk dilaporkan ke dinas. Cetak langsung atau simpan sebagai PDF.', `<button class="tbl utama" type="button" id="cetak">${ikon('cetak')}Cetak atau simpan PDF</button>`)
-    + `<form class="saring-dasbor"><label>Bulan<select name="bulan">${opsi(daftar.map((k) => [k, namaBulan(k)]), bulan)}</select></label></form><article class="laporan" id="laporan"></article>`;
+    + `<form class="saring-dasbor"><label>Bulan<select name="bulan">${opsi(daftar.map((k) => [k, namaBulan(k)]), bulan)}</select></label><label class="baris-radio lap-pilih"><input type="checkbox" name="lampiran"><span>Sertakan daftar karya sebagai lampiran</span></label></form><article class="laporan" id="laporan"></article>`;
   /* judul halaman menjadi nama berkas PDF */
   const judulAsli = document.title;
   addEventListener('beforeprint', () => { document.title = 'Laporan bulanan Taneyan ' + namaBulan(bulan); }); addEventListener('afterprint', () => { document.title = judulAsli; });
   $('#cetak').onclick = async () => { try { await document.fonts.ready; } catch (e) { /* abaikan */ } window.print(); };
-  $('.saring-dasbor').onchange = (e) => { bulan = e.target.value; alamat({ bulan }); gambar(); };
+  $('.saring-dasbor').onchange = (e) => { if (e.target.name === 'bulan') { bulan = e.target.value; alamat({ bulan }); } gambar(); };
 
   function pertamaGuru() { const m = new Map(); semua.forEach((k) => { const i = idGuru(k); if (!m.has(i) || k.tgl < m.get(i)) m.set(i, k.tgl); }); return m; }
   /* sekolah resmi yang sudah berkontribusi sampai batas waktu t (karya terakhir tiap guru sebelum t) */
@@ -35,13 +35,19 @@ Kerangka.dasbor(async function (a) {
   const selisih = (n, l) => { const d = n - l, b = namaBulan(sebelum(bulan)).split(' ')[0]; return d === 0 ? `Sama dengan ${b}` : `${d > 0 ? 'Naik' : 'Turun'} ${angka(Math.abs(d))} dari ${b} (${angka(l)})`; };
   const jumlahMasuk = (k) => semua.filter((x) => dalam(x.tgl, k)).length, jumlahTerbit = (k) => semua.filter((x) => x.status === 'terbit' && dalam(x.tglTerbit, k)).length;
 
-  /* batang berpasangan, paling banyak enam bulan terakhir; angkanya ditulis langsung supaya terbaca di kertas */
+  /* batang tegak; angkanya ditulis langsung supaya terbaca di kertas. data: [[label, [angka per seri]]] */
   const SERI = [['Karya masuk', '#1F6FA8', jumlahMasuk], ['Karya terbit', '#D0951F', jumlahTerbit]];
-  function grafik() {
-    const l = [bulan]; while (l.length < 6 && l[0] > pertama) l.unshift(sebelum(l[0]));
-    const L = 760, T = 190, alas = 158, data = l.map((b) => SERI.map((s) => s[2](b))), maks = Math.max(1, ...data.flat()), lebar = L / l.length, w = 34;
-    return `<svg class="lap-grafik" viewBox="0 0 ${L} ${T}" role="img" aria-label="Karya masuk dan terbit per bulan. ${l.map((b, i) => `${namaBulan(b)}: masuk ${data[i][0]}, terbit ${data[i][1]}`).join('. ')}"><line x1="0" x2="${L}" y1="${alas}" y2="${alas}" stroke="#A9BBBD"/>${l.map((b, i) => { const x = lebar * (i + .5); return data[i].map((n, s) => { const t = n ? Math.max(3, n / maks * 128) : 0, kx = x + (s ? 1 : -w - 1), r = Math.min(4, t); return (t ? `<path d="M${kx} ${alas}v${r - t}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}v${t - r}z" fill="${SERI[s][1]}"/>` : '') + `<text class="nilai" x="${kx + w / 2}" y="${alas - t - 6}" text-anchor="middle">${angka(n)}</text>`; }).join('') + `<text x="${x}" y="${alas + 20}" text-anchor="middle">${namaBulan(b)}</text>`; }).join('')}</svg>`;
+  function batangTegak(data, warna, ket, rapat) {
+    const L = 372, T = 178, alas = 150, maks = Math.max(1, ...data.flatMap((x) => x[1])), lebar = L / data.length, w = rapat ? lebar - 2.5 : Math.min(30, (lebar - 10) / warna.length), s = warna.length;
+    const puncak = rapat ? data.findIndex((x) => x[1][0] === maks) : -1;
+    return `<svg class="lap-grafik" viewBox="0 0 ${L} ${T}" role="img" aria-label="${esc(ket)}"><line x1="0" x2="${L}" y1="${alas + .5}" y2="${alas + .5}" stroke="#A9BBBD"/>${data.map(([t, n], i) => { const x = lebar * (i + .5); return n.map((v, k) => {
+      const h = v ? Math.max(3, v / maks * 126) : 0, kx = x + (k - s / 2) * (w + 2) + 1, q = Math.min(rapat ? 2 : 4, h, w / 2);
+      return (h ? `<path d="M${kx.toFixed(1)} ${alas}v${(q - h).toFixed(1)}q0 ${-q} ${q} ${-q}h${(w - 2 * q).toFixed(1)}q${q} 0 ${q} ${q}v${(h - q).toFixed(1)}z" fill="${warna[k]}"><title>${esc(t)}: ${v}</title></path>` : '') + (!rapat || (i === puncak && v) ? `<text class="nilai" x="${(kx + w / 2).toFixed(1)}" y="${(alas - h - 5).toFixed(1)}" text-anchor="middle">${angka(v)}</text>` : '');
+    }).join('') + (!rapat || i % 7 === 0 || i === data.length - 1 && i % 7 > 2 ? `<text x="${x.toFixed(1)}" y="${alas + 18}" text-anchor="middle">${esc(t)}</text>` : ''); }).join('')}</svg>`;
   }
+  const bulanTerakhir = () => { const l = [bulan]; while (l.length < 6 && l[0] > pertama) l.unshift(sebelum(l[0])); return l; };
+  /* batang mendatar: [[nama, angka, keterangan]] */
+  const batangDatar = (l, warna, kelas) => { const m = Math.max(1, ...l.map((x) => x[1])); return `<ul class="batang-kec ${kelas || ''}">${l.map(([t, n, k]) => `<li><span>${esc(t)}${k ? `<small>${esc(k)}</small>` : ''}</span><span class="bk-rel">${n ? `<i style="width:${n / m * 100}%;background:${warna}"></i>` : ''}</span><b>${angka(n)}</b></li>`).join('')}</ul>`; };
 
   function gambar() {
     const lalu = sebelum(bulan), masuk = semua.filter((k) => dalam(k.tgl, bulan)), terbit = semua.filter((k) => k.status === 'terbit' && dalam(k.tglTerbit, bulan));
@@ -54,30 +60,31 @@ Kerangka.dasbor(async function (a) {
     const pakai = semua.filter((k) => k.status === 'terbit' && k.tglTerbit < akhir(bulan)).sort((p, q) => (q.dilihat || 0) - (p.dilihat || 0)).slice(0, 5).filter((k) => k.dilihat);
     const tant = S.tantangan().filter((t) => t.mulai <= bulan + '-31' && t.selesai >= bulan + '-01');
     const dibuat = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-    const n = (l, f) => l.filter(f).length, menunggu = n(masuk, (k) => k.status === 'baru'), hariAkhir = new Date(akhir(bulan) - 1).getDate(), [, , tgl] = new Date().toLocaleDateString('sv').split('-');
-    const rentang = `1 sampai ${bulan === ini ? +tgl : hariAkhir} ${namaBulan(bulan)}`, teraktif = kec.filter((r) => r.m).sort((p, q) => q.m - p.m).slice(0, 3), persen = sAkhir && resmi ? (sAkhir.size / resmi * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '';
-    const baris = (l) => l.map((x) => `<tr>${x.map((v, i) => (i ? `<td class="ang">${v}</td>` : `<th scope="row">${v}</th>`)).join('')}</tr>`).join('');
-    const ringkasan = masuk.length
-      ? `Selama ${namaBulan(bulan)}, ${angka(aktif)} guru mengirim ${angka(masuk.length)} karya, dan ${terbit.length ? angka(terbit.length) + ' karya diterbitkan' : 'belum ada karya yang diterbitkan'}. ${baru ? `Sebanyak ${angka(baru)} guru baru pertama kali mengirim karya. ` : ''}Kecamatan dengan kiriman terbanyak: ${teraktif.map((r) => `${r.x} (${angka(r.m)})`).join(', ')}.`
-      : `Tidak ada karya baru yang dikirim selama ${namaBulan(bulan)}${terbit.length ? `, tetapi ${angka(terbit.length)} karya diterbitkan` : ''}.`;
-    const jumlah = `Sampai ${bulan === ini ? 'laporan ini disusun' : 'akhir ' + namaBulan(bulan)}, Taneyan memuat ${angka(kumulatif)} karya terbit${sAkhir ? ` dari guru di ${angka(sAkhir.size)} sekolah, atau ${persen}% dari ${angka(resmi)} sekolah resmi di Kabupaten Sampang` : ''}.${menunggu ? ` Masih ada ${angka(menunggu)} karya kiriman bulan ini yang menunggu verifikasi.` : ''}`;
-    let no = 0; const bab = (j) => `<h3>${++no}. ${j}</h3>`, kotak = (j, v, k) => `<div><dt>${j}</dt><dd>${v}</dd><dd>${k}</dd></div>`;
+    const n = (l, f) => l.filter(f).length, tglIni = new Date().getDate(), hariBulan = new Date(akhir(bulan) - 1).getDate(), sampai = bulan === ini ? tglIni : hariBulan;
+    const teraktif = kec.filter((r) => r.t).sort((p, q) => q.t - p.t)[0], persen = sAkhir && resmi ? (sAkhir.size / resmi * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '';
+    const harian = Array.from({ length: hariBulan }, (_, i) => [String(i + 1), [0]]); masuk.forEach((k) => { harian[new Date(k.tgl).getDate() - 1][1][0]++; });
+    const mapel = {}; terbit.forEach((k) => { mapel[k.mapel] = (mapel[k.mapel] || 0) + 1; }); const urutMapel = Object.entries(mapel).sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0]));
+    const maksKec = Math.max(1, ...kec.map((r) => r.tot)), kelas = (v) => v === 0 ? 0 : Math.max(1, Math.ceil(v / maksKec * 4));
+    const kotak = (i, v, k) => `<div><dt>${i}</dt><dd>${v}</dd><dd>${k}</dd></div>`;
+    const kalimat = masuk.length || terbit.length
+      ? `${angka(aktif)} guru mengirim ${angka(masuk.length)} karya dan ${angka(terbit.length)} karya diterbitkan.${teraktif ? ` Kecamatan ${teraktif.x} menerbitkan karya terbanyak, yaitu ${angka(teraktif.t)}.` : ''}` : 'Tidak ada karya yang dikirim atau diterbitkan pada bulan ini.';
+    const lampiran = $('.saring-dasbor [name=lampiran]').checked;
 
-    $('#laporan').innerHTML = `<header class="lap-kop"><img src="../aset/logo/lambang.svg" alt=""><div><strong>${esc(D.NAMA.nama)}</strong><span>${esc(D.NAMA.panjang)} ${esc(D.NAMA.wilayah)}</span><span>taneyan.com</span></div></header>
-      <div class="lap-judul"><h2>Laporan Bulanan Karya Guru</h2><p>Periode ${namaBulan(bulan)}</p></div>
-      <dl class="lap-data"><dt>Rentang data</dt><dd>${rentang}</dd><dt>Wilayah</dt><dd>Kabupaten Sampang, ${D.KECAMATAN.length} kecamatan</dd><dt>Tanggal disusun</dt><dd>${dibuat}</dd><dt>Disusun oleh</dt><dd>${esc(a.nama || a.pengguna)}</dd></dl>
-      <section>${bab('Ringkasan')}<p>${ringkasan} ${jumlah}</p>
-        <dl class="lap-angka">${kotak('Karya masuk', angka(masuk.length), selisih(masuk.length, masukLalu))}${kotak('Karya terbit', angka(terbit.length), selisih(terbit.length, terbitLalu))}${kotak('Guru yang mengirim', angka(aktif), baru ? `${angka(baru)} baru pertama kali` : 'Tidak ada yang baru')}${kotak('Sekolah berkontribusi', sAkhir ? angka(sAkhir.size) : '…', sAkhir ? `Bertambah ${angka(sAkhir.size - sAwal.size)} bulan ini` : 'Memuat daftar sekolah')}${kotak('Total karya terbit', angka(kumulatif), bulan === ini ? 'Sampai hari ini' : 'Sampai akhir bulan')}${kotak('Cerita dari kelas', angka(cerita.length), angka(ceritaTampil) + ' sudah ditampilkan')}</dl></section>
-      <section class="lap-utuh">${bab('Perkembangan per bulan')}${Dsb.legenda(SERI.map((s) => [s[1], s[0]]))}${grafik()}</section>
-      <section>${bab('Rincian karya')}<div class="lap-dua"><div class="lap-utuh"><h4>Menurut jenis</h4>${tabel(['Jenis', ['Masuk', 'ang'], ['Terbit', 'ang']], baris(JID.map((i) => [J[i].nama, n(masuk, (k) => k.jenis === i), n(terbit, (k) => k.jenis === i)])))}</div>
-        <div class="lap-utuh"><h4>Menurut jenjang</h4>${tabel(['Jenjang', ['Masuk', 'ang'], ['Terbit', 'ang']], baris(Object.keys(D.JENJANG).map((i) => [D.JENJANG[i].nama, n(masuk, (k) => k.jenjang === i), n(terbit, (k) => k.jenjang === i)])))}</div>
-        <div class="lap-utuh"><h4>Hasil verifikasi karya yang masuk</h4>${tabel(['Keadaan', ['Jumlah', 'ang']], baris(Object.keys(D.STATUS).map((i) => [D.STATUS[i].nama, n(masuk, (k) => k.status === i)])))}</div>
-        ${pakai.length ? `<div class="lap-utuh"><h4>Karya paling banyak dipakai</h4>${tabel(['Judul dan guru', ['Dipakai', 'ang']], pakai.map((k) => `<tr><td><b>${esc(k.judul)}</b><br>${esc(k.guru.nama)}</td><td class="ang">${angka(k.dilihat)}</td></tr>`).join(''))}</div>` : ''}</div></section>
-      <section class="lap-utuh">${bab('Sebaran menurut kecamatan')}${tabel(['Kecamatan', ['Karya masuk', 'ang'], ['Karya terbit', 'ang'], ['Guru mengirim', 'ang'], ['Total terbit', 'ang'], ['Sekolah berkontribusi', 'ang']], baris(kec.map((r) => [r.x, r.m, r.t, r.g, r.tot, r.s == null ? '…' : r.s])) + `<tr class="jumlah"><th scope="row">Jumlah</th><td class="ang">${angka(masuk.length)}</td><td class="ang">${angka(terbit.length)}</td><td class="ang">${angka(aktif)}</td><td class="ang">${angka(kumulatif)}</td><td class="ang">${sAkhir ? angka(sAkhir.size) : '…'}</td></tr>`)}</section>
-      ${tant.length ? `<section class="lap-utuh">${bab('Tantangan karya')}${tabel(['Tantangan', 'Periode', ['Karya terbit', 'ang'], ['Terpilih', 'ang']], tant.map((t) => `<tr><th scope="row">${esc(t.judul)}</th><td>${U.tgl(t.mulai)} sampai ${U.tgl(t.selesai)}</td><td class="ang">${n(semua, (k) => k.tantangan === t.id && k.status === 'terbit')}</td><td class="ang">${(t.terpilih || []).length}</td></tr>`).join(''))}</section>` : ''}
-      <div class="lap-utuh"><p class="lap-catatan">Keadaan karya dan jumlah dipakai dihitung saat laporan disusun; jumlah dipakai adalah banyaknya kunjungan ke halaman karya sejak terbit. Karya contoh tidak dihitung. Sekolah dicocokkan dengan Data Referensi Kemendikdasmen${Sekolah.diambil() ? ` (diambil ${U.tgl(Sekolah.diambil())})` : ''}; satu guru dihitung di sekolah pada karya terakhirnya.</p>
-      <div class="lap-sah"><div><p>&nbsp;<br>Mengetahui,</p><div class="ttd"></div><span class="nama"></span><p>NIP</p></div><div><p>Sampang, ${dibuat}<br>Penyusun,</p><div class="ttd"></div><span class="nama">${esc(a.nama || a.pengguna)}</span></div></div></div>
-      ${terbit.length ? `<section class="lap-lampiran"><h3>Lampiran. Daftar karya yang terbit pada ${namaBulan(bulan)}</h3><p class="lap-ket">${angka(terbit.length)} karya, diurutkan menurut tanggal terbit.</p>${tabel([['No.', 'no'], 'Judul', 'Jenis', 'Guru', 'Sekolah', 'Kecamatan'], terbit.sort((p, q) => p.tglTerbit - q.tglTerbit).map((k, i) => `<tr><td class="no">${i + 1}</td><th scope="row">${esc(k.judul)}</th><td>${J[k.jenis] ? J[k.jenis].pendek : ''}</td><td>${esc(k.guru.nama)}</td><td>${esc(k.guru.sekolah)}</td><td>${esc(k.guru.kecamatan)}</td></tr>`).join(''), 'lap-daftar')}</section>` : ''}`;
+    $('#laporan').innerHTML = `<header class="lap-kop"><img src="../aset/logo/lambang.svg" alt=""><div><strong>${esc(D.NAMA.nama)}</strong><span>${esc(D.NAMA.panjang)} ${esc(D.NAMA.wilayah)}</span></div><p>taneyan.com<br>Disusun ${dibuat}</p></header>
+      <div class="lap-judul"><h2>Laporan Karya Guru ${namaBulan(bulan)}</h2><p>1 sampai ${sampai} ${namaBulan(bulan)}, ${D.KECAMATAN.length} kecamatan di Kabupaten Sampang</p></div>
+      <dl class="lap-angka">${kotak('Karya masuk', angka(masuk.length), selisih(masuk.length, masukLalu))}${kotak('Karya terbit', angka(terbit.length), selisih(terbit.length, terbitLalu))}${kotak('Guru yang mengirim', angka(aktif), baru ? `${angka(baru)} baru pertama kali` : 'Tidak ada yang baru')}${kotak('Sekolah berkontribusi', sAkhir ? angka(sAkhir.size) : '…', sAkhir ? `${persen}% dari ${angka(resmi)} sekolah` : 'Memuat daftar sekolah')}${kotak('Total karya terbit', angka(kumulatif), bulan === ini ? 'Sampai hari ini' : 'Sampai akhir bulan')}${kotak('Cerita dari kelas', angka(cerita.length), angka(ceritaTampil) + ' sudah ditampilkan')}</dl>
+      <p class="lap-kalimat">${kalimat}</p>
+      <section class="lap-dua lap-utuh"><div><h3>Karya per bulan</h3>${Dsb.legenda(SERI.map((s) => [s[1], s[0]]))}${batangTegak(bulanTerakhir().map((b) => [namaBulan(b).slice(0, 3) + ' ' + b.slice(0, 4), SERI.map((s) => s[2](b))]), SERI.map((s) => s[1]), 'Karya masuk dan terbit per bulan')}</div>
+        <div><h3>Karya masuk per tanggal</h3><ul class="legenda-grafik"><li>Angka di atas batang adalah hari terbanyak</li></ul>${batangTegak(harian, [SERI[0][1]], 'Karya masuk per tanggal', true)}</div></section>
+      <section class="lap-utuh"><h3>Komposisi karya</h3><div class="tiga-donat">${donat('Jenis karya terbit', JID.map((i) => ({ t: J[i].nama, n: n(terbit, (k) => k.jenis === i), w: J[i].warna })), terbit.length, 'terbit')}${donat('Jenjang karya terbit', Object.keys(D.JENJANG).map((i) => ({ t: D.JENJANG[i].nama, n: n(terbit, (k) => k.jenjang === i), w: WARNA_JENJANG[i] })), terbit.length, 'terbit')}${donat('Hasil verifikasi', ['baru', 'terbit', 'revisi', 'ditolak'].map((i) => ({ t: D.STATUS[i].nama, n: n(masuk, (k) => k.status === i), w: WARNA_STATUS[i], ikon: D.STATUS[i].ikon })), masuk.length, 'masuk')}</div></section>
+      <section class="lap-dua lap-utuh lap-baru"><div><h3>Peta total karya terbit</h3><div class="lap-ubin">${kec.map((r) => `<div class="r${kelas(r.tot)}" style="grid-column:${D.PETA[r.x][0]};grid-row:${D.PETA[r.x][1]}"><span>${r.x}</span><b>${r.tot}</b></div>`).join('')}</div><p class="lap-ket">Ubin disusun mendekati letak sebenarnya, utara di atas. Makin gelap, makin banyak karya.</p></div>
+        <div><h3>Karya terbit bulan ini per kecamatan</h3>${batangDatar(kec.slice().sort((p, q) => q.t - p.t || p.x.localeCompare(q.x)).map((r) => [r.x, r.t]), '#24505F')}</div></section>
+      <section class="lap-dua lap-utuh"><div><h3>Mata pelajaran karya terbit</h3>${urutMapel.length ? batangDatar(urutMapel.slice(0, 8), '#1D6B4F', 'lebar-nama') : '<p class="lap-ket">Belum ada karya terbit bulan ini.</p>'}${urutMapel.length > 8 ? `<p class="lap-ket">${urutMapel.length - 8} mata pelajaran lain memuat ${angka(urutMapel.slice(8).reduce((s, x) => s + x[1], 0))} karya.</p>` : ''}</div>
+        <div><h3>Karya paling banyak dibuka</h3>${pakai.length ? batangDatar(pakai.map((k) => [k.judul, k.dilihat, k.guru.nama]), '#B8352F', 'lebar-nama') : '<p class="lap-ket">Belum ada kunjungan ke halaman karya.</p>'}</div></section>
+      ${tant.length ? `<section class="lap-utuh"><h3>Karya terbit untuk tantangan</h3>${batangDatar(tant.map((t) => [t.judul, n(semua, (k) => k.tantangan === t.id && k.status === 'terbit'), `${U.tgl(t.mulai)} sampai ${U.tgl(t.selesai)}`]), '#D0951F', 'lebar-nama')}</section>` : ''}
+      <div class="lap-utuh"><div class="lap-sah"><div><p>&nbsp;<br>Mengetahui,</p><div class="ttd"></div><span class="nama"></span><p>NIP</p></div><div><p>Sampang, ${dibuat}<br>Penyusun,</p><div class="ttd"></div><span class="nama">${esc(a.nama || a.pengguna)}</span></div></div>
+      <p class="lap-catatan">Angka dihitung saat laporan disusun. Sekolah dicocokkan dengan Data Referensi Kemendikdasmen; satu guru dihitung di sekolah pada karya terakhirnya.</p></div>
+      ${lampiran && terbit.length ? `<section class="lap-lampiran"><h3>Lampiran. Karya yang terbit pada ${namaBulan(bulan)}</h3>${tabel([['No.', 'no'], 'Judul', 'Jenis', 'Guru', 'Sekolah', 'Kecamatan'], terbit.sort((p, q) => p.tglTerbit - q.tglTerbit).map((k, i) => `<tr><td class="no">${i + 1}</td><th scope="row">${esc(k.judul)}</th><td>${J[k.jenis] ? J[k.jenis].pendek : ''}</td><td>${esc(k.guru.nama)}</td><td>${esc(k.guru.sekolah)}</td><td>${esc(k.guru.kecamatan)}</td></tr>`).join(''), 'lap-daftar')}</section>` : ''}`;
   }
   gambar();
 });
