@@ -160,7 +160,12 @@
     galeri: () => (publik && publik.galeri) || [],
     kirimGaleri: (d) => { const s = sesiK(); return Api.panggil('kirimGaleri', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' }), 60000); },
     cekTautan: (tautan, kode) => (kode ? Api.panggil('cekTautan', { tautan, kode: urai(kode) }, 30000) : mintaK('cekTautan', { tautan }, 30000)),
-    async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: vBerkas(k) }, 180000))); },
+    async berkas(k, tinjau) {
+      if (!tinjau && k.statisBerkas) {
+        try { const r = await fetch(`${akar}k/${k.id}/isi-${k.tglTerbit}.json`); if (r.ok) { const b = await r.json(); return b.teks === undefined ? keBlob(b) : new Blob([b.teks], { type: b.tipe }); } } catch (e) { /* lewat server */ }
+      }
+      return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: vBerkas(k) }, 180000)));
+    },
     luring,
     lacak: (kode) => Api.panggil('lacak', { kode: urai(kode) }),
     async kirim(d, berkas, kode) {

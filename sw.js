@@ -74,11 +74,23 @@ async function statis(e) {
   return r;
 }
 
+/* salinan statis isi karya: berkasnya tidak pernah berubah untuk satu nama, keterangannya diambil dari jaringan dulu */
+async function isiKarya(e, berkas) {
+  const c = await caches.open(berkas ? BERKAS : DATA), kunci = e.request.url.split('?')[0], ada = await c.match(kunci);
+  if (berkas && ada) return ada;
+  try {
+    const r = await fetch(e.request);
+    if (r.ok) e.waitUntil(c.put(kunci, r.clone()).then(() => rapikan(berkas ? BERKAS : DATA, berkas ? MAKS_BERKAS : MAKS_DATA)).catch(() => {}));
+    return r;
+  } catch (x) { if (ada) return ada; throw x; }
+}
+
 self.addEventListener('fetch', (e) => {
   const q = e.request, u = new URL(q.url);
   if (q.method === 'POST' && q.url.startsWith(API)) { e.respondWith(api(e)); return; }
   if (q.method !== 'GET' || q.headers.has('range')) return;
   if (q.mode === 'navigate' && u.origin === location.origin) { e.respondWith(halaman(e)); return; }
   const sendiri = u.origin === location.origin && u.pathname.startsWith(new URL(self.registration.scope).pathname);
+  if (sendiri && /\/k\/\w+\/(isi-\d+|karya)\.json$/.test(u.pathname)) { e.respondWith(isiKarya(e, /isi-\d+/.test(u.pathname))); return; }
   if ((sendiri && /\.(css|js|svg|png|jpe?g|webp|woff2?)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) || u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') e.respondWith(statis(e));
 });

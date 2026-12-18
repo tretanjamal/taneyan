@@ -105,14 +105,33 @@ for (const k of karya) {
 `);
   n++;
 }
+/* berkas unggahan (kebanyakan gim HTML kecil) ikut disalin supaya karya langsung terbuka. Disimpan sebagai JSON, bukan halaman HTML,
+   jadi tidak pernah berjalan di luar bingkai terkunci. Yang sudah ada di situs lama dipakai ulang; sisanya diambil dari server
+   paling lama BATAS_BERKAS, yang belum sempat akan dibuka lewat server seperti biasa. */
+const MAKS_STATIS = 3 * 1048576, BATAS_BERKAS = Date.now() + 150000;
+const punyaBerkas = new Set();
+async function salinBerkas(k) {
+  const nama = `isi-${Number(k.tglTerbit) || 0}.json`; let teks = '';
+  try { const r = await fetch(`${SITUS}k/${k.id}/${nama}`); if (r.ok) { teks = await r.text(); JSON.parse(teks); } } catch (e) { teks = ''; }
+  if (!teks) {
+    if (Date.now() > BATAS_BERKAS) return;
+    const b = await panggil('berkas', { id: k.id }), isi = Buffer.from(b.data, 'base64'), html = isi.toString('utf8');
+    /* teks HTML disimpan apa adanya karena jauh lebih kecil setelah dimampatkan */
+    teks = JSON.stringify(/^text\/html/.test(b.tipe) && Buffer.from(html, 'utf8').equals(isi) ? { tipe: b.tipe, teks: html } : { tipe: b.tipe, data: b.data });
+  }
+  fs.writeFileSync(path.join(folder, k.id, nama), teks); punyaBerkas.add(k.id);
+}
+
 /* isi karya; dilewati bila backend belum mengenal aksi ini */
 let isi = 0;
 try {
   await perKelompok(karya, 30, async (kel) => {
     const d = await panggil('karyaBanyak', { ids: kel.map((k) => k.id) });
-    for (const k of kel) if (d[k.id]) { fs.writeFileSync(path.join(folder, k.id, 'karya.json'), JSON.stringify(Object.assign({}, k, d[k.id]))); isi++; }
+    const bk = kel.filter((k) => d[k.id] && d[k.id].isi.sumber === 'berkas' && (d[k.id].isi.berkas || {}).ukuran <= MAKS_STATIS);
+    await Promise.all([0, 1].map(async () => { while (bk.length) { const k = bk.shift(); await salinBerkas(k).catch((e) => console.log(`Berkas ${k.id} dilewati: ${e.message}`)); } }));
+    for (const k of kel) if (d[k.id]) { if (punyaBerkas.has(k.id)) d[k.id].statisBerkas = true; fs.writeFileSync(path.join(folder, k.id, 'karya.json'), JSON.stringify(Object.assign({}, k, d[k.id]))); isi++; }
   });
 } catch (e) { console.log('Isi karya statis dilewati: ' + e.message); }
 fs.mkdirSync(path.join(KELUAR, 'data'), { recursive: true });
 fs.writeFileSync(path.join(KELUAR, 'data', 'daftar.json'), JSON.stringify({ t: waktu, tanda: tanda(daftar), d: daftar, gambar, halaman: karya.map((k) => k.id), isi: isi === karya.length }));
-console.log(`Halaman bagikan: ${n} karya, ${punyaSampul} sampul, ${Object.keys(gambar).length} gambar, ${isi} isi karya.`);
+console.log(`Halaman bagikan: ${n} karya, ${punyaSampul} sampul, ${Object.keys(gambar).length} gambar, ${isi} isi karya, ${punyaBerkas.size} berkas.`);

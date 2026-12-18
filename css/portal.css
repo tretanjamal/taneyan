@@ -241,3 +241,5 @@ dialog.foto-besar{padding:0;max-width:min(880px,100vw - 24px);overflow:hidden au
 /* pratinjau isi sebelum dikirim */
 .uji-tampil{margin:0 0 22px;display:grid;gap:10px}.uji-status{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r2);background:var(--garam2);font-size:15px;line-height:1.5}.uji-status .ikon{margin-top:2px}
 .uji-status.bisa{background:#D9EEE4;color:#14533C}.uji-status.tidak{background:#F7DEDC;color:#85231F}.uji-status.ragu{background:#FAEBC9;color:#6B4806}.uji-status span{overflow-wrap:anywhere;min-width:0}.uji-tampil .panggung.gim{height:min(460px,70vh)}.uji-tampil .dok-isi,.uji-tampil .lembar{max-height:460px;overflow:auto}
+/* kaki halaman tidak melompat selama isi dimuat */
+body:not(.dasbor)>main{min-height:calc(100vh - 72px)}
