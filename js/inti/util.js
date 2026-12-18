@@ -79,6 +79,22 @@
     }
     throw new Error('terlalu besar');
   }
+  /* sampul besar berbingkai 16:9, sedangkan gambar tersimpan 8:5: gambarnya tampil utuh dengan latar kabur di sisi.
+     Bila tepi atas dan bawahnya polos (latar tambahan saat gambar 16:9 diunggah), gambar dipenuhkan karena tidak ada yang hilang. */
+  function sampulLebar(besar) {
+    if (!besar) return;
+    const paskan = () => {
+      try {
+        const w = 160, h = 100, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = w; c.height = h; g.drawImage(besar, 0, 0, w, h);
+        const p = g.getImageData(0, 0, w, h).data, ramai = (a, b) => { let n = 0; for (let y = a; y < b; y++) for (let x = 1; x < w - 1; x++) for (let z = 0; z < 3; z++) { const i = (y * w + x) * 4 + z; n += Math.abs(2 * p[i] - p[i - 4] - p[i + 4]); } return n / ((b - a) * (w - 2) * 3); };
+        besar.classList.toggle('penuh', Math.max(ramai(0, 4), ramai(96, 100)) < 1.9);
+        const l = document.createElement('canvas'), k = l.getContext('2d'); l.width = 16; l.height = 9; l.className = 'latar-kabur'; l.setAttribute('aria-hidden', 'true');
+        k.drawImage(besar, 0, -0.5, 16, 10); k.fillStyle = 'rgba(10,34,44,.28)'; k.fillRect(0, 0, 16, 9);
+        besar.parentNode.querySelectorAll('.latar-kabur').forEach((x) => x.remove()); besar.before(l);
+      } catch (x) { /* gambar tetap tampil tanpa latar kabur */ }
+    };
+    besar.addEventListener('load', paskan); if (besar.complete && besar.naturalWidth) paskan();
+  }
   /* foto galeri: diperkecil tanpa dipotong */
   async function kecilkanFoto(f) {
     const b = await createImageBitmap(f), c = document.createElement('canvas');
@@ -146,5 +162,5 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, inisial, kecilkan, tombolGoogle };
+  window.U = { akar, sampulLebar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, inisial, kecilkan, tombolGoogle };
 })();
