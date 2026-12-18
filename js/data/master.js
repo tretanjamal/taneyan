@@ -36,7 +36,7 @@
   const FASE_KET = { 'Fase Fondasi': 'Fase Fondasi (PAUD/TK)', 'Fase A': 'Fase A (kelas 1 dan 2)', 'Fase B': 'Fase B (kelas 3 dan 4)', 'Fase C': 'Fase C (kelas 5 dan 6)', 'Fase D': 'Fase D (kelas 7 sampai 9)', 'Fase E': 'Fase E (kelas 10)', 'Fase F': 'Fase F (kelas 11 dan 12)' };
 
   const DPL = ['Keimanan dan ketakwaan', 'Kewargaan', 'Penalaran kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
-  const ALAT = ['Buatan sendiri (HTML5)', 'Gemini', 'Claude', 'Canva', 'Scratch', 'Construct', 'GDevelop', 'Unity', 'Godot', 'Articulate Storyline', 'iSpring', 'Genially', 'Wordwall', 'Lainnya'];
+  const ALAT = ['Buatan sendiri (HTML5)', 'Gemini', 'Claude', 'Canva', 'Scratch', 'Construct', 'GDevelop', 'Unity', 'Godot', 'Articulate Storyline', 'iSpring', 'Lumi', 'Smart Apps Creator', 'Genially', 'Wordwall', 'Lainnya'];
   const LISENSI = {
     'by-nc-sa': 'Boleh dipakai dan diubah untuk tujuan nonkomersial, dengan menyebut nama pembuat (CC BY-NC-SA)',
     'by-nc-nd': 'Boleh dipakai, tidak boleh diubah, dengan menyebut nama pembuat (CC BY-NC-ND)',
