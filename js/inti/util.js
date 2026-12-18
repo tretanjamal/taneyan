@@ -55,19 +55,28 @@
   const tautanBagikan = (k) => new URL(ke('k/' + k.id + '/'), location.href).href;
   /* halaman bagikan dipakai bila sudah dibuat; karya yang baru saja terbit memakai alamat biasa dulu */
   const tautanTerbaik = (k) => (S.adaBagikan(k.id) ? tautanBagikan(k) : tautanKarya(k));
-  const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautan || tautanTerbaik(k)}`);
+  const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${namaRapi(k.guru.nama)}, ${k.guru.sekolah}\n\n${tautan || tautanTerbaik(k)}`);
   /* berapa kali halaman karya dibuka */
   const dilihat = (k) => `<span class="dilihat">${ikon('mata')}${angka(k.dilihat || 0)}x dikunjungi</span>`;
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
-  const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
+  /* nama guru dirapikan hanya saat ditampilkan, data aslinya tetap: huruf besar semua jadi huruf judul, gelar sesudah koma diseragamkan */
+  const GELAR = { PD: 'Pd', SI: 'Si', AG: 'Ag', GR: 'Gr', SOS: 'Sos', KOM: 'Kom', HUM: 'Hum', KES: 'Kes', PSI: 'Psi', SD: 'SD', PAUD: 'PAUD', AUD: 'AUD' };
+  function namaRapi(s) {
+    const [n, ...g] = String(s || '').trim().replace(/\s+/g, ' ').replace(/[\s.]+S,\s*Pd/i, ', S.Pd').split(',').map((x) => x.trim()), besar = n === n.toUpperCase(), kecil = n === n.toLowerCase();
+    const nama = besar || kecil ? n.toLowerCase().replace(/(^|[\s.\-(])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : n;
+    return [nama, ...g.filter(Boolean).map((x) => x.replace(/\.\s+/g, '.').replace(/\.$/, '').split('.').map((y) => GELAR[y.toUpperCase()] || y).join('.'))].filter(Boolean).join(', ');
+  }
+  /* angka di panel profil guru dan sekolah; yang masih nol tidak ditampilkan */
+  const lencanaAngka = (l) => `<p class="lencana-angka">${l.filter((x) => x[0]).map(([n, t]) => `<span><b>${angka(n)}</b>${t}</span>`).join('')}</p>`;
+  const foto = (k) => `<span class="foto\" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   /* kartu testimoni di beranda dan di dashboard; gambar: foto yang baru dipilih admin, belum tersimpan */
   const testimoni = (x, gambar) => `<figure class="testi${x.isi.length < 110 ? ' singkat' : ''}"><blockquote>${esc(x.isi)}</blockquote><figcaption><span class="foto" aria-hidden="true">${esc(inisial(x.nama))}${gambar ? `<img src="${esc(gambar)}" alt="">` : /^s\d+$/.test(x.foto || '') ? `<img data-sampul="T:${esc(x.id)}" data-versi="${esc(x.foto)}" alt="" hidden>` : ''}</span><span><strong>${esc(x.nama)}</strong>${x.peran ? `<span>${esc(x.peran)}</span>` : ''}</span></figcaption></figure>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
   /* isi kartu karya: sampul melengkung bergaris warna mapel, foto guru di tengah lengkungan; dipakai juga oleh pratinjau di formulir kirim */
-  const isiKartu = (k, f, kunjungan) => `<span class="kartu-atas" style="${Grafis.warnaMapel(k.mapel)}">${Grafis.sampul(k)}</span>${f}<span class="kartu-isi"><strong>${esc(k.judul)}</strong><span class="kartu-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><span class="kartu-guru"><b>${esc(k.guru.nama)}</b>${esc(k.guru.sekolah)}</span></span><span class="kartu-bawah"><span class="jenis j-${k.jenis}">${ikon(k.jenis)}${k.jenis === 'gim' ? 'Interaktif' : D.JENIS[k.jenis].pendek}</span>${kunjungan}</span>`;
-  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${isiKartu(k, foto(k), `<span class="dilihat" title="Dikunjungi ${angka(k.dilihat || 0)} kali">${ikon('mata')}${angka(k.dilihat || 0)}x<span class="sr"> dikunjungi</span></span>`)}</a>`);
+  const isiKartu = (k, f, kunjungan) => `<span class="kartu-atas" style="${Grafis.warnaMapel(k.mapel)}">${Grafis.sampul(k)}</span>${f}<span class="kartu-isi"><strong>${esc(k.judul)}</strong><span class="kartu-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><span class="kartu-guru"><b>${esc(namaRapi(k.guru.nama))}</b>${esc(k.guru.sekolah)}</span></span><span class="kartu-bawah"><span class="jenis j-${k.jenis}">${ikon(k.jenis)}${k.jenis === 'gim' ? 'Interaktif' : D.JENIS[k.jenis].pendek}</span>${kunjungan}</span>`;
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${isiKartu(k, foto(k), !k.dilihat ? '' : `<span class="dilihat" title="Dikunjungi ${angka(k.dilihat || 0)} kali">${ikon('mata')}${angka(k.dilihat || 0)}x<span class="sr"> dikunjungi</span></span>`)}</a>`);
   /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto.
      Sampul yang bentuknya bukan 8:5 tidak dipotong: gambarnya utuh di tengah, sisanya diisi warna gambar itu yang dikaburkan. */
   async function kecilkan(f, persegi) {
@@ -159,5 +168,5 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
+  window.U = { akar, namaRapi, lencanaAngka, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
 })();

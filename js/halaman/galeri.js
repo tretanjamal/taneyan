@@ -2,7 +2,7 @@
 Kerangka.publik(function () {
   'use strict';
   const { $, esc, param, kosong } = U, l = S.galeri(), t = S.terbit().slice().sort((a, b) => a.judul.localeCompare(b.judul));
-  const akun = S.kontributor(), p = akun && akun.profil, label = (k) => `${k.judul} (${k.guru.nama})`;
+  const akun = S.kontributor(), p = akun && akun.profil, label = (k) => `${k.judul} (${U.namaRapi(k.guru.nama)})`;
   const dipilih = t.find((k) => k.id === param.get('karya'));
   $('#wadah').innerHTML = `${l.length ? Galeri.kisi(l) : kosong('Belum ada foto', 'Foto pertama bisa datang dari kelas Bapak/Ibu. Pilih karya yang dipakai, lalu unggah fotonya di bawah.')}
     <form class="panel-unggah formulir" id="unggah" novalidate><h2>Unggah foto kelas</h2>

@@ -62,6 +62,10 @@ Kerangka.publik(function () {
     r.addEventListener('mouseenter', buka); r.addEventListener('focus', buka); r.addEventListener('mouseleave', tutup); r.addEventListener('blur', tutup);
   });
 
+  /* HP: kotak cari di kepala halaman baru muncul setelah kotak cari besar lewat */
+  const cariBesar = $('.cari-besar');
+  if (cariBesar && 'IntersectionObserver' in window) new IntersectionObserver(([x]) => { const a = $('.cari-kepala'); if (a) a.classList.toggle('tampil', !x.isIntersecting); }, { rootMargin: '-62px 0px 0px' }).observe(cariBesar);
+
   Object.keys(D.JENIS).forEach((j) => { isi('n-' + j, `<b>${U.angka(t.filter((k) => k.jenis === j).length)}</b> karya`); });
 
   /* pilihan kurator diacak setiap halaman dibuka, supaya semua karya bergantian menonjol; yang terakhir tampil besar tidak langsung berulang */
@@ -69,7 +73,7 @@ Kerangka.publik(function () {
   for (let i = pilihan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pilihan[i], pilihan[j]] = [pilihan[j], pilihan[i]]; }
   try { if (pilihan.length > 1 && pilihan[0].id === sessionStorage.getItem('taneyan.sorotan')) pilihan.push(pilihan.shift()); if (pilihan[0]) sessionStorage.setItem('taneyan.sorotan', pilihan[0].id); } catch (x) { /* penyimpanan ditutup */ }
   const u = pilihan[0];
-  const sorot = (k, kelas) => U.bungkus(k, `<a class="sorot${kelas}" style="${Grafis.warnaMapel(k.mapel)}" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="sorot-isi"><span class="sorot-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><h3>${esc(k.judul)}</h3><span class="sorot-guru">${U.foto(k)}<span><b>${esc(k.guru.nama)}</b><span class="sorot-sekolah">${esc(k.guru.sekolah)}</span></span></span></span></a>`);
+  const sorot = (k, kelas) => U.bungkus(k, `<a class="sorot${kelas}" style="${Grafis.warnaMapel(k.mapel)}" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="sorot-isi"><span class="sorot-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><h3>${esc(k.judul)}</h3><span class="sorot-guru">${U.foto(k)}<span><b>${esc(U.namaRapi(k.guru.nama))}</b><span class="sorot-sekolah">${esc(k.guru.sekolah)}</span></span></span></span></a>`);
   if (u) isi('pilihan', sorot(u, ' besar') + (pilihan.length > 1 ? `<div class="sorot-lain">${pilihan.slice(1, 5).map((k) => sorot(k, '')).join('')}</div>` : ''));
   else $('#bagian-pilihan').hidden = true;
 
@@ -119,7 +123,7 @@ Kerangka.publik(function () {
     .sort((a, b) => b.n - a.n || b.pakai - a.pakai || a.l[0].guru.nama.localeCompare(b.l[0].guru.nama)).slice(0, 8);
   if (guru.length >= 3) {
     $('#bagian-guru').hidden = false;
-    const barisGuru = guru.map((g, i) => { const k = g.l[0], isiKartu = `<span class="gp-foto">${U.foto(k)}<span class="gp-urut"><span class="sr">Peringkat </span>${i + 1}</span></span><span class="gp-isi"><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}, ${esc(k.guru.kecamatan)}</span></span><span class="gp-angka"><b>${g.n}</b><span>karya</span></span>`;
+    const barisGuru = guru.map((g, i) => { const k = g.l[0], isiKartu = `<span class="gp-foto">${U.foto(k)}<span class="gp-urut"><span class="sr">Peringkat </span>${i + 1}</span></span><span class="gp-isi"><strong>${esc(U.namaRapi(k.guru.nama))}</strong><span>${esc(k.guru.sekolah)}, ${esc(k.guru.kecamatan)}</span></span><span class="gp-angka"><b>${g.n}</b><span>karya</span></span>`;
       return `<li>${k.kreator ? `<a href="${ke('halaman/kreator.html', { id: k.kreator })}">${isiKartu}</a>` : `<div>${isiKartu}</div>`}</li>`; });
     isi('guru-produktif', `<ol class="gp-podium">${barisGuru.slice(0, 3).join('')}</ol>${barisGuru.length > 3 ? `<ol class="gp-lain" start="4">${barisGuru.slice(3).join('')}</ol>` : ''}`);
   }
@@ -128,8 +132,9 @@ Kerangka.publik(function () {
   isi('mapel', Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, x]) => `<a href="${ke('halaman/jelajah.html', { mapel: m })}" style="${Grafis.warnaMapel(m)}">${Grafis.motifMapel(m)}<strong>${esc(m)}</strong><span>${x} karya</span></a>`).join(''));
   /* galeri: foto karya dipakai di ruang kelas, dikirim siapa saja dan disetujui admin */
   const gl = S.galeri().slice(0, 8);
-  $('#galeri-kisi').innerHTML = gl.length ? Galeri.kisi(gl) : `<div class="kosong kecil"><p>Belum ada foto. Jadilah yang pertama membagikan suasana kelas saat karya Taneyan dipakai.</p></div>`;
-  Galeri.pasang($('#galeri-kisi'), gl);
+  if (gl.length) { $('#galeri-kisi').innerHTML = Galeri.kisi(gl); Galeri.pasang($('#galeri-kisi'), gl); }
+  /* belum ada foto: cukup satu baris ajakan */
+  else isi('bagian-galeri', `<div class="ajak-foto"><span>${ikon('gambar')}</span><h2>Karya Taneyan dipakai di kelas?<small>Bagikan fotonya, jadilah yang pertama.</small></h2><a class="tbl utama" href="halaman/galeri.html#unggah">Unggah foto</a></div>`);
 
   /* testimoni dari admin (dashboard > Testimoni), digeser dengan panah, jari, tarikan mouse, atau papan ketik */
   const wt = $('#testimoni'), panah = $('#testi-panah');

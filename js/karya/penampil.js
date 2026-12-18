@@ -42,7 +42,7 @@
     const t = tanam(u), x = urlAman(u);
     if (!t || (t.yt && !location.protocol.startsWith('http'))) { wadah.className = 'panggung luar'; wadah.innerHTML = luar(u, k.jenis === 'video' ? 'Tonton video' : 'Buka karya'); return; }
     const kotak = document.createElement('div'), bar = document.createElement('div');
-    kotak.className = 'panggung ' + (t.video ? 'video' : 'gim');
+    kotak.className = 'panggung ' + (t.video ? 'video' : 'gim') + (/(^|\.)(canva\.com|scratch\.mit\.edu|wordwall\.net|lumi\.education)$/.test(x.hostname) || /docs\.google\.com\/presentation/.test(t.src) ? ' mendatar' : '');
     if (t.berkas) { const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = t.src; kotak.append(v); } else {
       const f = document.createElement('iframe'), asal = new URL(t.src).origin === location.origin;
       f.title = k.judul; f.allow = 'fullscreen; encrypted-media; picture-in-picture; autoplay'; f.allowFullscreen = true; f.referrerPolicy = t.yt ? 'strict-origin-when-cross-origin' : 'no-referrer';
@@ -58,7 +58,9 @@
   async function tampil(wadah, k, tinjau) {
     const i = k.isi;
     /* tanpa allow-same-origin: isi karya tidak bisa membaca data portal */
-    const bingkai = (html) => { const f = document.createElement('iframe'); f.title = k.judul; f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); f.srcdoc = html; wadah.className = 'panggung ' + k.jenis; wadah.replaceChildren(f); };
+    const bingkai = (html) => { const f = document.createElement('iframe'); f.title = k.judul; f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); const kecil = innerWidth <= 760 && k.jenis === 'gim';
+      if (kecil) addEventListener('message', (e) => { if (e.source === f.contentWindow && e.data && e.data.taneyanUkur === 'mendatar') wadah.classList.add('mendatar'); });
+      f.srcdoc = kecil ? sisip(html, PENGUKUR) : html; wadah.className = 'panggung ' + k.jenis; wadah.replaceChildren(f); };
     if (i.sumber === 'bawaan') return bingkai(k.jenis === 'gim' ? Gim.gim(i) : Gim.video(i));
     if (i.sumber === 'formulir') { wadah.className = 'lembar'; wadah.innerHTML = dokumen(k); return; }
     if (i.sumber === 'tautan') {
@@ -78,7 +80,14 @@
 addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName)return;k({galat:String(e.message||'')})},true);
 addEventListener('unhandledrejection',function(e){k({galat:String(e.reason&&e.reason.message||e.reason||'')})});
 addEventListener('load',function(){setTimeout(function(){var b=document.body;k({selesai:1,kosong:!b||(!b.innerText.trim()&&!b.querySelector('canvas,svg,img,video,iframe,object,input'))})},1500)})})()<\/script>`;
-  const sisip = (h) => { const m = /<head[^>]*>/i.exec(h) || /<html[^>]*>/i.exec(h) || /<!doctype[^>]*>/i.exec(h); return m ? h.slice(0, m.index + m[0].length) + PENGINTAI + h.slice(m.index + m[0].length) : PENGINTAI + h; };
+  /* di HP, karya mendatar yang diperkecil menyisakan bidang kosong besar di atas dan bawahnya. Pengukur ini melapor supaya bingkainya dipendekkan;
+     karya yang mengisi layar ke bawah tetap memakai bingkai tinggi. Berhenti begitu karyanya disentuh. */
+  const PENGUKUR = `<script>(function(){var s=0;addEventListener('pointerdown',function(){s=1},true);
+var u=function(){if(s)return;var w=innerWidth,h=innerHeight,d=document,l=d.elementFromPoint(3,3),xs=[.12,.3,.5,.7,.88];if(!l||l!==d.elementFromPoint(w-3,h-3))return;
+var sama=function(y){return xs.every(function(x){return d.elementFromPoint(w*x,y)===l})},a=3,b=h-3;while(a<h/2&&sama(a))a+=4;while(b>h/2&&sama(b))b-=4;
+if(b>a&&b-a<w*.68&&a+h-b>h*.3)parent.postMessage({taneyanUkur:'mendatar'},'*')};
+addEventListener('load',function(){setTimeout(u,900);setTimeout(u,2800)})})()<\/script>`;
+  const sisip = (h, skrip = PENGINTAI) => { const m = /<head[^>]*>/i.exec(h) || /<html[^>]*>/i.exec(h) || /<!doctype[^>]*>/i.exec(h); return m ? h.slice(0, m.index + m[0].length) + skrip + h.slice(m.index + m[0].length) : skrip + h; };
   const PENYIMPANAN = /localStorage|sessionStorage|indexedDB|cookie|sandbox/i;
   async function ujiHtml(wadah, k, berkas) {
     const html = await berkas.text(), d = new DOMParser().parseFromString(html, 'text/html'), lokal = (u) => u && !/^(data:|blob:|https?:|\/\/|#|about:|javascript:)/i.test(u.trim());
