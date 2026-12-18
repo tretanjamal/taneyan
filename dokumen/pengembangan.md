@@ -33,3 +33,13 @@ node alat/buat-aset.js       Buat ulang logo, ilustrasi, dan PROMPT-GAMBAR.md
 ## Data yang bisa disambungkan
 
 Jumlah guru, sekolah, dan murid per kecamatan tersedia di portal data terbuka Kabupaten Sampang (ckan.sampangkab.go.id). Data itu bisa menjadi dasar target tiap kecamatan.
+
+## Salinan statis dan gambar WhatsApp
+
+Saat situs diterbitkan, `alat/halaman-bagikan.mjs` membuat `k/<ID>/index.html` (pratinjau WhatsApp), `data/daftar.json`, `k/<ID>/karya.json`, `k/<ID>/isi-<waktu terbit>.json` (berkas karya), dan semua gambar di `k/g/`. Pengunjung melihat salinan ini dulu, lalu data terbaru diambil dari Apps Script di belakang. Berkasnya tidak disimpan di repo.
+
+Karya yang baru disetujui belum punya halaman bagikan sampai situs terbit lagi. `node alat/perlu-terbit.mjs` mencetak `ya` bila data sudah berubah sejak terbit terakhir. Agar situs terbit sendiri begitu admin menyetujui karya, isi Script Property `GITHUB_TOKEN` di Apps Script dengan token fine-grained GitHub: hanya repo yukmain, izin Actions read and write.
+
+## Email otomatis
+
+`Surel.gs` mengirim email ke guru saat karya terbit dan saat menjadi Pilihan Kurator, dan ke admin saat ada karya atau foto galeri yang menunggu. Alamat admin diatur di Pengaturan; bila kosong dipakai email akun admin yang aktif. Kuota Gmail biasa sekitar 100 email per hari.

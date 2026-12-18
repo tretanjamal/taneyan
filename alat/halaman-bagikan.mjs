@@ -108,7 +108,7 @@ for (const k of karya) {
 /* berkas unggahan (kebanyakan gim HTML kecil) ikut disalin supaya karya langsung terbuka. Disimpan sebagai JSON, bukan halaman HTML,
    jadi tidak pernah berjalan di luar bingkai terkunci. Yang sudah ada di situs lama dipakai ulang; sisanya diambil dari server
    paling lama BATAS_BERKAS, yang belum sempat akan dibuka lewat server seperti biasa. */
-const MAKS_STATIS = 3 * 1048576, BATAS_BERKAS = Date.now() + 150000;
+const MAKS_STATIS = 16 * 1048576, BATAS_BERKAS = Date.now() + 150000;
 const punyaBerkas = new Set();
 async function salinBerkas(k) {
   const nama = `isi-${Number(k.tglTerbit) || 0}.json`; let teks = '';
