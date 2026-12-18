@@ -1,11 +1,11 @@
 /* Daftar sekolah resmi (Data Referensi Kemendikdasmen) untuk isian data diri dan pemantauan di dashboard.
-   Datanya (js/data/sekolah.js, sekitar 130 KB) baru dimuat saat dibutuhkan. */
+   Datanya (js/data/sekolah.js, sekitar 190 KB) baru dimuat saat dibutuhkan. */
 (function () {
   'use strict';
-  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'], SMA: ['SMA', 'SMK', 'MA', 'SMALB', 'SPK SMA', 'PDF Ulya', 'SPM Ulya'] };
+  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'], SMA: ['SMA', 'SMK', 'MA', 'SMALB', 'SLB', 'SPK SMA', 'PDF Ulya', 'SPM Ulya'] };
   const jenjang = (b) => Object.keys(BENTUK).find((j) => BENTUK[j].includes(b)) || '';
   /* Ejaan yang hanya beda huruf besar, spasi, tanda baca, "Negeri" atau awalan UPTD dianggap sama. */
-  const kunci = (s) => String(s || '').toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
+  const kunci = (s) => String(s || '').toLowerCase().replace(/\b(tk|sd|smp|mi|mts|sma|smk|ma|slb)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
   let semua = null, peta = null, janji = null;
 
   function siapkan() {
@@ -16,7 +16,8 @@
   const muat = () => janji || (janji = (window.SEKOLAH ? Promise.resolve() : U.skrip('js/data/sekolah.js')).then(siapkan).catch((e) => { janji = null; throw e; }));
   /* Sekolah resmi yang cocok dengan tulisan guru. Bila namanya ada di beberapa kecamatan, dipilih yang sekecamatan. */
   function cari(nama, kec) {
-    const l = peta && peta.get(kunci(nama));
+    /* daftar resmi menulis swasta sebagai SMAS, SMKS, dan MAS, sedangkan guru biasa menulis SMA, SMK, dan MA */
+    const l = peta && (peta.get(kunci(nama)) || peta.get(kunci(String(nama || '').replace(/^\s*(sma|smk|ma)\s+/i, '$1s '))));
     if (!l) return null;
     return l.find((s) => s.kecamatan === kec) || (l.length === 1 ? l[0] : null);
   }
@@ -70,7 +71,7 @@
     const l = diKecamatan(kec).map((s) => [nilai(s), s]).filter(([v]) => v > 0).sort((x, y) => y[0] - x[0]);
     return l.length ? l[0][1] : null;
   }
-  const UMUM = new Set(['uptd', 'tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'negeri', 'swasta', 'satu', 'atap']);
+  const UMUM = new Set(['uptd', 'tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'sma', 'sman', 'smas', 'smk', 'smkn', 'smks', 'ma', 'man', 'mas', 'slb', 'slbn', 'negeri', 'swasta', 'satu', 'atap']);
 
   window.Sekolah = { muat, cari, kunci, jenjang, diKecamatan, pasang, semua: () => semua || [], diambil: () => (window.SEKOLAH || {}).diambil || '' };
 })();

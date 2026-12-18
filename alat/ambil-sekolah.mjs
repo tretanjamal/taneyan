@@ -22,7 +22,7 @@ async function unduh() {
   const kec = [...kab.matchAll(/href="\/satpen\/dikdas\/(0527\d\d)\/3[^"]*">([^<]*)</g)].map((m) => [m[1], teks(m[2]).replace(/^Kec\.\s*/, '')]);
   if (kec.length !== 14) throw new Error('Jumlah kecamatan tidak 14: ' + kec.length);
   const hasil = [];
-  for (const [kode, nama] of kec) for (const [jalur, jl] of [['dikdas', 'jf'], ['paud', 'jf'], ['paud', 'jnf']]) {
+  for (const [kode, nama] of kec) for (const [jalur, jl] of [['dikdas', 'jf'], ['dikmen', 'jf'], ['paud', 'jf'], ['paud', 'jnf']]) {
     const h = await ambil(`${H}${jalur}/${kode}/3?jalur=${jl}&status=all`);
     const tb = (h.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/) || [])[1] || '';
     const rows = [...tb.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => teks(c[1])));

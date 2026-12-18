@@ -231,11 +231,15 @@ function wajib_(v, maks, label) {
 function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 
 /* Ejaan baku nama sekolah negeri: "UPTD TKN ...", "UPTD SDN PAMOLAAN 2", "UPTD SMPN ...". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
-   "UPTDN Pamolaan 2", dan sejenisnya. UPTD hanya untuk sekolah negeri: nama yang tidak jelas negeri (madrasah, KB, sekolah swasta) dibiarkan tanpa UPTD. */
+   "UPTDN Pamolaan 2", dan sejenisnya. UPTD hanya untuk sekolah negeri: nama yang tidak jelas negeri (madrasah, KB, sekolah swasta) dibiarkan tanpa UPTD.
+   SMA, SMK, MA, dan SLB bukan di bawah kabupaten, jadi negerinya pun tanpa UPTD: "SMAN 1 SAMPANG". */
 function bakuSekolah_(v) {
   var asli = teks_(v).replace(/\s+/g, ' '), u = asli.toUpperCase(), uptd = false, jenjang = '';
   var m = /^UPTD?N?(?![A-Z])\.?\s*/.exec(u);
   if (m) { uptd = true; u = u.slice(m[0].length); }
+  m = /^(SMA|SMK|MA|SLB)\s*\.?\s*(N|NEGERI)(?![A-Z])\.?\s*/.exec(u);
+  if (m && u.length > m[0].length) return m[1] + 'N ' + u.slice(m[0].length).replace(/([A-Z])(\d)/g, '$1 $2').trim();
+  if (uptd && /^(SMA|SMK|MA|SLB)S?(?![A-Z])/.test(u)) return asli.slice(asli.length - u.length);
   m = /^(TK|SD|SMP)\s*\.?\s*(N|NEGERI)(?![A-Z])\.?\s*/.exec(u) || (uptd && /^(TK|SD|SMP)(?![A-Z])\.?\s*/.exec(u));
   if (m) { jenjang = m[1]; u = u.slice(m[0].length); }
   if (!jenjang && !uptd) return asli;
@@ -1079,7 +1083,7 @@ function statistik_() {
 
 /* Sama dengan Sekolah.kunci di portal: huruf besar, spasi, tanda baca, "Negeri", dan awalan UPTD diabaikan. */
 function kunciSekolah_(s) {
-  return teks_(s).toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
+  return teks_(s).toLowerCase().replace(/\b(tk|sd|smp|mi|mts|sma|smk|ma|slb)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
 }
 /* Mengganti nama sekolah di profil akun guru dan di semua karyanya sekaligus.
    Yang diganti hanya tulisan yang sama (menurut kunciSekolah_) di kecamatan yang sama. */

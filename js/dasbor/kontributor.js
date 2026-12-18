@@ -33,7 +33,7 @@ Admin Taneyan`;
   const BUKAN = 'taneyan.bukanGanda', bukanLama = () => { try { return JSON.parse(localStorage.getItem(BUKAN)) || []; } catch (e) { return []; } };
   const bukan = () => (data.bukanGanda || []).concat(bukanLama());
   const rapiNama = (n) => String(n || '').split(',')[0].toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
-  const rapiSekolah = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(uptd)?(sdn|smpn|sd|smp|tk|ra|mi|mts)/, '');
+  const rapiSekolah = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(uptd)?(sdn|smpn|sman|smkn|sd|smp|sma|smk|tk|ra|mi|mts)/, '');
   const jarak = (a, b) => { const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[b.length]; };
   /* alasan dua akun dianggap satu orang, atau '' */
   const mirip = (a, b) => {

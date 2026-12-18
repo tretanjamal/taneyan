@@ -27,9 +27,9 @@ Kerangka.dasbor(async function (akun) {
     const r = rapikan.get(kn) || { id: 'r' + rapikan.size, nama: k.guru.sekolah, kec: k.guru.kecamatan, resmi: s, guru: new Set(), karya: 0 };
     r.guru.add(k.guru.nama); r.karya++; rapikan.set(kn, r);
   });
-  const kata = (t) => String(t).toLowerCase().replace(/\b(tk|sd|smp|mi|mts)\s*\.?\s*negeri\b/g, '$1n').replace(/\./g, ' ').split(/[^a-z0-9]+/).filter((x) => x && x !== 'uptd');
+  const kata = (t) => String(t).toLowerCase().replace(/\b(tk|sd|smp|mi|mts|sma|smk|ma|slb)\s*\.?\s*negeri\b/g, '$1n').replace(/\./g, ' ').split(/[^a-z0-9]+/).filter((x) => x && x !== 'uptd');
   /* saran memakai kata khas (nama desa atau yayasan); kata umum seperti SDN atau angka hanya penentu urutan */
-  const UMUM = new Set(['tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'negeri', 'swasta', 'satu', 'atap']);
+  const UMUM = new Set(['tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'sma', 'sman', 'smas', 'smk', 'smkn', 'smks', 'ma', 'man', 'mas', 'slb', 'slbn', 'negeri', 'swasta', 'satu', 'atap']);
   const saran = (r) => {
     const a = kata(r.nama), khas = a.filter((x) => !UMUM.has(x) && !/^\d+$/.test(x));
     const nilai = (s) => { const b = kata(s.nama), k = khas.filter((x) => b.includes(x)).length; return k ? k * 10 + a.filter((x) => b.includes(x)).length - Math.abs(a.length - b.length) / 10 : 0; };
@@ -47,7 +47,7 @@ Kerangka.dasbor(async function (akun) {
 
   const ubin = (judul, l) => { const n = l.filter(ada).length; return `<div><dt>${judul}</dt><dd>${angka(n)} <small>dari ${angka(l.length)}</small></dd><dd class="kpi-ket">${persen(n, l.length)}% sudah berkontribusi</dd></div>`; };
   const kpi = `<dl class="kpi kpi-sekolah">${ubin('Semua sekolah', semua)}${Object.keys(D.JENJANG).map((j) => ubin(D.JENJANG[j].nama, semua.filter((s) => s.jenjang === j))).join('')}${ubin('Sekolah negeri', semua.filter((s) => s.negeri))}${ubin('Sekolah swasta', semua.filter((s) => !s.negeri))}</dl>`;
-  const sumber = `<p class="sumber-data">Sumber daftar sekolah: Data Referensi Kemendikdasmen (referensi.data.kemendikdasmen.go.id), diambil ${tgl(Sekolah.diambil())}. ${angka(semua.length)} satuan pendidikan PAUD, SD, dan SMP sederajat, negeri dan swasta.</p>`;
+  const sumber = `<p class="sumber-data">Sumber daftar sekolah: Data Referensi Kemendikdasmen (referensi.data.kemendikdasmen.go.id), diambil ${tgl(Sekolah.diambil())}. ${angka(semua.length)} satuan pendidikan PAUD, SD, SMP, dan SMA sederajat, negeri dan swasta.</p>`;
 
   main.innerHTML = kepala('Sebaran sekolah', `${angka(ikut.size)} dari ${angka(semua.length)} sekolah resmi sudah punya guru yang mengirim karya.`, `<button class="tbl" type="button" id="sasaran">${ikon('cetak')}Cetak daftar sasaran</button><button class="tbl" type="button" id="unduh">${ikon('unduh')}Unduh CSV</button>`) + kpi
     + `<form class="saring-dasbor" id="saring"><label>Jenjang<select name="jenjang">${opsi(Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), f.jenjang, 'Semua jenjang')}</select></label>
