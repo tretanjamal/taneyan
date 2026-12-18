@@ -481,6 +481,20 @@ uji('galeri kelas: foto tampil setelah disetujui, bisa dihapus tuntas', () => {
   assert.deepEqual(ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'hapus' })), []); assert.ok(!baris('Sampul').some((x) => x[0] === id));
   for (let i = 0; i < 5; i++) ok(kirim('kirimGaleri', f)); galat(kirim('kirimGaleri', f), 'sibuk'); galat(kirim('putuskanGaleri', { token: buat('kur', 'kurator', ['SD']), id: g.id, status: 'tampil' }), 'akses');
 });
+uji('lokasi dari akun guru memakai kecamatannya', () => {
+  for (const l of [{ negara: 'ID', wilayah: 'East Java', kota: 'Sampang', akun: true, kecamatan: 'Omben' }, { negara: 'ID', akun: true, kecamatan: 'Ngawur|<b>' }]) ok(kirim('kunjung', { perangkat: klien(), lokasi: l }));
+  const b = Object.values(ok(kirim('lokasi', { token: admin() })).bulan)[0]; assert.equal(b['ID|East Java|Sampang|@Omben'], 1); assert.equal(b['ID|East Java|Sampang|@'], 1);
+});
+uji('kunjungan lama disebar sekali ke Kabupaten Sampang menurut tanggal terbit', () => {
+  const hari = (n) => new Date(Date.now() + 7 * 36e5 - n * 864e5).toISOString().slice(0, 10), a = daftarBaru(), b = daftarBaru(); s.simpanan.prop ||= {};
+  for (const [k, n] of [[a, 10], [b, 4]]) { setel('Karya', k.id, 'status', 'terbit'); setel('Karya', k.id, 'terbit', hari(n) + ' 08:00:00'); }
+  setel('Karya', a.id, 'dilihat', '40'); setel('Karya', b.id, 'dilihat', '20');
+  Object.assign(s.simpanan.prop, { PENGUNJUNG: '1003', PENGUNJUNG_LAMA: '60', PENGUNJUNG_SEJAK: hari(10), LOKASI_SEJAK: hari(1), ['LOKASI_' + hari(1).slice(0, 7)]: JSON.stringify({ 'ID|East Java|Surabaya': 3, ['#' + hari(1).slice(8)]: 3 }) }); delete s.simpanan.prop.LOKASI_LAMA;
+  for (let i = 0; i < 2; i++) ok(kirim('kunjung', { perangkat: klien(), lokasi: { negara: 'ID', wilayah: 'East Java', kota: 'Surabaya' } }));
+  const h = ok(kirim('lokasi', { token: admin() })), semua = (o) => Object.values(o).flatMap((x) => Object.values(x)).reduce((x, y) => x + y, 0), per = (n) => h.harian[hari(n).slice(0, 7)][hari(n).slice(8)] || 0;
+  assert.equal(semua(h.bulan), 1005); assert.equal(semua(h.harian), 1005); assert.equal(Object.values(h.bulan).reduce((x, y) => x + (y['ID|East Java|Sampang'] || 0), 0), 1000);
+  assert.ok(per(10) > 0 && per(2) > per(10)); assert.equal(per(1), 3); assert.equal(per(0), 2);
+});
 uji('lokasi pengunjung dijumlahkan per kota tanpa identitas, hanya untuk admin', () => {
   const p = klien(), sp = { negara: 'ID', wilayah: 'East Java', kota: 'Sampang' }; for (const l of [sp, sp, { negara: 'ID', wilayah: 'East Java', kota: 'Sura|baya<b>' }, null, { negara: 'xx' }, 'ngawur']) ok(kirim('kunjung', { perangkat: p, lokasi: l }));
   galat(kirim('lokasi', { token: buat('pim', 'pimpinan') }), 'akses'); const h = ok(kirim('lokasi', { token: admin() })); assert.ok(h.sejak); const b = Object.values(h.bulan); assert.equal(b.length, 1);

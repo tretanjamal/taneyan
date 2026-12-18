@@ -1070,6 +1070,7 @@ function kunjung_(m) {
   batas_('kunjung', 3000, 600);
   return kunci_(function () {
     awaliPengunjung_(p);
+    awaliLokasi_(p);
     p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + 1));
     if (!p.getProperty('PENGUNJUNG_SEJAK')) p.setProperty('PENGUNJUNG_SEJAK', hariIni_());
     catatLokasi_(p, m.lokasi);
@@ -1083,6 +1084,8 @@ function catatLokasi_(p, l) {
     l = l && typeof l === 'object' ? l : {};
     var rapi = function (v) { return bersih_(v, 40).replace(/[|<>"\\]/g, ''); }, negara = /^[A-Z][A-Z0-9]$/.test(teks_(l.negara)) ? teks_(l.negara) : '';
     var nama = 'LOKASI_' + hariIni_().slice(0, 7), isi = json_(p.getProperty(nama), {}), k = negara ? negara + '|' + rapi(l.wilayah) + '|' + rapi(l.kota) : '||';
+    /* guru dan petugas yang sedang masuk: kecamatannya pasti, dari sekolah di akunnya */
+    if (l.akun === true) k = 'ID|East Java|Sampang|@' + (MASTER.kecamatan.indexOf(teks_(l.kecamatan)) >= 0 ? teks_(l.kecamatan) : '');
     if (!isi[k] && JSON.stringify(isi).length > 8000) k = isi[negara + '||'] || JSON.stringify(isi).length < 8600 ? negara + '||' : '||';
     isi[k] = (isi[k] || 0) + 1;
     var h = '#' + hariIni_().slice(8); isi[h] = (isi[h] || 0) + 1; // kunjungan per tanggal
@@ -1101,6 +1104,36 @@ function lokasi_() {
     h.bulan[b] = kota; h.harian[b] = hari;
   });
   return h;
+}
+/* Sekali saja: kunjungan sebelum lokasi dicatat dimasukkan ke Kabupaten Sampang (keputusan pemilik situs, Desember 2026)
+   dan disebar ke tanggal-tanggal sebelumnya, sebanding dengan karya yang sudah terbit dan seberapa sering karya itu dibuka.
+   Rinciannya disimpan di LOKASI_LAMA supaya bisa ditelusuri atau dibatalkan. */
+function awaliLokasi_(p) {
+  if (p.getProperty('LOKASI_LAMA') !== null) return;
+  try {
+    var semua = p.getProperties(), tercatat = 0, HARI = 864e5, ubah = {}, sebar = {};
+    var tglTeks = function (t) { return Utilities.formatDate(new Date(t), ZONA, 'yyyy-MM-dd'); }, siang = function (s) { return new Date(s + 'T12:00:00+07:00').getTime(); };
+    Object.keys(semua).forEach(function (n) { if (!/^LOKASI_\d{4}-\d{2}$/.test(n)) return; var isi = json_(semua[n], {}); Object.keys(isi).forEach(function (x) { if (x.charAt(0) !== '#') tercatat += isi[x]; }); });
+    var sisa = (Number(semua.PENGUNJUNG) || 0) - tercatat, akhir = siang(semua.LOKASI_SEJAK || hariIni_()) - HARI, bobot = {}, jumlah = 0;
+    if (sisa > 0) {
+      semua_().forEach(function (k) {
+        if (!k.tglTerbit) return;
+        var awal = siang(tglTeks(k.tglTerbit)), n = Math.round((akhir - awal) / HARI) + 1;
+        for (var i = 0; i < n && i < 400; i++) { var t = tglTeks(awal + i * HARI), b = ((k.dilihat || 0) + 1) / n; bobot[t] = (bobot[t] || 0) + b; jumlah += b; }
+      });
+      if (!jumlah) { bobot[tglTeks(akhir)] = 1; jumlah = 1; }
+      /* pembulatan: sisa pecahan terbesar mendapat tambahan satu, jadi jumlahnya tepat */
+      var l = Object.keys(bobot).map(function (t) { var x = sisa * bobot[t] / jumlah; return { t: t, n: Math.floor(x), p: x - Math.floor(x) }; }), kurang = sisa - l.reduce(function (a, x) { return a + x.n; }, 0);
+      l.sort(function (a, b) { return b.p - a.p || (a.t < b.t ? -1 : 1); }).forEach(function (x, i) { if (i < kurang) x.n++; if (x.n) sebar[x.t] = x.n; });
+      Object.keys(sebar).forEach(function (t) {
+        var nama = 'LOKASI_' + t.slice(0, 7), isi = ubah[nama] || (ubah[nama] = json_(semua[nama], {})), h = '#' + t.slice(8), s = 'ID|East Java|Sampang';
+        isi[s] = (isi[s] || 0) + sebar[t]; isi[h] = (isi[h] || 0) + sebar[t];
+      });
+    }
+    var tulis = { LOKASI_LAMA: JSON.stringify(sebar) };
+    Object.keys(ubah).forEach(function (n) { tulis[n] = JSON.stringify(ubah[n]); });
+    p.setProperties(tulis);
+  } catch (x) { /* dicoba lagi pada kunjungan berikutnya */ }
 }
 /* Sekali saja: kunjungan yang tercatat sebelum penghitung pengunjung ada (dibuka dan diunduhnya
    halaman karya) ikut dijumlahkan, dan tanggal mulainya mundur ke karya pertama yang terbit. */

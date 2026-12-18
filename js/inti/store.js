@@ -149,6 +149,8 @@
   /* perkiraan kota dari server halaman (functions/lokasi.js), ditanyakan ulang setiap 6 jam; tanpa izin GPS dan tanpa alamat IP */
   async function lokasiKira() {
     if (Api.contoh) return null;
+    /* yang sedang masuk: kecamatan sekolah di akunnya, lebih pasti daripada jaringan yang sering terbaca Surabaya */
+    const g = sesiK(); if (g || sesi()) return { negara: 'ID', wilayah: 'East Java', kota: 'Sampang', akun: true, kecamatan: (g && g.profil && g.profil.kecamatan) || '' };
     const s = json(lama.ambil('lokasi'), null); if (s && Date.now() - s.t < 6 * 36e5) return s.d;
     try { const r = await fetch(akar + 'lokasi', { signal: AbortSignal.timeout(4000) }); if (!r.ok) return null; const d = await r.json(); lama.taruh('lokasi', JSON.stringify({ t: Date.now(), d })); return d; } catch (e) { return null; }
   }
