@@ -39,26 +39,70 @@
     if (x.protocol === 'https:' && /\.(mp4|webm)$/i.test(p)) return { src: x.href, berkas: true, video: true };
     return x.protocol === 'https:' ? { src: x.href, umum: true } : null;
   }
-  /* Pemutar YouTube dan Google Drive: pengunjung hanya bisa memutar dan menjeda.
+  /* Pemutar YouTube dan Google Drive: pengunjung tidak bisa keluar dari Taneyan lewat pemutarnya.
      Bingkainya dibuat lebih besar daripada yang terlihat, dengan gambar video tepat di tengah, sehingga judul, logo, dan tombol lain jatuh di luar.
-     - YouTube: lebih tinggi 60px di atas dan bawah; pinggirnya ditutup lapisan bening, hanya bagian tengah yang bisa diketuk.
-     - Google Drive: dibuat 1120x900 lalu dikecilkan. Pada bingkai kecil pemutarnya menutupi video dengan lapisan hitam selama tombolnya tampil. */
+     - YouTube: lebih tinggi 60px di atas dan bawah; pinggirnya ditutup lapisan bening, hanya bagian tengah yang bisa diketuk. Kendalinya (mundur, maju, geser waktu) milik Taneyan, di bawah video.
+     - Google Drive: dibuat 1120x900 lalu dikecilkan. Pada bingkai kecil pemutarnya menutupi video dengan lapisan hitam selama tombolnya tampil. Tidak bisa dikendalikan dari luar, jadi hanya putar dan jeda. */
+  const GAMBAR = { putar: '<path d="M8 5v14l11-7z"/>', jeda: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' };
+  const gbr = (x) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${x}</svg>`;
+  const LINGKAR = '<path d="M12 5V1L7 6l5 5V7a6.5 6.5 0 1 1-6.5 6.5h-2A8.5 8.5 0 1 0 12 5z"/>', sepuluh = (balik) => gbr(`${balik ? `<g transform="matrix(-1 0 0 1 24 0)">${LINGKAR}</g>` : LINGKAR}<text x="12" y="16.2" font-size="7.5" font-weight="800" text-anchor="middle">10</text>`);
+  const jam = (d) => { d = Math.max(0, Math.floor(d || 0)); const j = Math.floor(d / 3600), m = Math.floor(d / 60) % 60, s = String(d % 60).padStart(2, '0'); return j ? `${j}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
   function pemutar(wadah, f, drive) {
-    const ukur = () => { const w = Math.min(wadah.clientWidth, wadah.clientHeight * 16 / 9); f.style.cssText = drive ? `width:1120px;height:900px;transform:translate(-50%,-50%) scale(${w / 1120})` : `width:${w}px;height:${w * 9 / 16 + 120}px;transform:translate(-50%,-50%)`; };
-    const buat = (k) => { const e = document.createElement('span'); e.className = k; return e; };
-    wadah.className = 'panggung video pemutar'; wadah.replaceChildren(f);
+    const buat = (k) => { const e = document.createElement('span'); e.className = k; return e; }, layar = buat('pemutar-layar');
+    const ukur = () => { const w = Math.min(layar.clientWidth, layar.clientHeight * 16 / 9); f.style.cssText = drive ? `width:1120px;height:900px;transform:translate(-50%,-50%) scale(${w / 1120})` : `width:${w}px;height:${w * 9 / 16 + 120}px;transform:translate(-50%,-50%)`; };
+    wadah.className = 'panggung video pemutar'; layar.append(f); wadah.replaceChildren(layar);
     if (drive) {
       /* tombol putar bawaannya ikut mengecil, jadi ditimpa yang besar sampai videonya diketuk */
-      const t = buat('pemutar-mulai'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'; wadah.append(t);
+      const t = buat('pemutar-mulai'); t.innerHTML = gbr(GAMBAR.putar); layar.append(t);
       const mulai = () => setTimeout(() => { if (document.activeElement === f) { t.remove(); removeEventListener('blur', mulai); } }); addEventListener('blur', mulai);
     } else {
-      wadah.append(...['atas', 'bawah', 'kiri', 'kanan'].map((x) => buat('pemutar-tutup ' + x)));
-      /* setelah tamat YouTube menawarkan video lain; pemutarnya dikembalikan ke awal */
-      const dengar = () => f.contentWindow && f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com');
-      f.addEventListener('load', dengar);
-      addEventListener('message', (e) => { if (e.source !== f.contentWindow || e.origin !== 'https://www.youtube.com') return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d && d.info && d.info.playerState === 0) f.src = f.src; });
+      layar.append(...['atas', 'bawah', 'kiri', 'kanan'].map((x) => buat('pemutar-tutup ' + x)));
+      kendaliYT(wadah, f);
     }
-    new ResizeObserver(ukur).observe(wadah); ukur();
+    new ResizeObserver(ukur).observe(layar); ukur();
+  }
+  /* kendali video YouTube lewat pesan antarbingkai, cara yang dipakai YouTube IFrame Player API */
+  function kendaliYT(wadah, f) {
+    const ASAL = 'https://www.youtube.com', bar = document.createElement('div');
+    bar.className = 'kendali'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Kendali video');
+    bar.innerHTML = `<button type="button" aria-label="Mundur 10 detik" disabled>${sepuluh(false)}</button><button type="button" aria-label="Putar">${gbr(GAMBAR.putar)}</button><button type="button" aria-label="Maju 10 detik" disabled>${sepuluh(true)}</button><input type="range" min="0" max="1" step="1" value="0" aria-label="Posisi video" disabled><output aria-live="off">0:00</output>`;
+    const [mundur, putar, maju, geser, tulis] = bar.children; wadah.append(bar);
+    let kini = 0, total = 0, jalan = false, mulai = false, pegang = false, tahan = 0, sapa = 0, redup = 0;
+    const kirim = (o) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(Object.assign({ id: 1, channel: 'widget' }, o)), ASAL), suruh = (func, ...args) => kirim({ event: 'command', func, args });
+    const gambar = () => {
+      const bisa = mulai && total > 0; mundur.disabled = maju.disabled = geser.disabled = !bisa;
+      geser.max = Math.max(1, Math.floor(total)); if (!pegang) geser.value = Math.floor(kini);
+      geser.style.setProperty('--isi', (total ? Math.min(100, (pegang ? +geser.value : kini) / total * 100) : 0) + '%');
+      const t = jam(pegang ? +geser.value : kini); tulis.textContent = total ? `${t} / ${jam(total)}` : t; geser.setAttribute('aria-valuetext', t);
+    };
+    /* saat layar penuh kendalinya menumpang di atas video, dan hilang sendiri selama video berjalan */
+    const tampil = () => { if (wadah.classList.contains('tenang')) { bar.style.pointerEvents = 'none'; setTimeout(() => { bar.style.pointerEvents = ''; }, 350); } /* sentuhan yang memunculkannya tidak ikut menekan tombol */
+      wadah.classList.remove('tenang'); clearTimeout(redup); redup = setTimeout(() => { if (jalan && !pegang && !bar.querySelector(':focus-visible')) wadah.classList.add('tenang'); else if (jalan) tampil(); }, 3500); };
+    const keadaan = (s) => {
+      if (s === 0) { mulai = jalan = false; kini = 0; f.src = f.src; } /* setelah tamat YouTube menawarkan video lain; pemutarnya dikembalikan ke awal */
+      else if (s === 1) mulai = jalan = true; else if (s === 3) mulai = true; else if (s === 2) jalan = false; else return;
+      putar.innerHTML = gbr(jalan ? GAMBAR.jeda : GAMBAR.putar); putar.setAttribute('aria-label', jalan ? 'Jeda' : 'Putar'); gambar(); tampil();
+    };
+    const ke = (d) => { kini = Math.max(0, Math.min(total, d)); tahan = Date.now() + 900; suruh('seekTo', kini, true); gambar(); tampil(); };
+    mundur.onclick = () => ke(kini - 10); maju.onclick = () => ke(kini + 10);
+    /* sebagian HP hanya mengizinkan pemutaran pertama dari ketukan di videonya sendiri */
+    putar.onclick = () => { suruh(jalan ? 'pauseVideo' : 'playVideo'); tampil(); if (!mulai) setTimeout(() => { if (!mulai) tulis.textContent = 'Ketuk videonya'; }, 2500); };
+    geser.oninput = () => { pegang = true; gambar(); tampil(); }; geser.onchange = () => { pegang = false; ke(+geser.value); };
+    wadah.addEventListener('pointermove', tampil); wadah.addEventListener('pointerdown', tampil); bar.addEventListener('focusin', tampil);
+    /* pemutar baru menjawab setelah siap, jadi disapa berulang sampai ada jawaban */
+    const dengar = () => { clearInterval(sapa); let n = 0; const s = () => { kirim({ event: 'listening' }); suruh('addEventListener', 'onStateChange'); if (++n > 60) clearInterval(sapa); }; s(); sapa = setInterval(s, 300); };
+    f.addEventListener('load', dengar);
+    addEventListener('message', (e) => {
+      if (e.source !== f.contentWindow || e.origin !== ASAL) return;
+      let d; try { d = JSON.parse(e.data); } catch (x) { return; }
+      const i = d && d.info; if (d && (d.event === 'initialDelivery' || d.event === 'infoDelivery')) clearInterval(sapa);
+      if (d && d.event === 'onStateChange' && typeof i === 'number') { keadaan(i); return; }
+      if (!i || typeof i !== 'object') return;
+      if (i.duration > 0) total = i.duration;
+      if (typeof i.currentTime === 'number' && mulai && !pegang && Date.now() > tahan) kini = i.currentTime;
+      if (typeof i.playerState === 'number') keadaan(i.playerState); else gambar();
+    });
+    gambar();
   }
   /* situs lain ditampilkan di bingkai terkurung; tidak bisa memindahkan halaman ini */
   function tautan(wadah, k, u, tinjau) {
