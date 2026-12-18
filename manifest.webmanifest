@@ -1,9 +1,9 @@
 {
   "name": "Taneyan, Tempat Aneka Karya Pembelajaran",
   "short_name": "Taneyan",
-  "description": "Wadah bersama karya pembelajaran guru PAUD, SD, dan SMP.",
+  "description": "Wadah bersama karya pembelajaran guru PAUD, SD, SMP, dan SMA.",
   "lang": "id",
-  "start_url": "./index.html?sumber=aplikasi",
+  "start_url": "./?sumber=aplikasi",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F3F6F6",

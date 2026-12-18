@@ -82,7 +82,7 @@
   ];
   const SEMUA = MENU.flatMap((m) => m[1]);
   const antrean = () => S.semua().filter((k) => k.status === 'baru' && k.boleh).sort((x, y) => x.tgl - y.tgl);
-  const keMasuk = () => location.replace(ke('halaman/masuk.html', { ke: (location.pathname.split('/').pop() || 'index.html') + location.search }));
+  const keMasuk = () => location.replace(ke('halaman/masuk.html', { ke: (location.pathname.split('/').pop() || 'index').replace(/(\.html)?$/, '.html') + location.search }));
 
   function gambarDasbor(a, n, u, c, g) {
     document.getElementById('sisi').innerHTML = `<a class="merek" href="index.html">${logo(true)}</a><div id="menu">${MENU.map(([j, l]) => { const b = l.filter((m) => m[4].includes(a.peran)); return b.length ? `<nav aria-label="${j || 'Utama'}">${j ? `<h2>${j}</h2>` : ''}${b.map((m) => `<a href="${m[1]}"${aktif === m[0] ? ' aria-current="page"' : ''}>${ikon(m[3])}<span>${m[2]}</span>${m[0] === 'antrean' && n ? `<b>${n}</b>` : m[0] === 'usulan' && u ? `<b>${u}</b>` : m[0] === 'cerita' && c ? `<b>${c}</b>` : m[0] === 'galeri' && g ? `<b>${g}</b>` : ''}</a>`).join('')}</nav>` : ''; }).join('')}<nav class="sisi-bawah" aria-label="Lainnya"><a href="../index.html">${ikon('luar')}<span>Lihat portal</span></a><a href="sandi.html"${aktif === 'sandi' ? ' aria-current="page"' : ''}>${ikon('kunci')}<span>Ganti kata sandi</span></a><button type="button" id="keluar">${ikon('keluar')}<span>Keluar</span></button></nav></div>`;

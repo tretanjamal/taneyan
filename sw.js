@@ -9,7 +9,17 @@ const STATIS = 'taneyan-statis-' + VERSI, HALAMAN = 'taneyan-halaman', DATA = 't
 const MAKS_BERKAS = 30, MAKS_DATA = 200;
 const API = 'https://script.google.com/macros/s/';
 
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(HALAMAN).then((c) => c.addAll(['./', './index.html', './halaman/jelajah.html', './halaman/karya.html']).catch(() => {}))); });
+/* Cloudflare Pages membuang akhiran .html dan index.html dari alamat. Salinan disimpan dengan alamat bersih supaya kedua
+   bentuk cocok, dan di sana halaman langsung diminta dengan alamat bersih supaya tidak ada pengalihan tambahan. */
+const CF = /(^|\.)(taneyan\.com|pages\.dev)$/.test(self.location.hostname);
+const bersih = (u) => u.split(/[?#]/)[0].replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+const tujuan = (u) => (CF ? bersih(u) + new URL(u).search : u);
+/* respons hasil pengalihan tidak boleh dipakai untuk membuka halaman, jadi yang disimpan isinya saja */
+const simpanHalaman = async (c, u, r) => c.put(bersih(u), new Response(await r.blob(), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(HALAMAN).then((c) => Promise.all(['./', './halaman/jelajah.html', './halaman/karya.html'].map(async (x) => {
+  const u = new URL(x, self.registration.scope).href, r = await fetch(tujuan(u)); if (r.ok) await simpanHalaman(c, u, r);
+}))).catch(() => {})); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('taneyan-statis-') && k !== STATIS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -58,11 +68,11 @@ async function api(e) {
 async function halaman(e) {
   const c = await caches.open(HALAMAN);
   try {
-    const r = await fetch(e.request);
-    if (r.ok) e.waitUntil(c.put(e.request.url.split('?')[0], r.clone()));
+    const t = tujuan(e.request.url), r = await fetch(t === e.request.url ? e.request : new Request(t, { redirect: 'manual', credentials: 'same-origin' }));
+    if (r.ok) e.waitUntil(simpanHalaman(c, e.request.url, r.clone()));
     return r;
   } catch (x) {
-    return (await c.match(e.request.url.split('?')[0])) || (await c.match('./index.html')) || Response.error();
+    return (await c.match(bersih(e.request.url))) || (await c.match(self.registration.scope)) || Response.error();
   }
 }
 
