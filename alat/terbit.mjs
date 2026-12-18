@@ -26,12 +26,17 @@ fs.writeFileSync(path.join(KELUAR, '_headers'), `/css/*
   Cache-Control: public, max-age=31536000, immutable
 /aset/*
   Cache-Control: public, max-age=86400
+# alamat bawaan Cloudflare berisi situs yang sama, jadi tidak diindeks
+https://taneyan.pages.dev/*
+  X-Robots-Tag: noindex
+https://:versi.taneyan.pages.dev/*
+  X-Robots-Tag: noindex
 `);
 /* tautan lama yang disalin dengan /taneyan/ di depannya */
 fs.writeFileSync(path.join(KELUAR, '_redirects'), '/taneyan /  301\n/taneyan/* /:splat 301\n');
 
-/* functions/ hanya dijalankan untuk halaman bagikan; gambar yang namanya berversi langsung diantar */
-fs.writeFileSync(path.join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: ['/k/*', '/lokasi'], exclude: ['/k/g/*'] }));
+/* functions/ hanya dijalankan untuk halaman bagikan dan tiga halaman yang judulnya disisipkan di server; gambar yang namanya berversi langsung diantar */
+fs.writeFileSync(path.join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: ['/k/*', '/lokasi', '/halaman/karya', '/halaman/kreator', '/halaman/sekolah'], exclude: ['/k/g/*'] }));
 
 /* sampul JPEG untuk WhatsApp butuh Pillow; tanpa itu sampul tetap WebP */
 const py = process.platform === 'win32' ? 'python' : 'python3';
@@ -40,9 +45,10 @@ if (spawnSync(py, ['-c', 'import PIL']).status !== 0) spawnSync(py, ['-m', 'pip'
 const r = spawnSync(process.execPath, [path.join(AKAR, 'alat/halaman-bagikan.mjs'), KELUAR, SITUS], { stdio: 'inherit' });
 if (r.status !== 0 || !fs.existsSync(path.join(KELUAR, 'data/daftar.json'))) { console.error('Salinan data gagal dibuat, situs lama dipertahankan.'); process.exit(1); }
 
-/* peta situs: halaman tetap dari sitemap.xml, ditambah setiap karya terbit */
-const peta = path.join(KELUAR, 'sitemap.xml'), salinan = JSON.parse(fs.readFileSync(path.join(KELUAR, 'data/daftar.json'), 'utf8'));
+/* peta situs: halaman tetap dari sitemap.xml, ditambah setiap karya, kreator, dan sekolah yang berkarya */
+const peta = path.join(KELUAR, 'sitemap.xml'), kepala = path.join(KELUAR, 'data/kepala');
 const hari = (x) => (Number(x) ? `<lastmod>${new Date(Number(x)).toISOString().slice(0, 10)}</lastmod>` : '');
-fs.writeFileSync(peta, fs.readFileSync(peta, 'utf8').replace('</urlset>', salinan.d.karya.filter((k) => salinan.halaman.includes(k.id)).map((k) => `  <url><loc>${SITUS}halaman/karya?id=${k.id}</loc>${hari(k.tglTerbit)}</url>\n`).join('') + '</urlset>'));
+const isiPeta = fs.existsSync(kepala) ? fs.readdirSync(kepala).sort().map((x) => JSON.parse(fs.readFileSync(path.join(kepala, x), 'utf8'))) : [];
+fs.writeFileSync(peta, fs.readFileSync(peta, 'utf8').replace('</urlset>', isiPeta.map((x) => `  <url><loc>${SITUS}${x.alamat}</loc>${hari(x.t)}</url>\n`).join('') + '</urlset>'));
 
 console.log('Situs siap di _situs untuk ' + SITUS);

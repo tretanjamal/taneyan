@@ -11,7 +11,6 @@ Kerangka.publik(async function () {
   const guruDari = (l) => { const g = new Map(); l.forEach((k) => { const i = k.kreator || k.guru.nama; const x = g.get(i) || { k, n: 0, dipakai: 0 }; x.n++; x.dipakai += k.dilihat || 0; if (k.tglTerbit > x.k.tglTerbit) x.k = k; g.set(i, x); }); return [...g.values()].sort((a, b) => b.n - a.n || a.k.guru.nama.localeCompare(b.k.guru.nama)); };
   const remah = (akhir) => `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li>${akhir ? `<li><a href="${ke('halaman/sekolah.html')}">Sekolah</a></li><li aria-current="page">${esc(akhir)}</li>` : '<li aria-current="page">Sekolah</li>'}</ol></nav>`;
   const lencana = `<span class="lambang-sekolah" aria-hidden="true">${ikon('sekolah')}</span>`;
-  const kanonik = (q) => { if (S.contoh) $('meta[name=robots]').content = 'noindex'; else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://taneyan.com/halaman/sekolah${q}">`); };
 
   if (npsn) return satuSekolah();
   return direktori();
@@ -20,9 +19,7 @@ Kerangka.publik(async function () {
     const s = Sekolah.semua().find((x) => x.npsn === npsn);
     if (!s) { document.title = 'Sekolah tidak ditemukan, Taneyan'; $('meta[name=robots]').content = 'noindex'; wadah.innerHTML = kosong('Sekolah tidak ditemukan', 'NPSN ini tidak ada di daftar sekolah Kabupaten Sampang.', ke('halaman/sekolah.html'), 'Lihat semua sekolah'); return; }
     const l = (per.get(s) || []).slice().sort((a, b) => b.tglTerbit - a.tglTerbit), g = guruDari(l), dipakai = l.reduce((n, k) => n + (k.dilihat || 0), 0);
-    document.title = s.nama + ', sekolah di Taneyan';
-    $('meta[name=description]').content = l.length ? `${l.length} karya pembelajaran dari ${g.length} guru ${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.` : `${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.`;
-    if (!l.length || l.every((k) => k.contoh)) $('meta[name=robots]').content = 'noindex'; else kanonik('?npsn=' + encodeURIComponent(npsn));
+    U.mesin(`${s.nama}, Kecamatan ${s.kecamatan}`, l.length ? `${l.length} karya pembelajaran dari ${g.length} guru ${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.` : `${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.`, !l.length || l.every((k) => k.contoh) ? '' : 'sekolah?npsn=' + encodeURIComponent(npsn));
     wadah.innerHTML = remah(s.nama) + `<section class="profil-kepala kreator">${lencana}<div><h1>${esc(s.nama)}</h1><p>${esc(s.bentuk)} ${s.negeri ? 'negeri' : 'swasta'}, Kecamatan ${esc(s.kecamatan)}. NPSN ${esc(s.npsn)}</p>${l.length ? U.lencanaAngka([[g.length, 'guru'], [l.length, 'karya'], [dipakai, 'kali dipakai']]) : ''}</div>
       <div class="profil-aksi"><button class="tbl" type="button" id="salin">${ikon('salin')}Salin tautan</button><a class="tbl wa" href="https://wa.me/?text=${encodeURIComponent(`Karya guru ${s.nama} di Taneyan\n${location.href}`)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan</a></div></section>`
       + (l.length ? `<section class="bagian-kreator"><div class="kepala-bagian"><h2>Guru</h2></div><ul class="daftar-guru-sekolah">${g.map((x) => { const isi = `${U.foto(x.k)}<span><strong>${esc(U.namaRapi(x.k.guru.nama))}</strong><small>${angka(x.n)} karya${x.dipakai ? `, dipakai ${angka(x.dipakai)} kali` : ''}</small></span>`; return `<li>${x.k.kreator ? `<a href="${ke('halaman/kreator.html', { id: x.k.kreator })}">${isi}</a>` : `<div>${isi}</div>`}</li>`; }).join('')}</ul></section>
@@ -33,9 +30,7 @@ Kerangka.publik(async function () {
 
   function direktori() {
     const ada = [...per.entries()].filter(([, l]) => l.some((k) => !k.contoh) || S.contoh);
-    document.title = 'Sekolah yang berkarya, Taneyan';
-    $('meta[name=description]').content = `${ada.length} sekolah di Kabupaten Sampang yang gurunya sudah berbagi karya pembelajaran di Taneyan.`;
-    kanonik('');
+    U.mesin('Sekolah yang berkarya di Kabupaten Sampang', `${ada.length} sekolah di Kabupaten Sampang yang gurunya sudah berbagi karya pembelajaran di Taneyan.`, 'sekolah');
     let cari = param.get('cari') || '';
     wadah.innerHTML = remah('') + `<header class="kepala-halaman"><h1>Sekolah yang berkarya</h1><p>${angka(ada.length)} dari ${angka(Sekolah.semua().length)} sekolah di Kabupaten Sampang sudah punya guru yang berbagi karya. Cari sekolah Bapak/Ibu, termasuk yang belum berkarya.</p></header>
       <form class="cari-sekolah" role="search" onsubmit="return false"><label for="cari-sekolah">Cari sekolah</label><input id="cari-sekolah" type="search" placeholder="Nama sekolah atau NPSN" autocomplete="off" value="${esc(cari)}"></form><div id="hasil"></div>`;

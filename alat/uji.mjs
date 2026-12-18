@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import '../js/contoh/gas-tiruan.js';
-import { JENIS, halamanKarya } from './halaman-karya.mjs';
+import { JENIS, halamanKarya, namaRapi } from './halaman-karya.mjs';
+import { susunKepala, pasangKepala } from './kepala-halaman.mjs';
 
 const kodeSurel = '\n' + fs.readFileSync(new URL('../backend/Surel.gs', import.meta.url), 'utf8');
 const kode = fs.readFileSync(new URL('../backend/Kode.gs', import.meta.url), 'utf8'), kodeGoogle = '\n' + fs.readFileSync(new URL('../backend/Google.gs', import.meta.url), 'utf8');
@@ -520,6 +521,21 @@ uji('tautan karya diperiksa sebelum dikirim', () => {
   const g = 'https://drive.google.com/file/d/abcdefghijkl/preview'; assert.equal(cek(g, { [g]: { kode: 302, kepala: { Location: 'https://accounts.google.com/ServiceLogin?x' } } }), 'tidak'); assert.equal(cek(g), 'bisa');
 });
 uji('tab Cerita dan Tantangan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Cerita; delete s.simpanan.lembar.Tantangan; assert.deepEqual(s.buka().data.tantangan, []); assert.equal(baris('Tantangan')[0][0], 'id'); const k = daftarBaru(); ok(nilai(admin(), k.id)); assert.deepEqual(ok(kirim('karya', { id: k.id })).cerita, []); assert.equal(baris('Cerita')[0][1], 'karya'); });
+uji('nama rapi di alat sama dengan di situs', () => {
+  const teks = fs.readFileSync(new URL('../js/inti/util.js', import.meta.url), 'utf8'), m = /const GELAR = [\s\S]*?\n  \}\n/.exec(teks)[0], situs = new Function(m + 'return namaRapi')();
+  ['SARI RAKHMAWATI', 'Rahmawati,S.Pd.SD', "MOCH MI'ROD WIRANTO, S. Pd. SD., M.Pd", 'Sri Sunarsih.S,Pd.SD', 'Siti Khodijah S Pd', '', 'abd mudhar'].forEach((x) => assert.equal(namaRapi(x), situs(x)));
+  assert.equal(namaRapi('SARI RAKHMAWATI'), 'Sari Rakhmawati');
+});
+uji('kepala halaman untuk mesin pencari', () => {
+  const k = { id: 'ABC123', judul: 'Pecahan </script><b>$&', jenis: 'gim', mapel: 'Matematika', kelas: 'Fase C', topik: 'Pecahan', deskripsi: 'Belajar "pecahan"', tglTerbit: 1.79e12, kreator: 'KREATOR1', guru: { nama: 'SITI AMINAH,S.Pd', sekolah: 'UPTD SDN 1', kecamatan: 'Sampang' } };
+  const h = susunKepala([k], 'https://taneyan.com/', () => 'https://taneyan.com/k/ABC123/sampul.jpg', () => ({ nama: 'UPTD SDN 1', npsn: '20528306', kecamatan: 'Sampang' }));
+  assert.deepEqual(Object.keys(h).sort(), ['karya-ABC123', 'kreator-KREATOR1', 'sekolah-20528306']);
+  for (const [n, f] of [['karya-ABC123', 'karya'], ['kreator-KREATOR1', 'kreator'], ['sekolah-20528306', 'sekolah']]) {
+    const t = pasangKepala(fs.readFileSync(new URL(`../halaman/${f}.html`, import.meta.url), 'utf8'), h[n], 'https://taneyan.com/');
+    ['<title>', 'rel="canonical"', 'property="og:title"', 'property="og:image"', 'name="description"', '<h1>'].forEach((x) => assert.equal(t.split(x).length, 2, f + ' ' + x));
+    assert.ok(t.includes('Siti Aminah, S.Pd') && !t.includes('<b>$&') && t.includes('</html>')); JSON.parse(/ld\+json">(.*?)<\/script>/.exec(t)[1]);
+  }
+});
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);
   s.jalankan('pasangCadangan'); assert.equal(s.simpanan.pemicu.length, 1);

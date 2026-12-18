@@ -10,10 +10,7 @@ Kerangka.publik(async function () {
   }
   const t = l[0], g = Object.assign({}, t.guru, { nama: U.namaRapi(t.guru.nama) }), jumlah = (f) => l.reduce((n, k) => n + (k[f] || 0), 0);
   const mapel = [...new Set(l.map((k) => k.mapel))];
-  document.title = g.nama + ', kreator di Taneyan';
-  $('meta[name=description]').content = `${l.length} karya pembelajaran ${g.nama}, ${g.sekolah}, Kecamatan ${g.kecamatan}, Kabupaten Sampang.`;
-  if (S.contoh || l.every((k) => k.contoh)) $('meta[name=robots]').content = 'noindex';
-  else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://taneyan.com/halaman/kreator?id=${encodeURIComponent(id)}">`);
+  U.mesin(`${g.nama}, ${g.sekolah}`, `${l.length} karya pembelajaran ${g.nama}, ${g.sekolah}, Kecamatan ${g.kecamatan}, Kabupaten Sampang.`, l.every((k) => k.contoh) ? '' : 'kreator?id=' + encodeURIComponent(id));
   wadah.innerHTML = `<nav class="remah-karya" aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html')}">Jelajahi karya</a></li><li aria-current="page">${esc(g.nama)}</li></ol></nav>
     <section class="profil-kepala kreator">${U.foto(t)}<div><h1>${esc(g.nama)}</h1><p><span id="nama-sekolah">${esc(g.sekolah)}</span>, Kecamatan ${esc(g.kecamatan)}</p>${U.lencanaAngka([[l.length, 'karya'], [jumlah('dilihat'), 'kali dipakai'], [mapel.length, 'mapel']])}</div>
       <div class="profil-aksi"><button class="tbl" type="button" id="salin">${ikon('salin')}Salin tautan</button><a class="tbl wa" href="https://wa.me/?text=${encodeURIComponent(`Karya pembelajaran ${g.nama} (${g.sekolah}) di Taneyan\n${location.href}`)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan</a></div></section>

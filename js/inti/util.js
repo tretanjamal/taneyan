@@ -69,7 +69,16 @@
   }
   /* angka di panel profil guru dan sekolah; yang masih nol tidak ditampilkan */
   const lencanaAngka = (l) => `<p class="lencana-angka">${l.filter((x) => x[0]).map(([n, t]) => `<span><b>${angka(n)}</b>${t}</span>`).join('')}</p>`;
-  const foto = (k) => `<span class="foto\" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
+  /* judul dan keterangan untuk mesin pencari; yang sudah disisipkan server (functions/halaman) tidak ditimpa */
+  function mesin(judul, ket, alamat) {
+    document.title = judul + ' | Taneyan';
+    if (!alamat || S.contoh) { $('meta[name=robots]').content = 'noindex'; $('meta[name=description]').content = ket; return; }
+    const penuh = 'https://taneyan.com/halaman/' + alamat; let l = $('link[rel=canonical]');
+    if (l && l.href === penuh) return;
+    if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.append(l); }
+    l.href = penuh; $('meta[name=description]').content = ket;
+  }
+  const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   /* kartu testimoni di beranda dan di dashboard; gambar: foto yang baru dipilih admin, belum tersimpan */
   const testimoni = (x, gambar) => `<figure class="testi${x.isi.length < 110 ? ' singkat' : ''}"><blockquote>${esc(x.isi)}</blockquote><figcaption><span class="foto" aria-hidden="true">${esc(inisial(x.nama))}${gambar ? `<img src="${esc(gambar)}" alt="">` : /^s\d+$/.test(x.foto || '') ? `<img data-sampul="T:${esc(x.id)}" data-versi="${esc(x.foto)}" alt="" hidden>` : ''}</span><span><strong>${esc(x.nama)}</strong>${x.peran ? `<span>${esc(x.peran)}</span>` : ''}</span></figcaption></figure>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
@@ -168,5 +177,5 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, namaRapi, lencanaAngka, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
+  window.U = { akar, mesin, namaRapi, lencanaAngka, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
 })();

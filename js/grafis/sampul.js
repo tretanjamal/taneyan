@@ -52,10 +52,10 @@
     const latar = [`<circle cx="290" cy="130" r="150" fill="${g}"/>`, `<path d="M170 0H400V250H110z" fill="${g}"/>`, `<path d="M150 250Q150 60 400 30V250z" fill="${g}"/>`][v];
     return `<svg viewBox="0 0 400 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><rect width="400" height="250" fill="${d}"/>${latar}<g fill="#fff" opacity=".2">${titik}</g><g transform="translate(268 126) scale(1.12)">${motif(k)}</g></svg>`;
   }
-  const gambarAset = (nama) => { const akar = document.body.dataset.akar || ''; return `<img src="${akar}aset/gambar/${nama}.webp" alt="" data-aset="${akar}aset/gambar/${nama}" data-ke="0" hidden>`; };
+  const gambarAset = (nama) => { const akar = document.body.dataset.akar || ''; const srcset = ['beranda/ajakan-kirim', 'halaman/tentang'].includes(nama) ? ` srcset="${akar}aset/gambar/${nama}-800.webp 800w, ${akar}aset/gambar/${nama}.webp 1280w" sizes="(max-width: 1060px) 100vw, 760px"` : ''; return `<img src="${akar}aset/gambar/${nama}.webp"${srcset} alt="" data-aset="${akar}aset/gambar/${nama}" data-ke="0" hidden>`; };
 
   /* bila berkas belum ada, coba format lain lalu hapus diam-diam */
-  addEventListener('error', (e) => { const i = e.target; if (!i || i.tagName !== 'IMG' || !i.dataset.aset) return; const f = ['webp', 'png', 'jpg'], n = +i.dataset.ke + 1; i.dataset.ke = n; if (n < f.length) i.src = i.dataset.aset + '.' + f[n]; else i.remove(); }, true);
+  addEventListener('error', (e) => { const i = e.target; if (!i || i.tagName !== 'IMG' || !i.dataset.aset) return; const f = ['webp', 'png', 'jpg'], n = +i.dataset.ke + 1; i.dataset.ke = n; i.removeAttribute('srcset'); if (n < f.length) i.src = i.dataset.aset + '.' + f[n]; else i.remove(); }, true);
   /* di document, karena peristiwa load pada gambar tidak sampai ke window */
   document.addEventListener('load', (e) => { const i = e.target; if (i && i.tagName === 'IMG' && i.dataset.aset) i.hidden = false; }, true);
 

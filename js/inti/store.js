@@ -97,8 +97,12 @@
       if (g) return pasangSampul(img, g);
       const jalur = !dasbor && statis && statis.gambar[id + '|' + img.dataset.versi];
       if (jalur && !img.dataset.gagal) {
-        img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false; img.src = akar + jalur;
-        img.onerror = () => { img.onerror = null; img.hidden = true; img.removeAttribute('src'); img.dataset.gagal = '1'; img.dataset.sampul = id; cariSampul(); };
+        /* '#400,720' di belakang nama berkas: ada versi kecilnya (.k.webp), peramban memilih menurut lebar tampilnya */
+        const [berkas, lebar] = jalur.split('#');
+        img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false;
+        if (lebar) { const [a, b] = lebar.split(','); img.sizes = 'auto, ' + (a < 200 ? '60px' : '(max-width: 760px) 45vw, 300px'); img.srcset = `${akar}${berkas.replace(/\.\w+$/, '.k.webp')} ${a}w, ${akar}${berkas} ${b}w`; }
+        img.src = akar + berkas;
+        img.onerror = () => { img.onerror = null; img.hidden = true; img.removeAttribute('srcset'); img.removeAttribute('src'); img.dataset.gagal = '1'; img.dataset.sampul = id; cariSampul(); };
         return;
       }
       if (!sampulTunggu.has(id)) sampulTunggu.set(id, []);

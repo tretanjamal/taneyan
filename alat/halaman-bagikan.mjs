@@ -10,6 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tanda } from './perlu-terbit.mjs';
 import { halamanKarya } from './halaman-karya.mjs';
+import { susunKepala } from './kepala-halaman.mjs';
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KELUAR = path.resolve(process.argv[2] || AKAR);
@@ -72,11 +73,30 @@ for f in glob.glob(os.path.join(sys.argv[1], '*', 'sampul.webp')) + glob.glob(os
 `, folder], { encoding: 'utf8' });
 if (ubah.status !== 0) console.log('Sampul tetap WebP (Pillow tidak tersedia).');
 
+/* versi kecil untuk kartu di HP: sampul 400 piksel, foto 160 piksel. Lebarnya dicatat di belakang tanda # pada daftar gambar,
+   dibaca js/inti/store.js. Tanpa Pillow, situs memakai gambar asli saja. */
+const kecil = Object.entries(gambar).filter(([i]) => !/^(G:|#)/.test(i)).map(([i, j]) => [i, j, /^T:|^@|#foto\|/.test(i) ? 160 : 400]);
+const perkecil = spawnSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', `
+import sys, json, os
+from PIL import Image
+h = {}
+for i, j, w in json.load(sys.stdin):
+    f = os.path.join(sys.argv[1], j); im = Image.open(f).convert('RGB')
+    if im.width < w * 1.2: continue
+    t = f.rsplit('.', 1)[0] + '.k.webp'; im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(t, 'webp', quality=50 if w > 200 else 72, method=6)
+    if os.path.getsize(t) < os.path.getsize(f) * .85: h[i] = '%s#%d,%d' % (j, w, im.width)
+    else: os.remove(t)
+print(json.dumps(h))
+`, KELUAR], { encoding: 'utf8', input: JSON.stringify(kecil), maxBuffer: 1e7 });
+if (perkecil.status === 0) Object.assign(gambar, JSON.parse(perkecil.stdout)); else console.log('Gambar kecil dilewati (Pillow tidak tersedia).');
+
+const alamatSampul = {};
 let n = 0;
 for (const k of karya) {
   const dir = path.join(folder, k.id); fs.mkdirSync(dir, { recursive: true });
   const gambar = ['jpg', 'webp', 'png'].find((x) => fs.existsSync(path.join(dir, 'sampul.' + x)));
   fs.writeFileSync(path.join(dir, 'index.html'), halamanKarya(k, SITUS, gambar && 'sampul.' + gambar));
+  alamatSampul[k.id] = gambar ? `${SITUS}k/${k.id}/sampul.${gambar}` : `${SITUS}aset/gambar/halaman/bagikan.jpg`;
   n++;
 }
 /* berkas unggahan (kebanyakan gim HTML kecil) ikut disalin supaya karya langsung terbuka. Disimpan sebagai JSON, bukan halaman HTML,
@@ -106,6 +126,12 @@ try {
     for (const k of kel) if (d[k.id]) { if (punyaBerkas.has(k.id)) d[k.id].statisBerkas = true; fs.writeFileSync(path.join(folder, k.id, 'karya.json'), JSON.stringify(Object.assign({}, k, d[k.id]))); isi++; }
   });
 } catch (e) { console.log('Isi karya statis dilewati: ' + e.message); }
-fs.mkdirSync(path.join(KELUAR, 'data'), { recursive: true });
+fs.mkdirSync(path.join(KELUAR, 'data', 'kepala'), { recursive: true });
+/* judul dan keterangan halaman karya, kreator, dan sekolah untuk mesin pencari; pencocokan sekolah memakai kode yang sama dengan situs */
+try {
+  const w = {}, skrip = (p) => fs.readFileSync(path.join(AKAR, p), 'utf8');
+  new Function('window', skrip('js/data/master.js'))(w); new Function('window', skrip('js/data/sekolah.js'))(w); new Function('window', 'D', skrip('js/inti/sekolah.js'))(w, w.D); await w.Sekolah.muat();
+  for (const [nama, x] of Object.entries(susunKepala(karya, SITUS, (k) => alamatSampul[k.id], w.Sekolah.cari))) fs.writeFileSync(path.join(KELUAR, 'data', 'kepala', nama + '.json'), JSON.stringify(x));
+} catch (e) { console.log('Kepala halaman dilewati: ' + e.message); }
 fs.writeFileSync(path.join(KELUAR, 'data', 'daftar.json'), JSON.stringify({ t: waktu, tanda: tanda(daftar), d: daftar, gambar, halaman: karya.map((k) => k.id), isi: isi === karya.length }));
 console.log(`Halaman bagikan: ${n} karya, ${punyaSampul} sampul, ${Object.keys(gambar).length} gambar, ${isi} isi karya, ${punyaBerkas.size} berkas.`);

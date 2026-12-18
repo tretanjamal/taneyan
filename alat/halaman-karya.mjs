@@ -1,12 +1,20 @@
 /* Isi halaman bagikan satu karya (k/<ID>/). Dipakai dua kali: alat/halaman-bagikan.mjs saat situs diterbitkan,
    dan functions/k/[[jalur]].js untuk karya yang terbit setelahnya. */
 export const JENIS = { gim: 'Media Pembelajaran Interaktif', video: 'Video pembelajaran', rpm: 'Perencanaan pembelajaran mendalam' };
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ringkas = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const ringkas = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+
+/* sama dengan U.namaRapi di js/inti/util.js, dicocokkan oleh alat/uji.mjs */
+const GELAR = { PD: 'Pd', SI: 'Si', AG: 'Ag', GR: 'Gr', SOS: 'Sos', KOM: 'Kom', HUM: 'Hum', KES: 'Kes', PSI: 'Psi', SD: 'SD', PAUD: 'PAUD', AUD: 'AUD' };
+export function namaRapi(s) {
+  const [n, ...g] = String(s || '').trim().replace(/\s+/g, ' ').replace(/[\s.]+S,\s*Pd/i, ', S.Pd').split(',').map((x) => x.trim()), besar = n === n.toUpperCase(), kecil = n === n.toLowerCase();
+  const nama = besar || kecil ? n.toLowerCase().replace(/(^|[\s.\-(])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : n;
+  return [nama, ...g.filter(Boolean).map((x) => x.replace(/\.\s+/g, '.').replace(/\.$/, '').split('.').map((y) => GELAR[y.toUpperCase()] || y).join('.'))].filter(Boolean).join(', ');
+}
 
 export function halamanKarya(k, SITUS, gambar) {
   const og = gambar ? `${SITUS}k/${k.id}/${gambar}` : `${SITUS}aset/gambar/halaman/bagikan.jpg`, tujuan = `${SITUS}halaman/karya?id=${k.id}`;
-  const ket = ringkas(`${JENIS[k.jenis] || 'Karya'}, ${k.mapel} ${k.kelas}. Karya ${k.guru.nama}, ${k.guru.sekolah}. ${k.deskripsi || ''}`, 190);
+  const ket = ringkas(`${JENIS[k.jenis] || 'Karya'}, ${k.mapel} ${k.kelas}. Karya ${namaRapi(k.guru.nama)}, ${k.guru.sekolah}. ${k.deskripsi || ''}`, 190);
   return `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
