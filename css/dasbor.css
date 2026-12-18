@@ -124,3 +124,5 @@ td small,th small{display:block;font-weight:400;color:var(--redup);font-size:13p
 @media(max-width:1100px){.testi-kisi{grid-template-columns:1fr}.testi-kisi>div:first-child{grid-column:auto;order:2}}
 .kpi-empat{grid-template-columns:repeat(4,1fr)}.batang-lokasi li{grid-template-columns:minmax(120px,200px) minmax(0,1fr) auto;min-height:40px}.batang-lokasi small{display:block;font-size:12.5px;line-height:1.3;color:var(--redup)}.batang-lokasi b{min-width:34px}
 @media(max-width:900px){.kpi-empat{grid-template-columns:1fr 1fr}.kpi-empat>div:nth-child(odd){border-left:0}.kpi-empat>div:nth-child(n+3){border-top:1px solid var(--garis2)}}
+.lap-grafik{width:100%;height:auto;display:block;overflow:visible}.lap-grafik text{font:500 12px var(--huruf);fill:var(--redup);word-spacing:0}.lap-grafik .nilai{font-weight:700;fill:var(--tinta)}
+.lokasi-atas{margin-top:20px}

@@ -80,12 +80,15 @@ uji('peran tidak dikenal menjadi pimpinan', () => { const t = buat('aneh', 'supe
 uji('peran dibaca ulang tiap permintaan', () => { const t = buat('x', 'admin'); ok(kirim('akun', { token: t })); setel('Akun', 'x', 'peran', 'pimpinan'); galat(kirim('akun', { token: t }), 'akses'); });
 uji('akun dinonaktifkan langsung keluar', () => { const t = buat('kur', 'kurator', ['SD']); ok(kirim('ubahAkun', { token: admin(), pengguna: 'kur', aktif: false })); galat(kirim('data', { token: t }), 'sesi'); galat(kirim('masuk', { pengguna: 'kur', sandi: 'rahasia123' }), 'login'); });
 uji('admin tidak bisa menonaktifkan diri sendiri', () => galat(kirim('ubahAkun', { token: admin(), pengguna: 'admin', aktif: false }), 'akses'));
-uji('sesi diperpanjang selama dipakai, paling lama 7 hari', () => {
-  const t = admin(), k = 'sesi_' + createHash('sha256').update(t).digest('hex'), c = () => s.simpanan.cache[k], atur = (o) => { c().v = JSON.stringify({ ...JSON.parse(c().v), ...o }); }, kini = Date.now();
-  c().habis = kini + 1000; ok(kirim('data', { token: t })); assert.ok(c().habis < kini + 2000, 'baru saja dibuat, belum perlu diperpanjang');
-  atur({ t: kini - 7e5 }); ok(kirim('data', { token: t })); assert.ok(c().habis > kini + 5 * 36e5);
-  atur({ awal: kini - 8 * 864e5 }); galat(kirim('data', { token: t }), 'sesi');
+uji('login petugas tersimpan walau cache dikosongkan, gugur setahun tidak dipakai', () => {
+  const t = admin(), h = createHash('sha256').update(t).digest('hex'), c = 'sesi_' + h, p = 'SESI_' + h, P = s.simpanan.prop, C = s.simpanan.cache, kini = Date.now();
+  delete C[c]; ok(kirim('data', { token: t })); assert.ok(C[c], 'cache terisi lagi'); assert.ok(!JSON.stringify(s.simpanan).includes(t), 'token tidak disimpan');
+  const tua = { ...JSON.parse(P[p]), t: kini - 300 * 864e5 }; P[p] = JSON.stringify(tua); delete C[c]; ok(kirim('data', { token: t })); assert.ok(JSON.parse(P[p]).t >= kini, 'diperpanjang');
+  P[p] = JSON.stringify({ ...tua, t: kini - 366 * 864e5 }); delete C[c]; galat(kirim('data', { token: t }), 'sesi'); admin(); assert.ok(!P[p], 'sesi usang dibuang');
 });
+uji('login petugas dari versi lama (hanya di cache) ikut disimpan', () => { const t = admin(), h = createHash('sha256').update(t).digest('hex'), P = s.simpanan.prop, o = JSON.parse(P['SESI_' + h]); delete P['SESI_' + h]; delete o.tetap; s.simpanan.cache['sesi_' + h].v = JSON.stringify(o); ok(kirim('data', { token: t })); assert.ok(P['SESI_' + h]); });
+uji('keluar menghapus sesi yang tersimpan', () => { const t = admin(); ok(kirim('keluar', { token: t })); assert.ok(!Object.keys(s.simpanan.prop).some((k) => k === 'SESI_' + createHash('sha256').update(t).digest('hex'))); galat(kirim('data', { token: t }), 'sesi'); });
+uji('login guru diperbarui sebelum habis', () => { assert.ok(!ok(kirim('saya', { token: guru })).token); const D0 = Date.now; let b; try { Date.now = () => D0() + 40 * 864e5; b = ok(kirim('saya', { token: guru })).token; } finally { Date.now = D0; } assert.ok(b && b !== guru); ok(kirim('saya', { token: b })); });
 uji('keluar mematikan sesi', () => { const t = admin(); ok(kirim('keluar', { token: t })); galat(kirim('data', { token: t }), 'sesi'); });
 uji('salah sandi 8 kali terkunci, nama lain tidak', () => { for (let i = 0; i < 8; i++) galat(kirim('masuk', { pengguna: 'ADMIN ', sandi: 'x' + i }), 'login'); galat(kirim('masuk', { pengguna: 'admin', sandi }), 'terkunci'); buat('lain', 'pimpinan'); });
 uji('akun baru wajib ganti sandi dulu', () => {
@@ -480,7 +483,7 @@ uji('galeri kelas: foto tampil setelah disetujui, bisa dihapus tuntas', () => {
 uji('lokasi pengunjung dijumlahkan per kota tanpa identitas, hanya untuk admin', () => {
   const p = klien(), sp = { negara: 'ID', wilayah: 'East Java', kota: 'Sampang' }; for (const l of [sp, sp, { negara: 'ID', wilayah: 'East Java', kota: 'Sura|baya<b>' }, null, { negara: 'xx' }, 'ngawur']) ok(kirim('kunjung', { perangkat: p, lokasi: l }));
   galat(kirim('lokasi', { token: buat('pim', 'pimpinan') }), 'akses'); const h = ok(kirim('lokasi', { token: admin() })); assert.ok(h.sejak); const b = Object.values(h.bulan); assert.equal(b.length, 1);
-  assert.equal(b[0]['ID|East Java|Sampang'], 2); assert.equal(b[0]['||'], 3); assert.equal(Object.keys(b[0]).length, 3); assert.ok(!JSON.stringify(h).includes('<') && !JSON.stringify(h).includes(p));
+  assert.equal(Object.values(Object.values(h.harian)[0]).reduce((x, y) => x + y, 0), 6); assert.ok(h.pengunjung >= 6); assert.equal(b[0]['ID|East Java|Sampang'], 2); assert.equal(b[0]['||'], 3); assert.equal(Object.keys(b[0]).length, 3); assert.ok(!JSON.stringify(h).includes('<') && !JSON.stringify(h).includes(p));
   for (let i = 0; i < 400; i++) ok(kirim('kunjung', { perangkat: p, lokasi: { negara: 'ID', wilayah: 'Provinsi panjang sekali', kota: 'Kota nomor ' + i } }));
   const c = Object.values(ok(kirim('lokasi', { token: admin() })).bulan)[0]; assert.ok(JSON.stringify(c).length < 9000); assert.equal(Object.values(c).reduce((x, y) => x + y, 0), 406);
 });

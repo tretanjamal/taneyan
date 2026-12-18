@@ -9,11 +9,11 @@
    ===================================================================== */
 
 var ZONA = 'Asia/Jakarta';
-var LAMA_SESI = 21600; // 6 jam, batas CacheService; diperpanjang selama masih dipakai
-var BATAS_SESI = 7 * 86400000; // setelah 7 hari harus masuk lagi
+var LAMA_SESI = 21600; // 6 jam, batas CacheService
+var UMUR_SESI = 365 * 86400000; // login tersimpan sampai Keluar diklik; gugur bila setahun tidak dipakai
 var PUTARAN_SANDI = 400;
 var SANDI_MIN = 8;
-var LAMA_SESI_KONTRIBUTOR = 30 * 86400000; // 30 hari
+var LAMA_SESI_KONTRIBUTOR = 365 * 86400000; // diperbarui otomatis selama akun dipakai
 var MAKS_MB_MUTLAK = 20;
 var MAKS_SAMPUL = 45000; // batas satu sel Spreadsheet 50.000 huruf
 
@@ -856,7 +856,10 @@ function saya_(m) {
       status: k.status, catatan: k.status === 'revisi' || k.status === 'ditolak' ? k.catatan : '', tgl: k.tgl, dilihat: k.dilihat, dipakai: k.dipakai, sampul: k.sampul, cerita: cerita[k.id] || 0, tantangan: k.tantangan };
   });
   var h = profil_(p); h.fotoGambar = foto;
-  return { profil: h, karya: karya, usulan: usulanSaya_(p) };
+  var hasil = { profil: h, karya: karya, usulan: usulanSaya_(p) };
+  /* token diperbarui sebelum habis, jadi guru tidak perlu masuk ulang */
+  if (Number(String(m.token).split('.')[1]) - Date.now() < LAMA_SESI_KONTRIBUTOR - 30 * 86400000) hasil.token = sesiKontributorBaru_(p).token;
+  return hasil;
 }
 
 function ambilFotoKontributor_(id) {
@@ -1075,13 +1078,21 @@ function catatLokasi_(p, l) {
     var nama = 'LOKASI_' + hariIni_().slice(0, 7), isi = json_(p.getProperty(nama), {}), k = negara ? negara + '|' + rapi(l.wilayah) + '|' + rapi(l.kota) : '||';
     if (!isi[k] && JSON.stringify(isi).length > 8000) k = isi[negara + '||'] || JSON.stringify(isi).length < 8600 ? negara + '||' : '||';
     isi[k] = (isi[k] || 0) + 1;
+    var h = '#' + hariIni_().slice(8); isi[h] = (isi[h] || 0) + 1; // kunjungan per tanggal
     p.setProperty(nama, JSON.stringify(isi));
     if (!p.getProperty('LOKASI_SEJAK')) p.setProperty('LOKASI_SEJAK', hariIni_());
   } catch (x) { /* penghitung pengunjung tetap jalan */ }
 }
 function lokasi_() {
-  var semua = PropertiesService.getScriptProperties().getProperties(), h = { sejak: semua.LOKASI_SEJAK || '', bulan: {} };
-  Object.keys(semua).forEach(function (k) { if (/^LOKASI_\d{4}-\d{2}$/.test(k)) h.bulan[k.slice(7)] = json_(semua[k], {}); });
+  var semua = PropertiesService.getScriptProperties().getProperties(), h = { sejak: semua.LOKASI_SEJAK || '', pengunjung: Number(semua.PENGUNJUNG) || 0, pengunjungSejak: semua.PENGUNJUNG_SEJAK || '', bulan: {}, harian: {} };
+  Object.keys(semua).forEach(function (k) {
+    if (!/^LOKASI_\d{4}-\d{2}$/.test(k)) return;
+    var b = k.slice(7), isi = json_(semua[k], {}), kota = {}, hari = {}, sisa = 0;
+    Object.keys(isi).forEach(function (x) { if (x.charAt(0) === '#') { hari[x.slice(1)] = isi[x]; sisa -= isi[x]; } else { kota[x] = isi[x]; sisa += isi[x]; } });
+    /* hari pertama: lokasi sempat dicatat sebelum hitungan per tanggal ada */
+    if (sisa > 0 && h.sejak.slice(0, 7) === b) { var awal = h.sejak.slice(8); hari[awal] = (hari[awal] || 0) + sisa; }
+    h.bulan[b] = kota; h.harian[b] = hari;
+  });
   return h;
 }
 /* Sekali saja: kunjungan yang tercatat sebelum penghitung pengunjung ada (dibuka dan diunduhnya
@@ -1349,10 +1360,35 @@ function bentukAkun_(a) {
 
 function daftarAkun_() { return baca_('Akun').filter(function (a) { return teks_(a.pengguna); }).map(function (a) { var h = bentukAkun_(a); h._baru = teks_(a.sandi_baru); return h; }); }
 
+/* Sesi disimpan di Script Properties (SESI_...) supaya tidak hilang; cache hanya mempercepat pembacaan.
+   Yang disimpan hanya sidik token, bukan tokennya. */
+function simpanSesi_(token, s) {
+  var k = sidik_(token); s.tetap = 1;
+  PropertiesService.getScriptProperties().setProperty('SESI_' + k, JSON.stringify(s));
+  CacheService.getScriptCache().put('sesi_' + k, JSON.stringify(s), LAMA_SESI);
+}
+function ambilSesi_(token) {
+  var k = sidik_(token), c = CacheService.getScriptCache(), isi = c.get('sesi_' + k);
+  if (!isi) { isi = PropertiesService.getScriptProperties().getProperty('SESI_' + k); if (isi) c.put('sesi_' + k, isi, LAMA_SESI); }
+  var s = isi ? json_(isi, null) : null;
+  return s && Date.now() - s.t < UMUR_SESI ? s : null;
+}
+function hapusSesi_(token) {
+  var k = sidik_(String(token || ''));
+  PropertiesService.getScriptProperties().deleteProperty('SESI_' + k);
+  CacheService.getScriptCache().remove('sesi_' + k);
+}
+/* sesi yang setahun tidak dipakai dibuang setiap ada yang masuk */
+function bersihkanSesi_() {
+  var p = PropertiesService.getScriptProperties(), semua = p.getProperties();
+  Object.keys(semua).forEach(function (k) { if (k.indexOf('SESI_') === 0 && !(Date.now() - (json_(semua[k], {}) || {}).t < UMUR_SESI)) p.deleteProperty(k); });
+}
+
 function buatSesi_(a) {
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  CacheService.getScriptCache().put('sesi_' + sidik_(token), JSON.stringify({ pengguna: a.pengguna, cap: a._sandi.slice(0, 12), awal: Date.now(), t: Date.now() }), LAMA_SESI);
-  return { token: token, pengguna: a.pengguna, nama: a.nama, peran: a.peran, jenjang: a.jenjang, wajibGanti: a.wajibGanti, habis: Date.now() + LAMA_SESI * 1000 };
+  bersihkanSesi_();
+  simpanSesi_(token, { pengguna: a.pengguna, cap: a._sandi.slice(0, 12), t: Date.now() });
+  return { token: token, pengguna: a.pengguna, nama: a.nama, peran: a.peran, jenjang: a.jenjang, wajibGanti: a.wajibGanti, habis: Date.now() + UMUR_SESI };
 }
 
 function masuk_(m) {
@@ -1372,20 +1408,20 @@ function masuk_(m) {
 
 /* Sesi gugur bila akun dinonaktifkan atau sandinya diganti. Peran selalu dibaca ulang dari Spreadsheet. */
 function periksaSesi_(token) {
-  var simpan = CacheService.getScriptCache(), kunci = 'sesi_' + sidik_(String(token || '')), isi = /^[0-9a-f]{64}$/.test(String(token || '')) ? simpan.get(kunci) : null;
-  if (isi) {
-    var s = JSON.parse(isi), a = daftarAkun_().filter(function (x) { return x.pengguna === s.pengguna && x.aktif; })[0];
-    if (a && a._sandi && a._sandi.slice(0, 12) === s.cap && !(Date.now() - s.awal > BATAS_SESI)) {
-      /* masih dipakai: perpanjang 6 jam lagi, paling sering setiap 10 menit */
-      if (!(Date.now() - s.t < 600000)) { s.t = Date.now(); s.awal = s.awal || s.t; simpan.put(kunci, JSON.stringify(s), LAMA_SESI); }
+  var s = /^[0-9a-f]{64}$/.test(String(token || '')) ? ambilSesi_(String(token)) : null;
+  if (s) {
+    var a = daftarAkun_().filter(function (x) { return x.pengguna === s.pengguna && x.aktif; })[0];
+    if (a && a._sandi && a._sandi.slice(0, 12) === s.cap) {
+      if (!s.tetap || Date.now() - s.t >= 86400000) { s.t = Date.now(); simpanSesi_(String(token), s); }
       return a;
     }
+    hapusSesi_(token);
   }
   tolak_('sesi', 'Sesi berakhir. Masuk lagi.');
 }
 
 function keluar_(m, siapa) {
-  CacheService.getScriptCache().remove('sesi_' + sidik_(m.token));
+  hapusSesi_(m.token);
   catat_(siapa.pengguna, 'keluar', '');
   return true;
 }
@@ -1397,7 +1433,7 @@ function gantiSandi_(m, siapa) {
   var isi = sandiAcak_(baru);
   isi.wajib_ganti = '';
   kunci_(function () { ubah_('Akun', siapa._baris, isi); barisLog_(siapa.pengguna, 'ganti kata sandi', ''); });
-  CacheService.getScriptCache().remove('sesi_' + sidik_(m.token));
+  hapusSesi_(m.token);
   siapa._sandi = isi.sandi; siapa.wajibGanti = false;
   return buatSesi_(siapa);
 }

@@ -46,18 +46,14 @@
   const usang = () => { lama.buang('publik'); lama.buang('publikT'); lama.taruh('ubah', String(Date.now())); };
 
   /* ---- sesi ---- */
-  /* Sesi dashboard berlaku di semua tab. Cookie penanda (tanpa isi rahasia) hilang saat peramban ditutup,
-     dan tanpa penanda itu sesi dibuang, jadi tidak tertinggal di komputer sekolah. */
-  const PENANDA = awalan.replace(/\W/g, '_') + 'buka', penanda = (v) => { document.cookie = `${PENANDA}=${v}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}${v ? '' : '; max-age=0'}`; };
-  const adaPenanda = () => document.cookie.split('; ').includes(PENANDA + '=1');
-  const buangSesi = () => { lama.buang('sesi'); tab.buang('sesi'); penanda(''); };
-  /* bila cookie ditolak peramban, sesi kembali disimpan per tab */
-  const simpanSesi = (s) => { penanda('1'); const semua = adaPenanda(); (semua ? tab : lama).buang('sesi'); (semua ? lama : tab).taruh('sesi', JSON.stringify(s)); return s; };
+  /* Login dashboard disimpan di perangkat untuk semua tab, sampai tombol Keluar diklik.
+     Bila penyimpanan ditolak peramban, login disimpan per tab. */
+  const SETAHUN = 365 * 864e5;
+  const buangSesi = () => { lama.buang('sesi'); tab.buang('sesi'); };
+  const simpanSesi = (s) => { const t = JSON.stringify(s); if (lama.taruh('sesi', t)) tab.buang('sesi'); else tab.taruh('sesi', t); return s; };
   const sesi = () => {
-    const t = json(tab.ambil('sesi'), null); if (t && t.habis > Date.now()) return t;
-    const s = json(lama.ambil('sesi'), null); if (!s) return null;
-    if (s.habis > Date.now() && adaPenanda()) return s;
-    lama.buang('sesi'); return null;
+    const hidup = (x) => x && x.token && x.habis > Date.now() ? x : null, s = hidup(json(lama.ambil('sesi'), null)); if (s) return s;
+    const t = hidup(json(tab.ambil('sesi'), null)); return t ? simpanSesi(t) : null; // login per tab dari versi lama ikut dibagi
   };
   const dgToken = (isi) => Object.assign({}, isi, { token: (sesi() || {}).token });
   async function minta(aksi, isi, waktu) {
@@ -65,12 +61,12 @@
     try {
       const h = await Api.panggil(aksi, kirim, waktu), s = sama();
       /* server memperpanjang sesi yang masih dipakai, catatan di peramban ikut */
-      if (s && s.habis - Date.now() < 5 * 36e5) simpanSesi(Object.assign(s, { habis: Date.now() + 6 * 36e5 }));
+      if (s && s.habis - Date.now() < SETAHUN - 864e5) simpanSesi(Object.assign(s, { habis: Date.now() + SETAHUN }));
       return h;
     } catch (e) { if (e.galat === 'sesi' && sama()) buangSesi(); throw e; }
   }
 
-  /* ---- akun guru: disimpan di perangkat sampai tokennya habis (30 hari) ---- */
+  /* ---- akun guru: disimpan di perangkat sampai Keluar diklik; tokennya diperbarui otomatis ---- */
   const sesiK = () => { const s = json(lama.ambil('kontributor'), null); return s && s.token && Number(String(s.token).split('.')[1]) > Date.now() ? s : null; };
   const simpanK = (h) => { if (h && h.token) lama.taruh('kontributor', JSON.stringify({ token: h.token, profil: h.profil })); return h; };
   const profilK = (p) => { const s = sesiK(); if (s && p) { s.profil = Object.assign({}, p); delete s.profil.fotoGambar; lama.taruh('kontributor', JSON.stringify(s)); } };
@@ -224,7 +220,9 @@
     async daftarAkun(d) { return simpanK(await Api.panggil('daftarKontributor', d)); },
     async masukAkun(pengguna, sandi, kredensial) { return simpanK(await Api.panggil('masukKontributor', kredensial ? { pengguna, sandi, kredensial } : { pengguna, sandi })); },
     async masukGoogle(kredensial) { const h = await Api.panggil('masukGoogle', { kredensial }); return h.token ? simpanK(h) : h; },
-    async saya() { const h = await mintaK('saya', {}); profilK(h.profil); return h; },
+    async saya() { const h = await mintaK('saya', {}), s = sesiK(); if (h.token && s) lama.taruh('kontributor', JSON.stringify(Object.assign(s, { token: h.token }))); profilK(h.profil); return h; },
+    /* login guru yang mendekati habis diperbarui diam-diam di halaman mana pun */
+    segarkanAkun() { const s = sesiK(); return s && Number(s.token.split('.')[1]) - Date.now() < SETAHUN - 31 * 864e5 ? S.saya() : null; },
     async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); usang(); return h; },
     ajukanUbahKarya: (d) => mintaK('ajukanUbahKarya', d, 60000),
     batalUsulan: (id) => mintaK('batalUsulan', { id }),

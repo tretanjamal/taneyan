@@ -1,7 +1,7 @@
 /* Laporan bulanan: ringkasan satu bulan yang siap dicetak atau disimpan sebagai PDF untuk dinas. */
 Kerangka.dasbor(async function (a) {
   'use strict';
-  const { $, esc, angka, opsi, param, alamat } = U, { J, JID, WARNA_JENJANG, WARNA_STATUS, donat, kepala, tabel, idGuru, main } = Dsb;
+  const { $, esc, angka, opsi, param, alamat } = U, { J, JID, WARNA_JENJANG, WARNA_STATUS, donat, batangTegak, kepala, tabel, idGuru, main } = Dsb;
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
   const kunciBulan = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const namaBulan = (k) => { const [y, m] = k.split('-'); return BULAN[m - 1] + ' ' + y; };
@@ -35,16 +35,7 @@ Kerangka.dasbor(async function (a) {
   const selisih = (n, l) => { const d = n - l, b = namaBulan(sebelum(bulan)).split(' ')[0]; return d === 0 ? `Sama dengan ${b}` : `${d > 0 ? 'Naik' : 'Turun'} ${angka(Math.abs(d))} dari ${b} (${angka(l)})`; };
   const jumlahMasuk = (k) => semua.filter((x) => dalam(x.tgl, k)).length, jumlahTerbit = (k) => semua.filter((x) => x.status === 'terbit' && dalam(x.tglTerbit, k)).length;
 
-  /* batang tegak; angkanya ditulis langsung supaya terbaca di kertas. data: [[label, [angka per seri]]] */
-  const SERI = [['Karya masuk', '#1F6FA8', jumlahMasuk], ['Karya terbit', '#D0951F', jumlahTerbit]];
-  function batangTegak(data, warna, ket, rapat) {
-    const L = 372, T = 178, alas = 150, maks = Math.max(1, ...data.flatMap((x) => x[1])), lebar = L / data.length, w = rapat ? lebar - 2.5 : Math.min(30, (lebar - 10) / warna.length), s = warna.length;
-    const puncak = rapat ? data.findIndex((x) => x[1][0] === maks) : -1;
-    return `<svg class="lap-grafik" viewBox="0 0 ${L} ${T}" role="img" aria-label="${esc(ket)}"><line x1="0" x2="${L}" y1="${alas + .5}" y2="${alas + .5}" stroke="#A9BBBD"/>${data.map(([t, n], i) => { const x = lebar * (i + .5); return n.map((v, k) => {
-      const h = v ? Math.max(3, v / maks * 126) : 0, kx = x + (k - s / 2) * (w + 2) + 1, q = Math.min(rapat ? 2 : 4, h, w / 2);
-      return (h ? `<path d="M${kx.toFixed(1)} ${alas}v${(q - h).toFixed(1)}q0 ${-q} ${q} ${-q}h${(w - 2 * q).toFixed(1)}q${q} 0 ${q} ${q}v${(h - q).toFixed(1)}z" fill="${warna[k]}"><title>${esc(t)}: ${v}</title></path>` : '') + (!rapat || (i === puncak && v) ? `<text class="nilai" x="${(kx + w / 2).toFixed(1)}" y="${(alas - h - 5).toFixed(1)}" text-anchor="middle">${angka(v)}</text>` : '');
-    }).join('') + (!rapat || i % 7 === 0 || i === data.length - 1 && i % 7 > 2 ? `<text x="${x.toFixed(1)}" y="${alas + 18}" text-anchor="middle">${esc(t)}</text>` : ''); }).join('')}</svg>`;
-  }
+    const SERI = [['Karya masuk', '#1F6FA8', jumlahMasuk], ['Karya terbit', '#D0951F', jumlahTerbit]];
   const bulanTerakhir = () => { const l = [bulan]; while (l.length < 6 && l[0] > pertama) l.unshift(sebelum(l[0])); return l; };
   /* batang mendatar: [[nama, angka, keterangan]] */
   const batangDatar = (l, warna, kelas) => { const m = Math.max(1, ...l.map((x) => x[1])); return `<ul class="batang-kec ${kelas || ''}">${l.map(([t, n, k]) => `<li><span>${esc(t)}${k ? `<small>${esc(k)}</small>` : ''}</span><span class="bk-rel">${n ? `<i style="width:${n / m * 100}%;background:${warna}"></i>` : ''}</span><b>${angka(n)}</b></li>`).join('')}</ul>`; };

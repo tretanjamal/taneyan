@@ -4,6 +4,8 @@
   /* hanya halaman dashboard sendiri yang boleh jadi tujuan setelah masuk */
   const tujuan = () => { const m = (param.get('ke') || '').match(/^([a-z]+\.html)(\?[\w=&.%+-]*)?$/); return '../dasbor/' + (m && Kerangka.halamanDasbor.includes(m[1]) ? m[0] : 'index.html'); };
   if (S.akun()) { location.replace(tujuan()); return; }
+  /* masuk di tab lain: tab ini langsung ikut masuk */
+  addEventListener('storage', () => { if (S.akun()) location.replace(tujuan()); });
   const f = $('#f-masuk'), g = $('.galat', f);
   async function coba(u, s, b) {
     g.hidden = true; b.disabled = true; const lama = b.innerHTML; b.textContent = 'Memeriksa…';

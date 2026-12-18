@@ -20,7 +20,7 @@
 .laporan tbody th{font-weight:600}.laporan .ang{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.laporan .no{width:2.6em;color:var(--redup)}
 .laporan tr.jumlah :is(th,td){font-weight:700;border-top:1.5px solid var(--dalam);border-bottom:0}
 .lap-daftar{table-layout:fixed}.lap-daftar :is(th,td){overflow-wrap:anywhere}.lap-daftar thead th:nth-child(1){width:5%}.lap-daftar thead th:nth-child(2){width:27%}.lap-daftar thead th:nth-child(3){width:12.5%}.lap-daftar thead th:nth-child(4){width:20%}.lap-daftar thead th:nth-child(5){width:23%}
-.lap-grafik{width:100%;height:auto;display:block}.lap-grafik text{font:500 12px var(--huruf);fill:var(--redup);word-spacing:0}.lap-grafik .nilai{font-weight:700;fill:var(--tinta)}
+
 .lap-sah{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px;break-inside:avoid}.lap-sah p{line-height:1.5}.lap-sah .ttd{height:84px}.lap-sah .nama{display:inline-block;min-width:210px;font-weight:700;border-bottom:1px solid var(--tinta);min-height:1.5em}
 .lap-catatan{font-size:12.5px;line-height:1.55;color:var(--redup);margin-top:26px;padding-top:12px;border-top:1px solid var(--lap-garis)}
 @media(max-width:640px){.lap-kop{flex-wrap:wrap}.lap-kop p{margin-left:0;text-align:left}.laporan .tiga-donat{grid-template-columns:1fr;gap:28px}.lap-ubin{grid-auto-rows:58px;gap:3px}.lap-ubin>div{font-size:10.5px;padding:6px 5px}.lap-angka{grid-template-columns:1fr 1fr}.lap-dua{grid-template-columns:1fr}.laporan .gulir table{min-width:520px}.laporan .lap-dua table{min-width:0}.laporan .gulir table.lap-daftar{min-width:720px}.lap-judul h2{font-size:21px}.lap-sah{grid-template-columns:1fr}}

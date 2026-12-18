@@ -46,3 +46,5 @@ Karya yang baru disetujui belum punya salinan statis sampai situs terbit lagi; s
 `Surel.gs` mengirim email ke guru setiap kali karyanya diputuskan (terbit, minta revisi, atau tidak diterbitkan) dan saat menjadi Pilihan Kurator, dan ke admin saat ada karya atau foto galeri yang menunggu. Alamat admin diatur di Pengaturan; bila kosong dipakai email akun admin yang aktif. Kuota Gmail biasa sekitar 100 email per hari.
 
 Lokasi pengunjung: `functions/lokasi.js` memberi perkiraan negara, provinsi, dan kota dari Cloudflare; `kunjung_` menjumlahkannya per bulan di Script Properties `LOKASI_yyyy-mm`. Alamat IP tidak disimpan. Testimoni beranda ada di tab `Testimoni`, fotonya di tab `Sampul` dengan id `T:<id>`.
+
+Login: sesi petugas disimpan di localStorage (semua tab) dan di Script Properties `SESI_<sidik token>`, berlaku sampai Keluar diklik atau setahun tidak dipakai. Token guru berlaku setahun dan diperbarui otomatis lewat `saya`. Mengganti kata sandi mematikan semua login akun itu.
