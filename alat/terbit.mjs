@@ -16,11 +16,12 @@ fs.rmSync(KELUAR, { recursive: true, force: true });
 fs.mkdirSync(KELUAR);
 for (const x of ISI) fs.cpSync(path.join(AKAR, x), path.join(KELUAR, x), { recursive: true });
 
-/* CSS dan JS selalu dipanggil dengan ?v=, gambar di k/g bernama menurut versinya, jadi aman disimpan lama */
+/* Gambar di k/g bernama menurut versinya, jadi aman disimpan lama. CSS dan JS hanya sebentar lalu diperiksa ulang di belakang layar:
+   saat situs berganti versi, server Cloudflare sempat mengantar berkas lama untuk ?v= yang baru, dan itu tidak boleh tersimpan lama. */
 fs.writeFileSync(path.join(KELUAR, '_headers'), `/css/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=300, stale-while-revalidate=604800
 /js/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=300, stale-while-revalidate=604800
 /k/g/*
   Cache-Control: public, max-age=31536000, immutable
 /aset/*

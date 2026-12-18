@@ -78,7 +78,8 @@ async function halaman(e) {
 
 async function statis(e) {
   const c = await caches.open(STATIS), ada = await c.match(e.request);
-  if (ada) return ada;
+  /* CSS dan JS tetap diperiksa di belakang layar: salinan yang keliru terganti pada pembukaan berikutnya */
+  if (ada) { if (/\.(css|js)\?/.test(e.request.url)) e.waitUntil(fetch(e.request).then((r) => (r.ok ? c.put(e.request, r) : 0)).catch(() => {})); return ada; }
   const r = await fetch(e.request);
   if (r.ok || r.type === 'opaque') e.waitUntil(c.put(e.request, r.clone()));
   return r;
