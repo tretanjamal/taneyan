@@ -65,7 +65,9 @@
   const testimoni = (x, gambar) => `<figure class="testi${x.isi.length < 110 ? ' singkat' : ''}"><blockquote>${esc(x.isi)}</blockquote><figcaption><span class="foto" aria-hidden="true">${esc(inisial(x.nama))}${gambar ? `<img src="${esc(gambar)}" alt="">` : /^s\d+$/.test(x.foto || '') ? `<img data-sampul="T:${esc(x.id)}" data-versi="${esc(x.foto)}" alt="" hidden>` : ''}</span><span><strong>${esc(x.nama)}</strong>${x.peran ? `<span>${esc(x.peran)}</span>` : ''}</span></figcaption></figure>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
-  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span>${dilihat(k)}</span></a>`);
+  /* isi kartu karya: sampul melengkung bergaris warna mapel, foto guru di tengah lengkungan; dipakai juga oleh pratinjau di formulir kirim */
+  const isiKartu = (k, f, kunjungan) => `<span class="kartu-atas" style="${Grafis.warnaMapel(k.mapel)}">${Grafis.sampul(k)}</span>${f}<span class="kartu-isi"><strong>${esc(k.judul)}</strong><span class="kartu-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><span class="kartu-guru"><b>${esc(k.guru.nama)}</b>${esc(k.guru.sekolah)}</span></span><span class="kartu-bawah"><span class="jenis j-${k.jenis}">${ikon(k.jenis)}${k.jenis === 'gim' ? 'Interaktif' : D.JENIS[k.jenis].pendek}</span>${kunjungan}</span>`;
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${isiKartu(k, foto(k), `<span class="dilihat" title="Dikunjungi ${angka(k.dilihat || 0)} kali">${ikon('mata')}${angka(k.dilihat || 0)}x<span class="sr"> dikunjungi</span></span>`)}</a>`);
   /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto.
      Sampul yang bentuknya bukan 8:5 tidak dipotong: gambarnya utuh di tengah, sisanya diisi warna gambar itu yang dikaburkan. */
   async function kecilkan(f, persegi) {
@@ -164,5 +166,5 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, sampulLebar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
+  window.U = { akar, sampulLebar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
 })();
