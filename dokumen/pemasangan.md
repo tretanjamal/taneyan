@@ -38,7 +38,7 @@ Kuota Gmail biasa sekitar 100 penerima per hari. Bila guru lebih banyak, sisanya
 
 ## Masuk dengan Google (opsional)
 
-1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials) buat **OAuth client ID** jenis *Web application*. Pada *Authorized JavaScript origins* isi `https://taneyan.com`, `https://yukmain.id`, dan `https://tretanjamal.github.io`.
+1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials) buat **OAuth client ID** jenis *Web application*. Pada *Authorized JavaScript origins* isi `https://taneyan.com`.
 2. Di Apps Script, tambah berkas skrip bernama **Google**, tempel isi `backend/Google.gs`, simpan.
 3. Pilih fungsi **izinkanGoogle**, **Jalankan**, dan setujui izin tambahan (menghubungi layanan Google).
 4. Terapkan versi baru seperti di atas, lalu isi Client ID di tab Pengaturan pada baris **google_client_id**.

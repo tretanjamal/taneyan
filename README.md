@@ -7,13 +7,12 @@
 ## Alamat
 
 - **https://taneyan.com/** (alamat lama https://yukmain.id/taneyan/ dialihkan ke sini)
-- https://tretanjamal.github.io/taneyan/
 
 Data disimpan di Google Spreadsheet, berkas di Google Drive. Cara menyambungkannya: [dokumen/pemasangan.md](dokumen/pemasangan.md). Selama belum tersambung, situs berjalan dalam mode contoh dan data hanya tersimpan di peramban.
 
 ## Mencoba
 
-Buka salah satu alamat di atas, atau `index.html` langsung di Chrome atau Edge. Setelah tersambung ke Spreadsheet, mode contoh tetap bisa dibuka dengan `?contoh=1`.
+Buka alamat di atas, atau `index.html` langsung di Chrome atau Edge. Setelah tersambung ke Spreadsheet, mode contoh tetap bisa dibuka dengan `?contoh=1`.
 
 Akun di mode contoh, semuanya dengan kata sandi `demo`. Akun ini tidak ada di Spreadsheet yang sebenarnya.
 
