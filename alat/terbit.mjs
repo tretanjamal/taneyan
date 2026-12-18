@@ -30,7 +30,7 @@ fs.writeFileSync(path.join(KELUAR, '_headers'), `/css/*
 fs.writeFileSync(path.join(KELUAR, '_redirects'), '/taneyan /  301\n/taneyan/* /:splat 301\n');
 
 /* functions/ hanya dijalankan untuk halaman bagikan; gambar yang namanya berversi langsung diantar */
-fs.writeFileSync(path.join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: ['/k/*'], exclude: ['/k/g/*'] }));
+fs.writeFileSync(path.join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: ['/k/*', '/lokasi'], exclude: ['/k/g/*'] }));
 
 /* sampul JPEG untuk WhatsApp butuh Pillow; tanpa itu sampul tetap WebP */
 const py = process.platform === 'win32' ? 'python' : 'python3';

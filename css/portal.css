@@ -245,3 +245,10 @@ dialog.foto-besar{padding:0;max-width:min(880px,100vw - 24px);overflow:hidden au
 body:not(.dasbor)>main{min-height:calc(100vh - 72px)}
 .video-kenal{position:relative;width:100%;display:grid;justify-items:center}.video-kenal .tbl{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#fff;box-shadow:0 4px 14px rgba(13,46,58,.3)}.video-kenal .tbl[hidden]{display:none}
 .pra-sampul{margin-top:14px;padding:14px 16px;background:var(--putih);border:1px solid var(--garis);border-radius:var(--r2)}.pra-sampul[hidden]{display:none}.pra-dua{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;align-items:end;margin:10px 0}.pra-dua figure{margin:0;min-width:0}.pra-dua .sampul{border-radius:6px}.pra-dua figcaption{margin-top:6px;font-size:13px;color:var(--redup)}.pra-ket{display:flex;gap:8px;margin-bottom:8px;align-items:flex-start;font-size:15px}.pra-ket .ikon{flex:none;margin-top:3px;color:#8A5A00}.pra-ket.pas .ikon{color:#14734A}
+/* testimoni di beranda */
+.testi-beranda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.testi-beranda .testi{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:26px 24px}
+.testi-beranda.dua-saja{grid-template-columns:repeat(2,minmax(0,1fr))}
+.testi-beranda.satu-saja{grid-template-columns:1fr}.satu-saja .testi{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px 36px;padding:36px 40px}.satu-saja .testi blockquote{grid-column:2;font-size:21px;line-height:1.55;max-width:60ch}.satu-saja .testi figcaption{display:contents}.satu-saja .testi .foto{grid-column:1;grid-row:1/3;width:148px;height:148px;font-size:44px}.satu-saja .testi figcaption>span:last-child{grid-column:2}
+@media(max-width:900px){.testi-beranda,.testi-beranda.dua-saja{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
+@media(max-width:560px){.testi-beranda .testi{padding:20px 18px}.satu-saja .testi{display:flex;align-items:stretch;gap:18px}.satu-saja .testi blockquote{font-size:17px}.satu-saja .testi figcaption{display:flex}.satu-saja .testi .foto{width:72px;height:72px;font-size:22px}}

@@ -1,0 +1,36 @@
+/* Laporan bulanan: tampil seperti lembar kertas di layar, dan menjadi dokumen A4 saat dicetak atau disimpan sebagai PDF */
+.laporan{--lap-garis:#C9D5D6;max-width:860px;background:#fff;border:1px solid var(--garis);border-radius:var(--r);padding:clamp(20px,5vw,56px);margin-bottom:20px;font-size:15px;line-height:1.6;color:var(--tinta)}
+.lap-kop{display:flex;align-items:center;gap:16px;padding-bottom:14px;border-bottom:3px double var(--dalam)}
+.lap-kop img{width:60px;height:60px;flex:none}.lap-kop strong{display:block;font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:var(--dalam)}.lap-kop span{display:block;font-size:14px;line-height:1.5;color:var(--redup)}
+.lap-judul{text-align:center;margin:28px 0 22px}.lap-judul h2{font-size:24px;font-weight:800;color:var(--dalam)}.lap-judul p{margin-top:6px;color:var(--redup)}
+.lap-data{display:grid;grid-template-columns:max-content 1fr;gap:4px 24px;margin-bottom:26px}.lap-data dt{color:var(--redup)}.lap-data dd{font-weight:600}
+.laporan section{margin-top:30px}.laporan h3{font-size:17px;font-weight:700;color:var(--dalam);margin-bottom:10px;break-after:avoid}.laporan h4{font-size:15px;margin:0 0 8px;line-height:1.4;break-after:avoid}
+.laporan section>p{max-width:74ch}.laporan .lap-ket{font-size:13.5px;line-height:1.5;color:var(--redup);margin-bottom:10px}
+.lap-angka{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--lap-garis);border-radius:6px;margin-top:16px;overflow:hidden}
+.lap-angka>div{padding:14px 16px;box-shadow:0 0 0 .5px var(--lap-garis)}.lap-angka dt{font-size:13.5px;color:var(--redup);line-height:1.35}.lap-angka dd{font-size:27px;font-weight:700;line-height:1.2;letter-spacing:-.02em;color:var(--dalam);font-variant-numeric:tabular-nums}.lap-angka dd+dd{font-size:12.5px;font-weight:400;letter-spacing:0;line-height:1.45;color:var(--redup);margin-top:3px}
+.lap-dua{display:grid;grid-template-columns:1fr 1fr;gap:20px 32px;align-items:start}
+.laporan .gulir{margin:0;border:0;border-radius:0}.laporan table{width:100%;min-width:0;border-collapse:collapse;font-size:14px;line-height:1.45}
+.laporan :is(th,td){padding:7px 10px;border:0;border-bottom:1px solid var(--garis2);text-align:left;vertical-align:top;font-weight:400;background:none;color:inherit;white-space:normal}
+.laporan thead th{font-weight:700;font-size:13px;color:var(--dalam);background:var(--garam2);border-bottom:1.5px solid var(--dalam);vertical-align:bottom}
+.laporan tbody th{font-weight:600}.laporan .ang{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.laporan .no{width:2.6em;color:var(--redup)}
+.laporan tr.jumlah :is(th,td){font-weight:700;border-top:1.5px solid var(--dalam);border-bottom:0}
+.lap-daftar{table-layout:fixed}.lap-daftar :is(th,td){overflow-wrap:anywhere}.lap-daftar thead th:nth-child(1){width:5%}.lap-daftar thead th:nth-child(2){width:27%}.lap-daftar thead th:nth-child(3){width:12.5%}.lap-daftar thead th:nth-child(4){width:20%}.lap-daftar thead th:nth-child(5){width:23%}
+.lap-grafik{width:100%;height:auto;display:block}.lap-grafik text{font:500 12px var(--huruf);fill:var(--redup);word-spacing:0}.lap-grafik .nilai{font-weight:700;fill:var(--tinta)}
+.lap-sah{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px;break-inside:avoid}.lap-sah p{line-height:1.5}.lap-sah .ttd{height:84px}.lap-sah .nama{display:inline-block;min-width:210px;font-weight:700;border-bottom:1px solid var(--tinta);min-height:1.5em}
+.lap-catatan{font-size:12.5px;line-height:1.55;color:var(--redup);margin-top:26px;padding-top:12px;border-top:1px solid var(--lap-garis)}
+@media(max-width:640px){.lap-angka{grid-template-columns:1fr 1fr}.lap-dua{grid-template-columns:1fr}.laporan .gulir table{min-width:520px}.laporan .lap-dua table{min-width:0}.laporan .gulir table.lap-daftar{min-width:720px}.lap-judul h2{font-size:21px}.lap-sah{grid-template-columns:1fr}}
+
+@page{size:A4 portrait;margin:16mm 16mm 18mm;
+  @bottom-left{content:"Laporan bulanan Taneyan, Kabupaten Sampang";font:400 8pt "Plus Jakarta Sans","Segoe UI",sans-serif;color:#51656D}
+  @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:400 8pt "Plus Jakarta Sans","Segoe UI",sans-serif;color:#51656D}}
+@media print{
+  body.dasbor{display:block;min-height:0}body.dasbor #utama{padding:0;max-width:none}.judul-dasbor{display:none!important}
+  .laporan{max-width:none;border:0;border-radius:0;padding:0;margin:0;font-size:9pt;line-height:1.5}
+  .lap-kop img{width:15mm;height:15mm}.lap-kop strong{font-size:15pt}.lap-kop span{font-size:9pt}
+  .lap-judul{margin:5mm 0 4.5mm}.lap-judul h2{font-size:15pt}.lap-data{margin-bottom:5mm;gap:.3mm 7mm}
+  .laporan section{margin-top:5.5mm}.laporan h3{font-size:11.5pt;margin-bottom:2.5mm}.laporan h4{font-size:9.5pt}.laporan .lap-ket{font-size:8.5pt}
+  .lap-angka{break-inside:avoid;grid-template-columns:repeat(3,1fr)}.lap-angka>div{padding:2mm 3mm}.lap-angka dt{font-size:8.5pt}.lap-angka dd{font-size:17pt}.lap-angka dd+dd{font-size:8pt}
+  .lap-dua{grid-template-columns:1fr 1fr;gap:6mm 9mm}.lap-sah{grid-template-columns:1fr 1fr}
+  .laporan .gulir{overflow:visible}.lap-grafik{height:40mm}.laporan .gulir table,.laporan table{font-size:8.3pt;min-width:0}.laporan :is(th,td){padding:.8mm 1.8mm}.laporan thead th{font-size:8pt}
+  .laporan thead{display:table-header-group}.laporan tr,.lap-utuh{break-inside:avoid}.lap-lampiran{break-before:page}.laporan section.lap-lampiran{margin-top:0}.lap-catatan{font-size:7.6pt;margin-top:5mm;padding-top:2.5mm}.laporan .legenda-grafik{font-size:8.5pt}.laporan .gulir table.lap-daftar{font-size:7.6pt;min-width:0}.laporan .lap-daftar :is(th,td){padding:.9mm 1.4mm}.lap-sah{margin-top:8mm}.lap-sah .ttd{height:19mm}
+}

@@ -121,7 +121,7 @@
 
     const layanan = {
       SpreadsheetApp: { getActiveSpreadsheet: () => buku, openById: () => buku, flush: () => {}, getUi: () => { throw new Error('Tidak ada tampilan'); } },
-      PropertiesService: { getScriptProperties: () => ({ getProperty: k => s.prop[k] || null, setProperty: (k, v) => { s.prop[k] = v; } }) },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: k => s.prop[k] || null, setProperty: (k, v) => { s.prop[k] = v; }, getProperties: () => Object.assign({}, s.prop) }) },
       CacheService: { getScriptCache: () => ({
         get: k => { const c = s.cache[k]; return c && c.habis > Date.now() ? c.v : null; },
         put: (k, v, d) => { s.cache[k] = { v: String(v), habis: Date.now() + d * 1000 }; },

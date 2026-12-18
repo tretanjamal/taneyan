@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 /* angka kunjungan tidak ikut dihitung, karena selalu berubah dan selalu dibaca langsung */
 export function tanda(d) {
-  const x = { p: d.pengaturan, t: d.tantangan, g: d.galeri || [], k: (d.karya || []).map(({ dilihat, dipakai, ...k }) => k) };
+  const x = { p: d.pengaturan, t: d.tantangan, g: d.galeri || [], ...(d.testimoni && d.testimoni.length ? { m: d.testimoni } : {}), k: (d.karya || []).map(({ dilihat, dipakai, ...k }) => k) };
   return createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 20);
 }
 

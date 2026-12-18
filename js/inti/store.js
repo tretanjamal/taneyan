@@ -145,6 +145,12 @@
   };
 
   let kunjungJanji = null;
+  /* perkiraan kota dari server halaman (functions/lokasi.js), ditanyakan ulang setiap 6 jam; tanpa izin GPS dan tanpa alamat IP */
+  async function lokasiKira() {
+    if (Api.contoh) return null;
+    const s = json(lama.ambil('lokasi'), null); if (s && Date.now() - s.t < 6 * 36e5) return s.d;
+    try { const r = await fetch(akar + 'lokasi', { signal: AbortSignal.timeout(4000) }); if (!r.ok) return null; const d = await r.json(); lama.taruh('lokasi', JSON.stringify({ t: Date.now(), d })); return d; } catch (e) { return null; }
+  }
   const perangkat = () => { let p = lama.ambil('perangkat'); if (!p) { p = uuid(); lama.taruh('perangkat', p); } return p; };
   const urai = (k) => String(k || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
 
@@ -175,6 +181,7 @@
     lupakanPublik: usang,
     adaBagikan: (id) => !!(statis && statis.halaman.includes(id)),
     galeri: () => (publik && publik.galeri) || [],
+    testimoni: () => (publik && publik.testimoni) || [],
     kirimGaleri: (d) => { const s = sesiK(); return Api.panggil('kirimGaleri', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' }), 60000); },
     cekTautan: (tautan, kode) => (kode ? Api.panggil('cekTautan', { tautan, kode: urai(kode) }, 30000) : mintaK('cekTautan', { tautan }, 30000)),
     async berkas(k, tinjau) {
@@ -199,7 +206,7 @@
     /* pengunjung portal: setiap halaman dibuka atau dimuat ulang dihitung satu kali */
     statistik: () => (publik && publik.statistik) || { pengunjung: 0, sejak: '' },
     kunjung() {
-      if (!kunjungJanji) kunjungJanji = Api.panggil('kunjung', { perangkat: perangkat() }).then((h) => { if (publik) publik.statistik = h; return h; }).catch(() => null);
+      if (!kunjungJanji) kunjungJanji = lokasiKira().then((lokasi) => Api.panggil('kunjung', { perangkat: perangkat(), lokasi })).then((h) => { if (publik) publik.statistik = h; return h; }).catch(() => null);
       return kunjungJanji;
     },
     draf: () => json(lama.ambil('draf'), null),

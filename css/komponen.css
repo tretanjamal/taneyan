@@ -77,3 +77,7 @@ dialog{border:0;border-radius:var(--r);padding:28px;max-width:min(460px,100vw - 
 .dilihat{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:13px;line-height:1.4;color:var(--redup)}.dilihat .ikon{width:16px;height:16px}
 .info-gambar{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--kuning2)}.info-gambar.siap{color:var(--daun)}.info-gambar .ikon{margin-top:1px}
 .kartu-isi>.dilihat{margin:6px 0 0 -1px}
+/* testimoni: ucapan di atas, orangnya di bawah */
+.testi{display:flex;flex-direction:column;gap:20px;height:100%;margin:0}
+.testi blockquote{margin:0;flex:1;font-size:17px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;color:var(--tinta)}.testi blockquote::before{content:"\201C"}.testi blockquote::after{content:"\201D"}
+.testi figcaption{display:flex;align-items:center;gap:14px;font-size:14px;line-height:1.4}.testi figcaption>span:last-child{min-width:0}.testi strong{display:block;font-size:16px}.testi figcaption span span{color:var(--redup)}.testi .foto{width:64px;height:64px;font-size:20px}

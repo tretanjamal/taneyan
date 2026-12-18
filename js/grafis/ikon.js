@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const P = {
+    bola: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5.500 5 11.500 0 17M12 3.500c-5 5.500-5 11.500 0 17"/>', kutip: '<path d="M10 7H5v6h5zM10 13c0 2.500-1.500 4-4 4.500M19 7h-5v6h5zM19 13c0 2.500-1.500 4-4 4.500"/>',
     bendera: '<path d="M5 21V4"/><path d="M5 4h12l-2.500 4 2.500 4H5"/>', pena: '<path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/>',
     obrol: '<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.500h8M8 12.500h5"/>', sekolah: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/>',
     cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>', kirim: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v5h16v-5"/>',

@@ -477,6 +477,22 @@ uji('galeri kelas: foto tampil setelah disetujui, bisa dihapus tuntas', () => {
   assert.deepEqual(ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'hapus' })), []); assert.ok(!baris('Sampul').some((x) => x[0] === id));
   for (let i = 0; i < 5; i++) ok(kirim('kirimGaleri', f)); galat(kirim('kirimGaleri', f), 'sibuk'); galat(kirim('putuskanGaleri', { token: buat('kur', 'kurator', ['SD']), id: g.id, status: 'tampil' }), 'akses');
 });
+uji('lokasi pengunjung dijumlahkan per kota tanpa identitas, hanya untuk admin', () => {
+  const p = klien(), sp = { negara: 'ID', wilayah: 'East Java', kota: 'Sampang' }; for (const l of [sp, sp, { negara: 'ID', wilayah: 'East Java', kota: 'Sura|baya<b>' }, null, { negara: 'xx' }, 'ngawur']) ok(kirim('kunjung', { perangkat: p, lokasi: l }));
+  galat(kirim('lokasi', { token: buat('pim', 'pimpinan') }), 'akses'); const h = ok(kirim('lokasi', { token: admin() })); assert.ok(h.sejak); const b = Object.values(h.bulan); assert.equal(b.length, 1);
+  assert.equal(b[0]['ID|East Java|Sampang'], 2); assert.equal(b[0]['||'], 3); assert.equal(Object.keys(b[0]).length, 3); assert.ok(!JSON.stringify(h).includes('<') && !JSON.stringify(h).includes(p));
+  for (let i = 0; i < 400; i++) ok(kirim('kunjung', { perangkat: p, lokasi: { negara: 'ID', wilayah: 'Provinsi panjang sekali', kota: 'Kota nomor ' + i } }));
+  const c = Object.values(ok(kirim('lokasi', { token: admin() })).bulan)[0]; assert.ok(JSON.stringify(c).length < 9000); assert.equal(Object.values(c).reduce((x, y) => x + y, 0), 406);
+});
+uji('testimoni: admin menambah, mengurutkan, menyembunyikan, dan menghapus', () => {
+  const t = admin(), isi = { token: t, nama: 'Ibu Rina', peran: 'Guru SDN Uji 1', isi: 'Murid jadi semangat.', foto: FOTO }, publik = () => s.buka().data.testimoni;
+  galat(kirim('simpanTestimoni', { ...isi, token: buat('kur', 'kurator', ['SD']) }), 'akses'); galat(kirim('simpanTestimoni', { ...isi, nama: ' ' }), 'isian'); galat(kirim('simpanTestimoni', { ...isi, isi: '' }), 'isian'); galat(kirim('simpanTestimoni', { ...isi, foto: 'data:text/html;base64,AAAA' }), 'isian');
+  const a = ok(kirim('simpanTestimoni', isi))[0]; const l = ok(kirim('simpanTestimoni', { ...isi, nama: 'Pak Budi', foto: '' })), b = l[1]; assert.equal(b.foto, ''); assert.deepEqual(publik().map((x) => x.nama), ['Ibu Rina', 'Pak Budi']);
+  assert.equal(ok(kirim('sampul', { ids: ['T:' + a.id] }))['T:' + a.id], FOTO); assert.deepEqual(ok(kirim('geserTestimoni', { token: t, id: b.id, arah: -1 })).map((x) => x.id), [b.id, a.id]); ok(kirim('geserTestimoni', { token: t, id: b.id, arah: -1 }));
+  const c = ok(kirim('simpanTestimoni', { ...isi, id: a.id, foto: '', isi: 'Diubah.', tampil: false })).find((x) => x.id === a.id); assert.equal(c.foto, a.foto, 'foto lama tetap'); assert.deepEqual(publik().map((x) => x.id), [b.id]);
+  assert.ok(!ok(kirim('sampul', { ids: ['T:' + a.id] }))['T:' + a.id], 'yang disembunyikan tidak publik'); assert.equal(ok(kirim('sampulTinjau', { token: t, ids: ['T:' + a.id] }))['T:' + a.id], FOTO);
+  assert.deepEqual(ok(kirim('hapusTestimoni', { token: t, id: a.id })).map((x) => x.id), [b.id]); assert.ok(!baris('Sampul').some((x) => x[0] === 'T:' + a.id)); galat(kirim('hapusTestimoni', { token: t, id: a.id }), 'tidak_ada');
+});
 uji('admin mengganti sampul karya', () => {
   const t = admin(), k = daftarBaru(); ok(nilai(t, k.id)); const lama = kolom('Karya', k.id, 'sampul');
   galat(kirim('gantiSampul', { token: buat('kur', 'kurator', ['SD']), id: k.id, sampul: FOTO }), 'akses'); galat(kirim('gantiSampul', { token: t, id: k.id, sampul: '' }), 'isian'); galat(kirim('gantiSampul', { token: t, id: k.id, sampul: 'data:text/html;base64,AAAA' }), 'isian');

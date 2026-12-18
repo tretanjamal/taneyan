@@ -38,7 +38,8 @@ var TAB = {
   Usulan: ['id', 'jenis', 'sasaran', 'kontributor', 'data', 'lama', 'status', 'diajukan', 'diputuskan', 'oleh', 'catatan'],
   Cerita: ['id', 'karya', 'nama', 'sekolah', 'isi', 'status', 'dikirim', 'diputuskan', 'oleh', 'kontributor'],
   Galeri: ['id', 'karya', 'nama', 'sekolah', 'keterangan', 'status', 'dikirim', 'diputuskan', 'oleh', 'kontributor', 'gambar'],
-  Tantangan: ['id', 'judul', 'deskripsi', 'mulai', 'selesai', 'jenis', 'jenjang', 'terpilih', 'dibuat', 'oleh', 'dihapus']
+  Tantangan: ['id', 'judul', 'deskripsi', 'mulai', 'selesai', 'jenis', 'jenjang', 'terpilih', 'dibuat', 'oleh', 'dihapus'],
+  Testimoni: ['id', 'nama', 'peran', 'isi', 'foto', 'tampil', 'urut', 'dibuat', 'oleh']
 };
 
 var PENGATURAN_AWAL = [
@@ -91,7 +92,8 @@ var DASBOR_ = {
   kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], ingatkanAkun: [ingatkanAkun_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], tandaiBukanGanda: [tandaiBukanGanda_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
   usulan: [usulan_, ADMIN_], putuskanUsulan: [putuskanUsulan_, ADMIN_],
   cerita: [cerita_, ADMIN_], putuskanCerita: [putuskanCerita_, ADMIN_], galeri: [galeri_, ADMIN_], putuskanGaleri: [putuskanGaleri_, ADMIN_], gantiSekolah: [gantiSekolah_, ADMIN_],
-  simpanTantangan: [simpanTantangan_, ADMIN_], hapusTantangan: [hapusTantangan_, ADMIN_], pilihTantangan: [pilihTantangan_, ADMIN_]
+  simpanTantangan: [simpanTantangan_, ADMIN_], hapusTantangan: [hapusTantangan_, ADMIN_], pilihTantangan: [pilihTantangan_, ADMIN_],
+  lokasi: [lokasi_, ADMIN_], testimoni: [testimoni_, ADMIN_], simpanTestimoni: [simpanTestimoni_, ADMIN_], geserTestimoni: [geserTestimoni_, ADMIN_], hapusTestimoni: [hapusTestimoni_, ADMIN_]
 };
 
 function jalankan_(minta) {
@@ -131,7 +133,7 @@ function buku_() {
   return (BUKU_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet());
 }
 
-var TAB_SUSULAN_ = ['Kontributor', 'Usulan', 'Cerita', 'Tantangan', 'Galeri'];
+var TAB_SUSULAN_ = ['Kontributor', 'Usulan', 'Cerita', 'Tantangan', 'Galeri', 'Testimoni'];
 function lembar_(nama) {
   var l = buku_().getSheetByName(nama);
   // Tab yang ditambahkan setelah pemasangan pertama dibuat sendiri.
@@ -401,7 +403,7 @@ function daftar_() {
   var t = ambilBesar_('daftar');
   // angka pengunjung selalu dibaca segar, tidak ikut cache daftar
   if (t) { var lama = json_(t, null); if (lama) { lama.statistik = statistik_(); return lama; } }
-  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_), tantangan: semuaTantangan_().map(publikTantangan_), galeri: publikGaleri_(), statistik: statistik_() };
+  var d = { pengaturan: pengaturan_(), karya: semua_().filter(function (k) { return k.status === 'terbit'; }).map(ringkas_), tantangan: semuaTantangan_().map(publikTantangan_), galeri: publikGaleri_(), testimoni: publikTestimoni_(), statistik: statistik_() };
   simpanBesar_('daftar', JSON.stringify(d), 300);
   return d;
 }
@@ -561,6 +563,7 @@ function ambilSampul_(ids, saring) {
   semua_().forEach(function (k) { if (!saring(k)) return; if (k.sampul) boleh[k.id] = true; if (k.foto) boleh[fotoId_(k)] = true; });
   boleh['#banner'] = true; // gambar banner beranda, publik
   if (minta.some(function (id) { return id.indexOf('G:') === 0; })) semuaGaleri_().forEach(function (x) { if (x.status === 'tampil') boleh['G:' + x.id] = true; });
+  if (minta.some(function (id) { return id.indexOf('T:') === 0; })) semuaTestimoni_().forEach(function (x) { if (x.tampil) boleh['T:' + x.id] = true; });
   baca_('Sampul').forEach(function (b) { var id = teks_(b.id); if (minta.indexOf(id) >= 0 && boleh[id]) hasil[id] = teks_(b.gambar); });
   return hasil;
 }
@@ -570,6 +573,7 @@ function sampulTinjau_(m) {
   var h = ambilSampul_(m.ids, function () { return true; }), akun = {}, minta = (Array.isArray(m.ids) ? m.ids : []).map(teks_).slice(0, 30);
   semuaKontributor_().forEach(function (p) { if (p.foto) akun['@' + p.id] = true; });
   if (minta.some(function (id) { return id.indexOf('G:') === 0; })) semuaGaleri_().forEach(function (x) { akun['G:' + x.id] = true; });
+  if (minta.some(function (id) { return id.indexOf('T:') === 0; })) semuaTestimoni_().forEach(function (x) { akun['T:' + x.id] = true; });
   if (minta.some(function (id) { return akun[id] && !h[id]; })) baca_('Sampul').forEach(function (b) { var id = teks_(b.id); if (minta.indexOf(id) >= 0 && akun[id]) h[id] = teks_(b.gambar); });
   return h;
 }
@@ -1058,8 +1062,27 @@ function kunjung_(m) {
     awaliPengunjung_(p);
     p.setProperty('PENGUNJUNG', String((Number(p.getProperty('PENGUNJUNG')) || 0) + 1));
     if (!p.getProperty('PENGUNJUNG_SEJAK')) p.setProperty('PENGUNJUNG_SEJAK', hariIni_());
+    catatLokasi_(p, m.lokasi);
     return statistik_();
   });
+}
+/* Perkiraan lokasi pengunjung dari jaringan internetnya (functions/lokasi.js), dijumlahkan per bulan dan per kota.
+   Alamat IP dan siapa pengunjungnya tidak pernah disimpan. Satu nilai properti paling besar 9 KB. */
+function catatLokasi_(p, l) {
+  try {
+    l = l && typeof l === 'object' ? l : {};
+    var rapi = function (v) { return bersih_(v, 40).replace(/[|<>"\\]/g, ''); }, negara = /^[A-Z][A-Z0-9]$/.test(teks_(l.negara)) ? teks_(l.negara) : '';
+    var nama = 'LOKASI_' + hariIni_().slice(0, 7), isi = json_(p.getProperty(nama), {}), k = negara ? negara + '|' + rapi(l.wilayah) + '|' + rapi(l.kota) : '||';
+    if (!isi[k] && JSON.stringify(isi).length > 8000) k = isi[negara + '||'] || JSON.stringify(isi).length < 8600 ? negara + '||' : '||';
+    isi[k] = (isi[k] || 0) + 1;
+    p.setProperty(nama, JSON.stringify(isi));
+    if (!p.getProperty('LOKASI_SEJAK')) p.setProperty('LOKASI_SEJAK', hariIni_());
+  } catch (x) { /* penghitung pengunjung tetap jalan */ }
+}
+function lokasi_() {
+  var semua = PropertiesService.getScriptProperties().getProperties(), h = { sejak: semua.LOKASI_SEJAK || '', bulan: {} };
+  Object.keys(semua).forEach(function (k) { if (/^LOKASI_\d{4}-\d{2}$/.test(k)) h.bulan[k.slice(7)] = json_(semua[k], {}); });
+  return h;
 }
 /* Sekali saja: kunjungan yang tercatat sebelum penghitung pengunjung ada (dibuka dan diunduhnya
    halaman karya) ikut dijumlahkan, dan tanggal mulainya mundur ke karya pertama yang terbit. */
@@ -1926,6 +1949,54 @@ function putuskanGaleri_(m, siapa) {
   segarkan_();
   if (st === 'tampil' || dulu === 'tampil') terbitkanSitus_();
   return galeri_();
+}
+
+/* ---------- Testimoni: ditulis admin, tampil di beranda ---------- */
+
+function semuaTestimoni_() {
+  return baca_('Testimoni').filter(function (b) { return teks_(b.id); }).map(function (b) {
+    return { _baris: b._baris, id: teks_(b.id), nama: teks_(b.nama), peran: teks_(b.peran), isi: teks_(b.isi), foto: /^s\d+$/.test(teks_(b.foto)) ? teks_(b.foto) : '', tampil: ya_(b.tampil), urut: Number(b.urut) || 0 };
+  }).sort(function (a, b) { return a.urut - b.urut; });
+}
+function testimoniRapi_(x) { return { id: x.id, nama: x.nama, peran: x.peran, isi: x.isi, foto: x.foto }; }
+function publikTestimoni_() { return semuaTestimoni_().filter(function (x) { return x.tampil; }).slice(0, 12).map(testimoniRapi_); }
+function testimoni_() { return semuaTestimoni_().map(function (x) { var h = testimoniRapi_(x); h.tampil = x.tampil; return h; }); }
+function cariTestimoni_(id) {
+  var x = semuaTestimoni_().filter(function (y) { return y.id === teks_(id); })[0];
+  if (!x) tolak_('tidak_ada', 'Testimoni tidak ditemukan. Muat ulang halaman.');
+  return x;
+}
+function selesaiTestimoni_() { segarkan_(); terbitkanSitus_(); return testimoni_(); }
+
+function simpanTestimoni_(m, siapa) {
+  var b = { nama: wajib_(m.nama, 80, 'Nama'), peran: bersih_(m.peran, 100), isi: wajib_(m.isi, 400, 'Isi testimoni'), tampil: m.tampil === false ? '' : 'ya' }, foto = sampulSah_(m.foto);
+  kunci_(function () {
+    var semua = semuaTestimoni_(), ada = teks_(m.id) ? cariTestimoni_(m.id) : null, id = ada ? ada.id : '';
+    if (!ada && semua.length >= 60) tolak_('isian', 'Sudah ada 60 testimoni. Hapus yang lama terlebih dahulu.');
+    if (!ada) do { id = acak_(6); } while (semua.some(function (x) { return x.id === id; }));
+    if (foto || (ada && m.hapusFoto === true)) { simpanSampul_('T:' + id, foto); b.foto = foto ? 's' + Date.now() : ''; }
+    if (ada) ubah_('Testimoni', ada._baris, b);
+    else { b.id = id; b.urut = semua.length ? semua[semua.length - 1].urut + 1 : 1; b.dibuat = teksWaktu_(); b.oleh = siapa.pengguna; tambah_('Testimoni', [b]); }
+    barisLog_(siapa.pengguna, ada ? 'mengubah testimoni' : 'menambah testimoni', b.nama);
+  });
+  return selesaiTestimoni_();
+}
+/* Menukar urutan dengan testimoni di atas atau di bawahnya. */
+function geserTestimoni_(m) {
+  kunci_(function () {
+    var l = semuaTestimoni_(), x = cariTestimoni_(m.id), i = l.map(function (y) { return y.id; }).indexOf(x.id), j = i + (Number(m.arah) < 0 ? -1 : 1);
+    if (!l[j]) return;
+    ubah_('Testimoni', l[i]._baris, { urut: l[j].urut }); ubah_('Testimoni', l[j]._baris, { urut: l[i].urut });
+  });
+  return selesaiTestimoni_();
+}
+function hapusTestimoni_(m, siapa) {
+  kunci_(function () {
+    var x = cariTestimoni_(m.id);
+    hapusBaris_('Testimoni', function (b) { return teks_(b.id) === x.id; }); hapusBaris_('Sampul', function (b) { return teks_(b.id) === 'T:' + x.id; });
+    barisLog_(siapa.pengguna, 'menghapus testimoni', x.nama);
+  });
+  return selesaiTestimoni_();
 }
 
 /* ---------- Tantangan karya: tema dengan tenggat, karya ikut saat dikirim, admin memilih karya terpilih ---------- */

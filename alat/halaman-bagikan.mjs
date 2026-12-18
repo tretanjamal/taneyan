@@ -49,6 +49,7 @@ for (const k of karya) {
   if (versi(k.foto)) perlu.set(k.fotoId || k.id + '#foto', [k.foto]);
 }
 for (const x of daftar.galeri || []) if (versi(x.gambar)) perlu.set('G:' + x.id, [x.gambar]);
+for (const x of daftar.testimoni || []) if (versi(x.foto)) perlu.set('T:' + x.id, [x.foto]);
 const banner = (daftar.pengaturan || {}).banner; if (banner && versi(banner.gambar)) perlu.set('#banner', [banner.gambar]);
 const gambar = {};
 let punyaSampul = 0;
