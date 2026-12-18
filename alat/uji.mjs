@@ -463,6 +463,12 @@ uji('galeri kelas: foto tampil setelah disetujui, bisa dihapus tuntas', () => {
   assert.deepEqual(ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'hapus' })), []); assert.ok(!baris('Sampul').some((x) => x[0] === id));
   for (let i = 0; i < 5; i++) ok(kirim('kirimGaleri', f)); galat(kirim('kirimGaleri', f), 'sibuk'); galat(kirim('putuskanGaleri', { token: buat('kur', 'kurator', ['SD']), id: g.id, status: 'tampil' }), 'akses');
 });
+uji('admin mengganti sampul karya', () => {
+  const t = admin(), k = daftarBaru(); ok(nilai(t, k.id)); const lama = kolom('Karya', k.id, 'sampul');
+  galat(kirim('gantiSampul', { token: buat('kur', 'kurator', ['SD']), id: k.id, sampul: FOTO }), 'akses'); galat(kirim('gantiSampul', { token: t, id: k.id, sampul: '' }), 'isian'); galat(kirim('gantiSampul', { token: t, id: k.id, sampul: 'data:text/html;base64,AAAA' }), 'isian');
+  const h = ok(kirim('gantiSampul', { token: t, id: k.id, sampul: FOTO })); assert.notEqual(h.sampul, lama); assert.equal(s.buka().data.karya[0].sampul, h.sampul); assert.equal(ok(kirim('sampul', { ids: [k.id] }))[k.id], FOTO);
+  const d = ok(kirim('tinjau', { token: t, id: k.id })); assert.equal(d.status, 'terbit'); assert.equal(d.riwayat.at(-1).aksi, 'Gambar sampul diganti admin');
+});
 uji('isi banyak karya hanya memuat yang terbit', () => {
   const t = admin(), a = daftarBaru(), b = daftarBaru(); ok(nilai(t, a.id));
   const h = ok(kirim('karyaBanyak', { ids: [a.id, b.id, 'X'] })), k = ok(kirim('karya', { id: a.id })); assert.deepEqual(Object.keys(h), [a.id]); assert.deepEqual(h[a.id], { isi: k.isi, lisensi: k.lisensi, cerita: k.cerita });

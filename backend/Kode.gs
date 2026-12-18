@@ -84,7 +84,7 @@ var DASBOR_ = {
   data: [data_, SEMUA_], tinjau: [tinjau_, SEMUA_], berkasTinjau: [berkasTinjau_, SEMUA_], sampulTinjau: [sampulTinjau_, SEMUA_],
   gantiSandi: [gantiSandi_, SEMUA_], keluar: [keluar_, SEMUA_],
   nilai: [nilai_, ['admin', 'kurator']], kabari: [kabari_, ['admin', 'kurator']],
-  pilihan: [pilihan_, ADMIN_], tarik: [tarik_, ADMIN_], hapus: [hapus_, ADMIN_],
+  pilihan: [pilihan_, ADMIN_], gantiSampul: [gantiSampul_, ADMIN_], tarik: [tarik_, ADMIN_], hapus: [hapus_, ADMIN_],
   akun: [akun_, ADMIN_], tambahAkun: [tambahAkun_, ADMIN_], ubahAkun: [ubahAkun_, ADMIN_], sandiAkun: [sandiAkun_, ADMIN_],
   simpanPengaturan: [simpanPengaturan_, ADMIN_], simpanBanner: [simpanBanner_, ADMIN_], log: [log_, ADMIN_], imporContoh: [imporContoh_, ADMIN_], hapusContoh: [hapusContoh_, ADMIN_],
   kontributor: [kontributor_, ADMIN_], sandiKontributor: [sandiKontributor_, ADMIN_], ubahKontributor: [ubahKontributor_, ADMIN_], tandaiWa: [tandaiWa_, ADMIN_], surelSandi: [surelSandi_, ADMIN_], ingatkanAkun: [ingatkanAkun_, ADMIN_], gabungKontributor: [gabungKontributor_, ADMIN_], tandaiBukanGanda: [tandaiBukanGanda_, ADMIN_], pindahkanLama: [pindahkanLama_, ADMIN_],
@@ -1439,6 +1439,21 @@ function pilihan_(m, siapa) {
   var surel = v && !karya.pilihan && surel_(emailGuru_(karya), 'Selamat, karya Anda menjadi Pilihan Kurator Taneyan', suratKarya_(karya, 'terpilih menjadi Pilihan Kurator dan kini tampil di bagian atas beranda Taneyan', ''));
   if (surel) tandaiKabar_(karya.id, siapa, 'Guru dikabari lewat email: pilihan kurator');
   return { pilihan: v, surel: surel };
+}
+
+/* Admin mengganti gambar sampul, misalnya karya lama yang sampulnya terpotong saat diunggah. */
+function gantiSampul_(m, siapa) {
+  var s = sampulSah_(m.sampul), versi = 's' + Date.now();
+  if (!s) tolak_('isian', 'Pilih gambar sampul terlebih dahulu.');
+  kunci_(function () {
+    var k = cari_(m.id);
+    simpanSampul_(k.id, s);
+    ubah_('Karya', k._baris, { sampul: versi, riwayat: JSON.stringify(k.riwayat.concat({ t: Date.now(), oleh: siapa.nama, aksi: 'Gambar sampul diganti admin' }).slice(-60)) });
+    barisLog_(siapa.pengguna, 'mengganti sampul karya', k.id + ' ' + k.judul);
+  });
+  segarkan_();
+  terbitkanSitus_();
+  return { sampul: versi };
 }
 
 function tarik_(m, siapa) {
