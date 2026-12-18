@@ -17,7 +17,7 @@ Kerangka.publik(async function () {
 
   function satuSekolah() {
     const s = Sekolah.semua().find((x) => x.npsn === npsn);
-    if (!s) { document.title = 'Sekolah tidak ditemukan, Taneyan'; $('meta[name=robots]').content = 'noindex'; wadah.innerHTML = kosong('Sekolah tidak ditemukan', 'NPSN ini tidak ada di daftar sekolah Kabupaten Sampang.', ke('halaman/sekolah.html'), 'Lihat semua sekolah'); return; }
+    if (!s) { document.title = 'Sekolah tidak ditemukan, Taneyan'; $('meta[name=robots]').content = 'noindex'; wadah.innerHTML = kosong('Sekolah tidak ditemukan', 'NPSN ini tidak ada di daftar sekolah Kabupaten Sampang.', ke('halaman/sekolah.html'), 'Lihat semua sekolah', 'h1'); return; }
     const l = (per.get(s) || []).slice().sort((a, b) => b.tglTerbit - a.tglTerbit), g = guruDari(l), dipakai = l.reduce((n, k) => n + (k.dilihat || 0), 0);
     U.mesin(`${s.nama}, Kecamatan ${s.kecamatan}`, l.length ? `${l.length} karya pembelajaran dari ${g.length} guru ${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.` : `${s.nama}, Kecamatan ${s.kecamatan}, Kabupaten Sampang.`, !l.length || l.every((k) => k.contoh) ? '' : 'sekolah?npsn=' + encodeURIComponent(npsn));
     wadah.innerHTML = remah(s.nama) + `<section class="profil-kepala kreator">${lencana}<div><h1>${esc(s.nama)}</h1><p>${esc(s.bentuk)} ${s.negeri ? 'negeri' : 'swasta'}, Kecamatan ${esc(s.kecamatan)}. NPSN ${esc(s.npsn)}</p>${l.length ? U.lencanaAngka([[g.length, 'guru'], [l.length, 'karya'], [dipakai, 'kali dipakai']]) : ''}</div>

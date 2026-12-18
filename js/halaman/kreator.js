@@ -5,7 +5,7 @@ Kerangka.publik(async function () {
   const l = id ? S.terbit().filter((k) => k.kreator === id).sort((a, b) => b.tglTerbit - a.tglTerbit) : [];
   if (!l.length) {
     document.title = 'Kreator tidak ditemukan, Taneyan';
-    wadah.innerHTML = kosong('Kreator tidak ditemukan', 'Belum ada karya terbit dari guru ini. Coba jelajahi karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya');
+    wadah.innerHTML = kosong('Kreator tidak ditemukan', 'Belum ada karya terbit dari guru ini. Coba jelajahi karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya', 'h1');
     return;
   }
   const t = l[0], g = Object.assign({}, t.guru, { nama: U.namaRapi(t.guru.nama) }), jumlah = (f) => l.reduce((n, k) => n + (k[f] || 0), 0);

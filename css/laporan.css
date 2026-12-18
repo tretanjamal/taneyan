@@ -26,8 +26,8 @@
 @media(max-width:640px){.lap-kop{flex-wrap:wrap}.lap-kop p{margin-left:0;text-align:left}.laporan .tiga-donat{grid-template-columns:1fr;gap:28px}.lap-ubin{grid-auto-rows:58px;gap:3px}.lap-ubin>div{font-size:10.5px;padding:6px 5px}.lap-angka{grid-template-columns:1fr 1fr}.lap-dua{grid-template-columns:1fr}.laporan .gulir table{min-width:520px}.laporan .lap-dua table{min-width:0}.laporan .gulir table.lap-daftar{min-width:720px}.lap-judul h2{font-size:21px}.lap-sah{grid-template-columns:1fr}}
 
 @page{size:A4 portrait;margin:16mm 16mm 18mm;
-  @bottom-left{content:"Laporan bulanan Taneyan, Kabupaten Sampang";font:400 8pt "Plus Jakarta Sans","Segoe UI",sans-serif;color:#51656D}
-  @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:400 8pt "Plus Jakarta Sans","Segoe UI",sans-serif;color:#51656D}}
+  @bottom-left{content:"Laporan bulanan Taneyan, Kabupaten Sampang";font:400 8pt "Plus Jakarta Sans","Cadangan Taneyan","Segoe UI",sans-serif;color:#51656D}
+  @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:400 8pt "Plus Jakarta Sans","Cadangan Taneyan","Segoe UI",sans-serif;color:#51656D}}
 @media print{
   body.dasbor{display:block;min-height:0;padding:0!important}body.dasbor #utama{padding:0;max-width:none}.judul-dasbor{display:none!important}
   .laporan{max-width:none;border:0;border-radius:0;padding:0;margin:0;font-size:9pt;line-height:1.5}

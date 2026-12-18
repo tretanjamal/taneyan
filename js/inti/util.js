@@ -148,7 +148,7 @@
     try { await kerja(); return true; } catch (e) { console.error(e); if (tombol.isConnected) { tombol.disabled = false; tombol.innerHTML = lama; } pesan(e.galat ? e.message : 'Terjadi kesalahan. Coba lagi.', true); return false; } finally { pemuat(-1); }
   }
   const skrip = (p) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = akar + p + '?v=' + KONFIG.VERSI; s.onload = ok; s.onerror = no; document.head.append(s); });
-  const kosong = (judul, teks, href, tombol) => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><h2>${esc(judul)}</h2><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
+  const kosong = (judul, teks, href, tombol, h = 'h2') => `<div class="kosong"><img src="${akar}aset/ilustrasi/kosong.svg" alt="" width="200" height="160"><${h}>${esc(judul)}</${h}><p>${esc(teks)}</p>${href ? `<a class="tbl utama" href="${href}">${esc(tombol)}</a>` : ''}</div>`;
 
   /* tombol unggah berbahasa Indonesia menggantikan tombol bawaan peramban ("Choose File") */
   const rapikanBerkas = () => document.querySelectorAll('input[type=file]:not([data-rapi])').forEach((i) => {

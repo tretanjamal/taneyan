@@ -29,7 +29,7 @@ Kerangka.dasbor(async function (a) {
     ${S.contoh ? '<section class="panel sempit-panel"><h2>Atur ulang mode contoh</h2><p class="jarak">Menghapus semua karya kiriman, akun tambahan, dan perubahan di perangkat ini, lalu memuat kembali data contoh.</p><button class="tbl bahaya-garis" type="button" id="reset">Atur ulang mode contoh</button></section>' : ''}`;
   /* hitung gambar yang sudah ada di folder aset */
   let n = 0;
-  ASET.forEach((x) => { const coba = (f) => { if (!f.length) return; const i = new Image(); i.onload = () => { $('#ada').textContent = ++n; }; i.onerror = () => coba(f.slice(1)); i.src = `../aset/gambar/${x.berkas}.${f[0]}`; }; coba(['webp', 'png', 'jpg']); });
+  ASET.forEach((x) => { const coba = (f) => { if (!f.length) return; const i = new Image(); i.onload = () => { $('#ada').textContent = ++n; }; i.onerror = () => coba(f.slice(1)); i.src = `../aset/gambar/${x.berkas}.${f[0]}`; }; coba(x.berkas === 'halaman/bagikan' ? ['jpg'] : ['webp', 'png', 'jpg']); });
   const f = $('#f-set'), e = f.elements;
   f.onsubmit = async (ev) => { ev.preventDefault(); const b = $('button', f), lama = b.innerHTML; if (await U.tekan(b, 'Menyimpan…', () => S.ubah('simpanPengaturan', { target: e.jumlah.value, terima: e.terima.checked, pengumuman: e.pengumuman.value, surelNotif: e.surelNotif ? e.surelNotif.value : undefined }))) { b.disabled = false; b.innerHTML = lama; U.pesan('Pengaturan disimpan'); } };
   /* ---- banner beranda ---- */

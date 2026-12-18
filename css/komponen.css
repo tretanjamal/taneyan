@@ -88,3 +88,8 @@ dialog{border:0;border-radius:var(--r);padding:28px;max-width:min(460px,100vw - 
 .testi blockquote::after{content:"";position:absolute;left:44px;bottom:-17px;width:34px;height:18px;background:var(--gel);clip-path:polygon(0 0,100% 0,18% 100%)}
 .testi figcaption{display:flex;align-items:center;gap:15px;padding-left:18px;font-size:14px;line-height:1.4}.testi figcaption>span:last-child{min-width:0}.testi strong{display:block;font-size:17px;line-height:1.3}.testi figcaption span span{color:var(--redup)}
 .testi .foto{width:72px;height:72px;font-size:22px;border:3px solid var(--putih);box-shadow:0 0 0 3px var(--kutip)}
+.panggung.memuat{display:grid;place-items:center;background:#E1EAE9}.panggung.luar.memuat{min-height:calc(min(820px,82vh) + 57px)}
+@media(max-width:760px){.sumber-luar .dok-bar p:first-child{flex-basis:100%}}
+/* huruf pengganti selama Plus Jakarta Sans diunduh, lebarnya disamakan supaya teks tidak bergeser */
+@font-face{font-family:"Cadangan Taneyan";src:local("Roboto"),local("Arial");font-weight:400 500;size-adjust:102.5%;ascent-override:101%;descent-override:21%;line-gap-override:0%}
+@font-face{font-family:"Cadangan Taneyan";src:local("Roboto Bold"),local("Roboto-Bold"),local("Arial Bold");font-weight:600 800;size-adjust:100%;ascent-override:104%;descent-override:22%;line-gap-override:0%}

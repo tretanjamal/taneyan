@@ -67,9 +67,10 @@
       tautan(wadah, k, i.tautan);
       return;
     }
-    wadah.className = 'panggung luar'; wadah.innerHTML = '<div class="kotak-luar"><p>Memuat berkas…</p></div>';
+    /* tempatnya sudah seukuran hasil akhirnya, supaya isi di bawahnya tidak terdorong */
+    wadah.className = 'panggung ' + (k.jenis === 'gim' || k.jenis === 'video' ? k.jenis : 'luar') + ' memuat'; wadah.innerHTML = '<div class="kotak-luar"><p>Memuat berkas…</p></div>';
     let b;
-    try { b = await S.berkas(k, tinjau); } catch (e) { wadah.innerHTML = `<div class="kotak-luar"><p>${esc(e.galat ? e.message : 'Berkas belum bisa dimuat.')}</p><button class="tbl" type="button">Coba lagi</button></div>`; wadah.querySelector('button').onclick = () => tampil(wadah, k, tinjau); return; }
+    try { b = await S.berkas(k, tinjau); } catch (e) { wadah.className = 'panggung luar'; wadah.innerHTML = `<div class="kotak-luar"><p>${esc(e.galat ? e.message : 'Berkas belum bisa dimuat.')}</p><button class="tbl" type="button">Coba lagi</button></div>`; wadah.querySelector('button').onclick = () => tampil(wadah, k, tinjau); return; }
     if (k.jenis === 'gim') return bingkai(await b.text());
     if (k.jenis === 'video') { wadah.className = 'panggung video'; wadah.innerHTML = `<video controls playsinline src="${URL.createObjectURL(b)}"></video>`; return; }
     await Dokumen.tampil(wadah, b, i.berkas);
