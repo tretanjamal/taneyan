@@ -5,26 +5,42 @@ Kerangka.publik(async function () {
   /* hanya halaman portal sendiri yang boleh menjadi tujuan setelah masuk */
   const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
   const galat = (f, t) => { const g = $('.galat', f); g.textContent = t || ''; g.hidden = !t; if (t) g.scrollIntoView({ block: 'nearest' }); };
-  /* Video perkenalan berputar sendiri begitu terlihat di layar, tanpa suara karena peramban melarang suara otomatis.
-     Tidak berputar sendiri bila pengguna memilih hemat data atau mengurangi gerakan. Bila dijeda pengguna, dibiarkan berhenti. */
+  /* Video perkenalan berputar sendiri dengan suara begitu terlihat di layar. Peramban melarang suara bila pengunjung belum pernah
+     mengeklik apa pun di situs ini; kalau begitu video berputar tanpa suara dulu, lalu suaranya menyala pada klik, ketukan, atau
+     ketikan pertama di halaman. Tidak berputar sendiri bila pengguna memilih hemat data atau mengurangi gerakan.
+     Bila dijeda atau dibisukan pengguna, pilihannya dibiarkan. */
   function putarVideo() {
-    const b = $('#suara-video'), hemat = (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const b = $('#suara-video'), semua = $$('.video-kenal video'), hemat = (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (hemat || !('IntersectionObserver' in window)) return;
-    $$('.video-kenal video').forEach((v) => {
+    let mauSuara = true, ditahan = false; // ditahan: bisu karena larangan peramban, bukan pilihan pengguna
+    const mainkan = (v) => {
+      v.muted = !mauSuara || ditahan;
+      v.play().catch((e) => { if (e.name !== 'NotAllowedError' || v.muted) return; ditahan = true; v.muted = true; v.play().catch(() => { /* tombol putar tetap ada */ }); });
+    };
+    semua.forEach((v) => {
       let sendiri = false, dijeda = false;
-      v.muted = true;
       v.addEventListener('playing', () => { dijeda = false; b.hidden = !v.muted; });
       v.addEventListener('pause', () => { if (!sendiri) dijeda = true; sendiri = false; });
-      v.addEventListener('volumechange', () => { b.hidden = !v.muted; });
+      v.addEventListener('volumechange', () => { b.hidden = !v.muted; if (!v.muted) { mauSuara = true; ditahan = false; } else if (!ditahan) mauSuara = false; });
       v.addEventListener('ended', () => { b.hidden = true; });
       new IntersectionObserver((l) => {
         const tampak = l[l.length - 1].isIntersecting;
-        if (tampak && v.paused && !dijeda && !v.ended) v.play().catch(() => { /* tombol putar tetap ada */ });
-        else if (!tampak && !v.paused && v.muted) { sendiri = true; v.pause(); }
+        if (tampak && v.paused && !dijeda && !v.ended) mainkan(v);
+        else if (!tampak && !v.paused) { sendiri = true; v.pause(); }
       }, { threshold: 0.4 }).observe(v);
     });
-    /* suara dinyalakan: mulai dari awal supaya penjelasannya utuh */
-    b.onclick = () => { const v = $$('.video-kenal video').find((x) => x.offsetParent); if (!v) return; v.muted = false; v.currentTime = 0; v.play().catch(() => {}); b.hidden = true; v.focus(); };
+    /* suara menyala dari awal video supaya penjelasannya utuh */
+    const bunyikan = (v) => { v.muted = false; v.currentTime = 0; v.play().catch(() => {}); b.hidden = true; };
+    const sentuhan = (e) => {
+      if (e.key === 'Escape') return;
+      ['click', 'keydown'].forEach((x) => document.removeEventListener(x, sentuhan, true));
+      if (!ditahan || b.contains(e.target)) { ditahan = false; return; }
+      const v = semua.find((x) => x.isConnected && !x.paused); ditahan = false; if (!v) return;
+      /* klik pada videonya sendiri (jeda, layar penuh): cukup suaranya yang menyala, sesudah tombol video bekerja */
+      if (v.contains(e.target)) setTimeout(() => { v.muted = false; }, 60); else bunyikan(v);
+    };
+    ['click', 'keydown'].forEach((x) => document.addEventListener(x, sentuhan, true));
+    b.onclick = () => { const v = semua.find((x) => x.offsetParent); if (v) { bunyikan(v); v.focus(); } };
   }
   async function kirimForm(f, teks, kerja) {
     const b = $('[type=submit]', f), l = b.innerHTML; galat(f, ''); b.disabled = true; b.textContent = teks;
