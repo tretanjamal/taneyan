@@ -72,5 +72,52 @@
     if (k.jenis === 'video') { wadah.className = 'panggung video'; wadah.innerHTML = `<video controls playsinline src="${URL.createObjectURL(b)}"></video>`; return; }
     await Dokumen.tampil(wadah, b, i.berkas);
   }
-  window.Penampil = { tampil, tanam, BAGIAN };
+  /* ---- pratinjau sebelum dikirim: menampilkan isi lalu menilai apakah akan tampil di Taneyan ----
+     hasil: bisa, tidak, atau ragu. berkas: File yang dipilih. cek(url): pemeriksaan tautan di server. */
+  const PENGINTAI = `<script>(function(){var k=function(o){parent.postMessage({taneyanUji:o},'*')};
+addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName)return;k({galat:String(e.message||'')})},true);
+addEventListener('unhandledrejection',function(e){k({galat:String(e.reason&&e.reason.message||e.reason||'')})});
+addEventListener('load',function(){setTimeout(function(){var b=document.body;k({selesai:1,kosong:!b||(!b.innerText.trim()&&!b.querySelector('canvas,svg,img,video,iframe,object,input'))})},1500)})})()<\/script>`;
+  const sisip = (h) => { const m = /<head[^>]*>/i.exec(h) || /<html[^>]*>/i.exec(h) || /<!doctype[^>]*>/i.exec(h); return m ? h.slice(0, m.index + m[0].length) + PENGINTAI + h.slice(m.index + m[0].length) : PENGINTAI + h; };
+  const PENYIMPANAN = /localStorage|sessionStorage|indexedDB|cookie|sandbox/i;
+  async function ujiHtml(wadah, k, berkas) {
+    const html = await berkas.text(), d = new DOMParser().parseFromString(html, 'text/html'), lokal = (u) => u && !/^(data:|blob:|https?:|\/\/|#|about:|javascript:)/i.test(u.trim());
+    const ambil = (s, a) => [...d.querySelectorAll(s)].map((x) => x.getAttribute(a)).filter(lokal);
+    const penting = ambil('script[src]', 'src').concat(ambil('link[rel~=stylesheet]', 'href'), ambil('iframe[src]', 'src')), media = ambil('img[src],audio[src],video[src],source[src]', 'src');
+    const f = document.createElement('iframe'); f.title = k.judul || 'Pratinjau'; f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
+    wadah.className = 'panggung gim'; wadah.replaceChildren(f);
+    const h = await new Promise((ok) => {
+      let galat = '', jam;
+      const akhir = (x) => { clearTimeout(jam); removeEventListener('message', dengar); ok(Object.assign({ galat }, x)); };
+      const dengar = (e) => { if (e.source !== f.contentWindow || !e.data || !e.data.taneyanUji) return; const o = e.data.taneyanUji; if (o.galat && !galat) galat = String(o.galat).slice(0, 160); if (o.selesai) akhir({ kosong: o.kosong }); };
+      addEventListener('message', dengar); jam = setTimeout(() => akhir({ macet: true }), 12000); f.srcdoc = sisip(html);
+    });
+    const nama = (l) => l.slice(0, 3).join(', ') + (l.length > 3 ? `, dan ${l.length - 3} lainnya` : '');
+    if (penting.length) return { hasil: 'tidak', alasan: `Berkas ini memanggil berkas lain yang tidak ikut terkirim: ${nama(penting)}. Gabungkan semuanya menjadi satu berkas HTML.` };
+    if (h.kosong) return { hasil: 'tidak', alasan: PENYIMPANAN.test(h.galat) ? 'Layarnya kosong karena berkas memakai penyimpanan peramban (localStorage), yang diblokir demi keamanan.' : 'Layarnya kosong saat dibuka.' + (h.galat ? ` Pesan kesalahannya: ${h.galat}` : '') };
+    if (h.galat) return { hasil: 'ragu', alasan: `Karya terbuka, tetapi ada kesalahan saat dijalankan: ${h.galat}. Coba mainkan di bawah ini sampai selesai.` };
+    if (media.length) return { hasil: 'ragu', alasan: `Gambar atau suara ini tidak ikut terkirim: ${nama(media)}. Sematkan ke dalam berkas HTML.` };
+    return h.macet ? { hasil: 'ragu', alasan: 'Karya lama sekali dimuat. Pastikan tampil di bawah ini.' } : { hasil: 'bisa' };
+  }
+  function ujiVideo(wadah, berkas) {
+    const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; wadah.className = 'panggung video'; wadah.replaceChildren(v);
+    const tidak = { hasil: 'tidak', alasan: 'Video ini tidak bisa diputar di peramban. Simpan ulang sebagai MP4 (H.264), atau unggah ke YouTube lalu kirim tautannya.' };
+    return new Promise((ok) => { v.onloadedmetadata = () => ok(v.videoWidth ? { hasil: 'bisa' } : tidak); v.onerror = () => ok(tidak); setTimeout(() => ok({ hasil: 'ragu', alasan: 'Video lama sekali dimuat. Pastikan bisa diputar di bawah ini.' }), 15000); v.src = URL.createObjectURL(berkas); });
+  }
+  async function uji(wadah, k, berkas, cek) {
+    const i = k.isi;
+    if (i.sumber === 'formulir') { wadah.className = 'lembar'; wadah.innerHTML = dokumen(k); return { hasil: 'bisa' }; }
+    if (i.sumber === 'tautan') {
+      const t = tanam(i.tautan); tautan(wadah, k, i.tautan);
+      if (!t) return { hasil: 'tidak', alasan: 'Alamatnya http, bukan https, sehingga diblokir peramban. Pakai tautan yang diawali https://' };
+      let h; try { h = await cek(t.yt ? i.tautan : t.src); } catch (e) { h = { hasil: 'ragu', alasan: '' }; }
+      return h.hasil === 'ragu' && !h.alasan ? { hasil: 'ragu', alasan: 'Belum bisa dipastikan otomatis. Lihat bingkai di bawah: bila kosong atau menolak terbuka, karya tidak akan tampil di Taneyan.' } : h;
+    }
+    if (k.jenis === 'gim') return ujiHtml(wadah, k, berkas);
+    if (k.jenis === 'video') return ujiVideo(wadah, berkas);
+    await Dokumen.tampil(wadah, berkas, { nama: berkas.name, ukuran: berkas.size });
+    if (/\.pdf$/i.test(berkas.name)) return new TextDecoder('latin1').decode(await berkas.slice(0, 1024).arrayBuffer()).includes('%PDF') ? { hasil: 'bisa' } : { hasil: 'tidak', alasan: 'Berkas ini bukan PDF yang sah. Simpan ulang sebagai PDF.' };
+    return wadah.querySelector('.dok-gagal') ? { hasil: 'tidak', alasan: 'Dokumen Word ini tidak bisa ditampilkan, mungkin rusak atau dikunci kata sandi. Simpan ulang, atau kirim sebagai PDF.' } : { hasil: 'bisa' };
+  }
+  window.Penampil = { tampil, tanam, uji, BAGIAN };
 })();

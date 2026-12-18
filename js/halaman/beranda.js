@@ -3,16 +3,19 @@ U.isi('taneyan', gambarTaneyan({}, (k) => U.ke('halaman/jelajah.html', { kec: k 
 Kerangka.publik(function () {
   'use strict';
   const { $, $$, esc, ke, kartu, isi, jenis } = U, t = S.terbit();
+  /* data terbaru datang setelah halaman tampil: angka di atas ikut diperbarui */
+  let kini = t;
+  addEventListener('taneyan:segar', () => { kini = S.terbit(); angkaBeranda(); }, { once: true });
   const perKec = t.reduce((o, k) => { o[k.guru.kecamatan] = (o[k.guru.kecamatan] || 0) + 1; return o; }, {});
 
   /* angka di bawah pencarian: karya terbit, guru kontributor, kunjungan ke halaman karya, dan kunjungan ke semua halaman Taneyan */
   const angkaBeranda = () => {
     const st = S.statistik();
-    $('#ab-karya').textContent = U.angka(t.length);
+    $('#ab-karya').textContent = U.angka(kini.length);
     /* guru dengan karya terbit: satu akun kreator, atau nama dan sekolah untuk karya lama */
-    $('#ab-guru').textContent = U.angka(new Set(t.map((k) => k.kreator || (k.guru.nama + '|' + k.guru.sekolah).toLowerCase())).size);
+    $('#ab-guru').textContent = U.angka(new Set(kini.map((k) => k.kreator || (k.guru.nama + '|' + k.guru.sekolah).toLowerCase())).size);
     /* hanya kunjungan ke halaman karya; hitungan unduhan lama (dipakai) tidak ikut */
-    $('#ab-pakai').textContent = U.angka(t.reduce((s, k) => s + Math.max(0, (k.dilihat || 0) - (k.dipakai || 0)), 0));
+    $('#ab-pakai').textContent = U.angka(kini.reduce((s, k) => s + Math.max(0, (k.dilihat || 0) - (k.dipakai || 0)), 0));
     $('#ab-pakai').parentElement.title = 'Jumlah kunjungan ke halaman semua karya';
     $('#ab-pengunjung').textContent = U.angka(st.pengunjung || 0);
     $('#ab-pengunjung').parentElement.hidden = !st.sejak; // disembunyikan sampai backend mulai menghitung
@@ -62,8 +65,8 @@ Kerangka.publik(function () {
   Object.keys(D.JENIS).forEach((j) => { isi('n-' + j, t.filter((k) => k.jenis === j).length + ' karya terbit'); });
 
   const pilihan = t.filter((k) => k.pilihan).sort((a, b) => (b.dilihat || 0) - (a.dilihat || 0)), u = pilihan[0];
-  if (u) isi('pilihan', U.bungkus(u, `<a class="unggulan" href="${ke('halaman/karya.html', { id: u.id })}">${Grafis.sampul(u)}<span class="unggulan-isi">${jenis(u.jenis)}<h3>${esc(u.judul)}</h3><p>${esc(u.deskripsi)}</p><p>${esc(u.guru.nama)}, ${esc(u.guru.sekolah)}</p></span></a>`) + `
-    <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span></span></a>`)).join('')}</div>`);
+  if (u) isi('pilihan', U.bungkus(u, `<a class="unggulan" href="${ke('halaman/karya.html', { id: u.id })}">${Grafis.sampul(u)}<span class="unggulan-isi">${jenis(u.jenis)}<h3>${esc(u.judul)}</h3><p>${esc(u.deskripsi)}</p><p>${esc(u.guru.nama)}, ${esc(u.guru.sekolah)}${U.dilihat(u)}</p></span></a>`) + `
+    <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span>${U.dilihat(k)}</span></a>`)).join('')}</div>`);
   else $('#bagian-pilihan').hidden = true;
 
   /* daftar karya dengan saringan: urutan, jenjang, jenis, mata pelajaran. Bawaan: terbaru. */
@@ -116,5 +119,10 @@ Kerangka.publik(function () {
 
   const n = t.reduce((o, k) => { o[k.mapel] = (o[k.mapel] || 0) + 1; return o; }, {});
   isi('mapel', Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([m, x]) => `<a href="${ke('halaman/jelajah.html', { mapel: m })}" style="${Grafis.warnaMapel(m)}">${Grafis.motifMapel(m)}<strong>${esc(m)}</strong><span>${x} karya</span></a>`).join(''));
+  /* galeri: foto karya dipakai di ruang kelas, dikirim siapa saja dan disetujui admin */
+  const gl = S.galeri().slice(0, 8);
+  $('#galeri-kisi').innerHTML = gl.length ? Galeri.kisi(gl) : `<div class="kosong kecil"><p>Belum ada foto. Jadilah yang pertama membagikan suasana kelas saat karya Taneyan dipakai.</p></div>`;
+  Galeri.pasang($('#galeri-kisi'), gl);
+
   $('#bagian-mapel').hidden = !t.length; $('#bagian-baru').hidden = !t.length;
 });

@@ -160,7 +160,7 @@
       },
       ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ isi: t, setMimeType() { return this; } }) },
       // Kredensial tiruan: data tokeninfo yang ditaruh di globalThis.KREDENSIAL_GOOGLE.
-      UrlFetchApp: { fetch: u => { const d = (global.KREDENSIAL_GOOGLE || {})[decodeURIComponent(u.split('id_token=')[1])]; return { getResponseCode: () => d ? 200 : 400, getContentText: () => JSON.stringify(d || { error: 'invalid_token' }) }; } },
+      UrlFetchApp: { fetch: (u, o) => { if (!u.includes('id_token=')) { (s.panggilan = s.panggilan || []).push(u); const w = (global.WEB_TIRUAN || {})[u] || { kode: 200 }; return { getResponseCode: () => w.kode, getAllHeaders: () => w.kepala || {}, getContentText: () => w.isi || '' }; } const d = (global.KREDENSIAL_GOOGLE || {})[decodeURIComponent(u.split('id_token=')[1])]; return { getResponseCode: () => d ? 200 : 400, getContentText: () => JSON.stringify(d || { error: 'invalid_token' }) }; } },
       // Email tiruan: disimpan di simpanan.surel, kuota 100 per hari seperti Gmail biasa.
       MailApp: { sendEmail: o => { (s.surel = s.surel || []).push({ ke: o.to, judul: o.subject, isi: o.body }); }, getRemainingDailyQuota: () => Math.max(0, 100 - (s.surel || []).length) },
       Logger: { log: t => log.push(String(t)) }

@@ -23,14 +23,15 @@ Kerangka.publik(async function () {
     <p>${esc(k.deskripsi)}</p><dl class="rincian">${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
     ${tantangan()}<div class="pakai"><p><strong id="jml">${angka(k.dilihat || 0)}</strong> guru sudah memakainya di kelas</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
-    <section class="bagian cerita-kelas" id="cerita"><div class="kepala-bagian"><h2>Cerita dari kelas</h2></div><div id="cerita-isi"></div></section>
+    <section class="bagian cerita-kelas" id="cerita"><div class="kepala-bagian"><h2>Cerita dari kelas</h2><a href="${ke('halaman/galeri.html', { karya: k.id })}#unggah">Unggah foto kelas</a></div><div id="cerita-isi"></div></section>
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
   const isi = $('#isi');
+  let tautan = U.tautanTerbaik(k);
   Penampil.tampil(isi, k);
-  const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(U.tautanKarya(k), 'Tautan disalin')]];
+  const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', () => isi.requestFullscreen && isi.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true))], ['salin', 'Salin tautan', () => U.salin(tautan, 'Tautan disalin')]];
   $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan ke WhatsApp</a><a class="tbl" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>`;
   // karya yang baru terbit belum punya halaman bagikan sampai situs diterbitkan ulang
-  if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok && a) a.href = U.wa(k, U.tautanBagikan(k)); }).catch(() => {});
+  if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok) { tautan = U.tautanBagikan(k); if (a) a.href = U.wa(k, tautan); } }).catch(() => {});
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; $('#aksi').append(b); });
   /* simpan di HP: isi karya dan berkasnya tetap bisa dibuka saat tidak ada sinyal */
   if (S.luring.bisa() && S.luring.cocok(k) && !k.contoh) {
@@ -51,6 +52,8 @@ Kerangka.publik(async function () {
   if (window.Sekolah) Sekolah.muat().then(() => { const s = Sekolah.cari(k.guru.sekolah, k.guru.kecamatan); if (s) $('.pembuat').insertAdjacentHTML('afterend', `<a class="ke-sekolah" href="${ke('halaman/sekolah.html', { npsn: s.npsn })}">${ikon('sekolah')}Karya lain dari ${esc(s.nama)}</a>`); }).catch(() => {});
   if (!k.contoh) S.lihat(k.id).then((n) => { if (n !== null) $('#jml').textContent = angka(n); });
   cerita();
+  /* isi tampil dari salinan statis: pastikan karyanya masih terbit dan ceritanya terbaru */
+  if (k.segar) k.segar.then((n) => { if (JSON.stringify(n.cerita) !== JSON.stringify(k.cerita)) { k.cerita = n.cerita; cerita(); } }).catch((e) => { if (e.galat === 'tidak_ada') { S.lupakanPublik(); location.reload(); } });
 
   /* Cerita guru lain yang sudah memakai karya ini. Tampil setelah diperiksa admin. */
   function cerita() {

@@ -1,6 +1,6 @@
 Kerangka.dasbor(async function (a) {
   'use strict';
-  const { $, $$, esc } = U, { kepala, main } = Dsb, p = S.pengaturan(), contoh = S.semua().filter((k) => k.contoh).length;
+  const { $, $$, esc } = U, { kepala, main } = Dsb, p = S.pengaturan(), notif = S.notif(), contoh = S.semua().filter((k) => k.contoh).length;
   /* cadangan Spreadsheet: salinan utuh di Google Drive, dibuat mingguan oleh pemicu waktu Apps Script */
   const cadangan = () => { const c = S.cadangan(); if (!c) return '';
     return `<section class="panel sempit-panel"><h2>Cadangan Spreadsheet</h2><p class="info-cadangan ${c.mingguan ? 'ok' : ''}">${ikon(c.mingguan ? 'cek' : 'jam')}<span>${c.mingguan ? 'Cadangan mingguan aktif, setiap Minggu dini hari.' : 'Cadangan mingguan belum diaktifkan.'} ${c.terakhir ? `Cadangan terakhir ${U.lalu(c.terakhir)} (${U.tgl(c.terakhir)}).` : 'Belum ada cadangan.'}</span></p>
@@ -20,7 +20,7 @@ Kerangka.dasbor(async function (a) {
     <div><p class="label-pratinjau">Pratinjau</p><div id="pratinjau-banner"></div></div>
     <p class="galat" role="alert" hidden></p>
     <div class="aksi"><button class="tbl" type="button" id="sembunyikan-banner"${b.judul ? '' : ' hidden'}>Sembunyikan banner</button><button class="tbl utama">Simpan banner</button></div></form>`;
-  main.innerHTML = kepala('Pengaturan') + `<form class="panel formulir sempit-panel" id="f-set"><h2>Pengumpulan karya</h2><label>Target karya terbit per kecamatan<input name="jumlah" type="number" min="1" max="500" value="${p.target}" required></label><label>Pengumuman di bagian atas portal<input name="pengumuman" maxlength="200" value="${esc(p.pengumuman)}" placeholder="Boleh dikosongkan"></label><label class="baris-radio"><input type="checkbox" name="terima" ${p.terima ? 'checked' : ''}><span>Terima kiriman karya baru</span></label><button class="tbl utama">Simpan pengaturan</button></form>
+  main.innerHTML = kepala('Pengaturan') + `<form class="panel formulir sempit-panel" id="f-set"><h2>Pengumpulan karya</h2><label>Target karya terbit per kecamatan<input name="jumlah" type="number" min="1" max="500" value="${p.target}" required></label><label>Pengumuman di bagian atas portal<input name="pengumuman" maxlength="200" value="${esc(p.pengumuman)}" placeholder="Boleh dikosongkan"></label>${notif ? `<label>Email penerima pemberitahuan<input name="surelNotif" maxlength="300" value="${esc(notif.isi)}" placeholder="nama@gmail.com"></label><p class="bantu">${!notif.siap ? 'Kirim email otomatis belum dipasang (berkas Surel.gs).' : notif.penerima.length ? `Pemberitahuan karya dan foto yang menunggu diperiksa dikirim ke <b>${notif.penerima.map(esc).join(', ')}</b>.` : 'Belum ada penerima. Isi alamat email untuk menerima pemberitahuan karya dan foto yang menunggu diperiksa.'} Paling banyak 5 alamat, dipisahkan koma.</p>` : ''}<label class="baris-radio"><input type="checkbox" name="terima" ${p.terima ? 'checked' : ''}><span>Terima kiriman karya baru</span></label><button class="tbl utama">Simpan pengaturan</button></form>
     ${formBanner}
     <section class="panel sempit-panel"><h2>Penyimpanan</h2>${S.contoh ? '<p>Situs ini berjalan dalam mode contoh. Data hanya tersimpan di peramban ini. Untuk menyambungkannya ke Spreadsheet, ikuti <strong>dokumen/pemasangan.md</strong>.</p>' : '<p>Tersambung ke Google Spreadsheet. Perubahan langsung di Spreadsheet tampil di portal paling lambat 5 menit, atau segera lewat menu <strong>Taneyan &gt; Segarkan portal sekarang</strong>.</p>'}</section>
     ${cadangan()}
@@ -31,7 +31,7 @@ Kerangka.dasbor(async function (a) {
   let n = 0;
   ASET.forEach((x) => { const coba = (f) => { if (!f.length) return; const i = new Image(); i.onload = () => { $('#ada').textContent = ++n; }; i.onerror = () => coba(f.slice(1)); i.src = `../aset/gambar/${x.berkas}.${f[0]}`; }; coba(['webp', 'png', 'jpg']); });
   const f = $('#f-set'), e = f.elements;
-  f.onsubmit = async (ev) => { ev.preventDefault(); const b = $('button', f), lama = b.innerHTML; if (await U.tekan(b, 'Menyimpan…', () => S.ubah('simpanPengaturan', { target: e.jumlah.value, terima: e.terima.checked, pengumuman: e.pengumuman.value }))) { b.disabled = false; b.innerHTML = lama; U.pesan('Pengaturan disimpan'); } };
+  f.onsubmit = async (ev) => { ev.preventDefault(); const b = $('button', f), lama = b.innerHTML; if (await U.tekan(b, 'Menyimpan…', () => S.ubah('simpanPengaturan', { target: e.jumlah.value, terima: e.terima.checked, pengumuman: e.pengumuman.value, surelNotif: e.surelNotif ? e.surelNotif.value : undefined }))) { b.disabled = false; b.innerHTML = lama; U.pesan('Pengaturan disimpan'); } };
   /* ---- banner beranda ---- */
   const fb = $('#f-banner'), eb = fb.elements;
   let gambarBaru = '', hapusGambar = false, simpanan = b;

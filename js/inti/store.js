@@ -16,12 +16,35 @@
   let publik = null, dasbor = null;
 
   /* ---- daftar publik: tampilkan salinan yang masih baru, perbarui di belakang ---- */
-  async function ambilPublik() { const d = await Api.panggil('daftar', {}); publik = d; lama.taruh('publik', JSON.stringify({ t: Date.now(), d })); return d; }
+  async function ambilPublik() { const d = await Api.panggil('daftar', {}); publik = d; lama.taruh('publik', JSON.stringify({ t: Date.now(), d })); lama.taruh('publikT', String(Date.now())); return d; }
+  /* ---- salinan statis ----
+     data/daftar.json dibuat saat situs diterbitkan (alat/halaman-bagikan.mjs) dan diantar dari server halaman, jauh lebih cepat
+     daripada Apps Script. Pengunjung baru langsung melihat salinan ini, lalu data terbaru diambil di belakang.
+     gambar: { 'id|versi': berkas }, halaman: daftar karya yang punya halaman bagikan dan k/<ID>/karya.json. */
+  const akar = document.body.dataset.akar || '';
+  let statis = Api.contoh ? null : json(lama.ambil('statis'), null);
+  async function muatStatis() {
+    if (Api.contoh) return null;
+    try {
+      const r = await (window.DAFTAR_AWAL || fetch(akar + 'data/daftar.json')); window.DAFTAR_AWAL = null; if (!r.ok) return null;
+      const x = await r.json(); statis = { t: x.t, ambil: Date.now(), gambar: x.gambar || {}, halaman: x.halaman || [], isi: !!x.isi };
+      lama.taruh('statis', JSON.stringify(statis));
+      return { t: x.t, d: x.d };
+    } catch (e) { return null; }
+  }
+  const segar = () => dispatchEvent(new Event('taneyan:segar'));
   async function muatPublik() {
     const s = Api.contoh ? null : json(lama.ambil('publik'), null), umur = s ? Date.now() - s.t : Infinity;
-    if (s && umur < 6e5) { publik = s.d; if (umur > 3e4) ambilPublik().catch(() => {}); return; }
-    try { await ambilPublik(); } catch (e) { if (!s) throw e; publik = s.d; S.basi = true; }
+    if (s && umur < 6e5) { publik = s.d; if (umur > 3e4) ambilPublik().then(segar, () => {}); if (!statis || Date.now() - statis.ambil > 6e5) muatStatis(); return; }
+    const server = ambilPublik(); server.catch(() => {});
+    const st = await muatStatis(), batas = Number(lama.ambil('ubah')) || 0;
+    /* setelah perangkat ini mengubah data, salinan yang lebih lama dari perubahan itu tidak dipakai */
+    const x = [s, st].filter((y) => y && y.d && y.t > batas && Date.now() - y.t < 14 * 864e5).sort((a, b) => b.t - a.t)[0];
+    if (x) { publik = x.d; server.then(segar, () => { if (!navigator.onLine) U.pesan('Sedang tidak ada internet. Yang tampil adalah data terakhir di perangkat ini.', true); }); return; }
+    try { await server; } catch (e) { if (!s && !st) throw e; publik = (s || st).d; S.basi = true; }
   }
+  /* data di perangkat dianggap usang setelah ada perubahan dari perangkat ini */
+  const usang = () => { lama.buang('publik'); lama.buang('publikT'); lama.taruh('ubah', String(Date.now())); };
 
   /* ---- sesi ---- */
   const sesi = () => { const s = json(tab.ambil('sesi'), null); return s && s.habis > Date.now() ? s : null; };
@@ -59,6 +82,12 @@
       const id = img.dataset.sampul, kunci = id + img.dataset.versi, g = sampulAda[kunci] !== undefined ? sampulAda[kunci] : tab.ambil('sampul.' + kunci);
       img.removeAttribute('data-sampul');
       if (g) return pasangSampul(img, g);
+      const jalur = !dasbor && statis && statis.gambar[id + '|' + img.dataset.versi];
+      if (jalur && !img.dataset.gagal) {
+        img.loading = 'lazy'; img.decoding = 'async'; img.hidden = false; img.src = akar + jalur;
+        img.onerror = () => { img.onerror = null; img.hidden = true; img.removeAttribute('src'); img.dataset.gagal = '1'; img.dataset.sampul = id; cariSampul(); };
+        return;
+      }
       if (!sampulTunggu.has(id)) sampulTunggu.set(id, []);
       sampulTunggu.get(id).push(img);
     });
@@ -110,10 +139,27 @@
     semua: () => dasbor.karya,
     usulanMenunggu: () => (dasbor && dasbor.usulan) || 0,
     cerita: () => (dasbor && dasbor.cerita) || [],
+    galeriMenunggu: () => (dasbor && dasbor.galeri) || 0,
+    notif: () => (dasbor && dasbor.notif) || null,
     cadangan: () => (dasbor && dasbor.cadangan) || null,
     pengaturan: () => (dasbor || publik || {}).pengaturan || { terima: true, target: 4, pengumuman: '', maksMb: 15 },
     /* ---- publik ---- */
-    detail: (id) => Api.panggil('karya', { id }),
+    /* isi karya dari salinan statis bila masih sama, dan janji data terbarunya di .segar */
+    async detail(id) {
+      const langsung = Api.panggil('karya', { id }), k = publik && publik.karya.find((x) => x.id === id);
+      if (!k || !S.adaBagikan(id) || !statis.isi) return langsung;
+      langsung.catch(() => {});
+      try {
+        const r = await fetch(`${akar}k/${id}/karya.json?v=${k.tglTerbit}`); if (!r.ok) return langsung;
+        const x = await r.json(); if (x.tglTerbit !== k.tglTerbit || x.judul !== k.judul) return langsung;
+        return Object.assign(x, { dilihat: Math.max(x.dilihat || 0, k.dilihat || 0), segar: langsung });
+      } catch (e) { return langsung; }
+    },
+    lupakanPublik: usang,
+    adaBagikan: (id) => !!(statis && statis.halaman.includes(id)),
+    galeri: () => (publik && publik.galeri) || [],
+    kirimGaleri: (d) => { const s = sesiK(); return Api.panggil('kirimGaleri', Object.assign({}, d, { perangkat: perangkat(), token: s ? s.token : '' }), 60000); },
+    cekTautan: (tautan, kode) => (kode ? Api.panggil('cekTautan', { tautan, kode: urai(kode) }, 30000) : mintaK('cekTautan', { tautan }, 30000)),
     async berkas(k, tinjau) { return keBlob(await (tinjau ? minta('berkasTinjau', { id: k.id }, 180000) : Api.panggil('berkas', { id: k.id, v: vBerkas(k) }, 180000))); },
     luring,
     lacak: (kode) => Api.panggil('lacak', { kode: urai(kode) }),
@@ -150,7 +196,7 @@
     async masukAkun(pengguna, sandi, kredensial) { return simpanK(await Api.panggil('masukKontributor', kredensial ? { pengguna, sandi, kredensial } : { pengguna, sandi })); },
     async masukGoogle(kredensial) { const h = await Api.panggil('masukGoogle', { kredensial }); return h.token ? simpanK(h) : h; },
     async saya() { const h = await mintaK('saya', {}); profilK(h.profil); return h; },
-    async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); lama.buang('publik'); return h; },
+    async ubahProfil(d) { const h = await mintaK('ubahProfil', d, 60000); profilK(h.profil); usang(); return h; },
     ajukanUbahKarya: (d) => mintaK('ajukanUbahKarya', d, 60000),
     batalUsulan: (id) => mintaK('batalUsulan', { id }),
     async hubungkanGoogle(kredensial) { return simpanK(await mintaK('hubungkanGoogle', { kredensial })); },
@@ -160,7 +206,7 @@
     async gantiSandi(l, b) { const s = await minta('gantiSandi', { lama: l, baru: b }); tab.taruh('sesi', JSON.stringify(s)); return s; },
     /* ---- dashboard ---- */
     tinjau: (id) => minta('tinjau', { id }),
-    async ubah(aksi, isi) { const h = await minta(aksi, isi); lama.buang('publik'); return h; },
+    async ubah(aksi, isi) { const h = await minta(aksi, isi); usang(); return h; },
     minta
   };
 })();

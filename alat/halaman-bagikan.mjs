@@ -1,11 +1,14 @@
 /* Membuat halaman bagikan untuk setiap karya terbit: k/<ID>/index.html dan gambar sampulnya.
    Halaman ini berisi judul, nama guru, dan sampul karya untuk pratinjau tautan di WhatsApp,
-   lalu langsung membuka halaman karya. Dijalankan saat situs diterbitkan (alur terbit repo yukmain):
+   lalu langsung membuka halaman karya.
+   Dibuat juga salinan statis supaya pengunjung tidak menunggu Apps Script: data/daftar.json, k/<ID>/karya.json,
+   dan semua gambar (sampul, foto guru, galeri, banner) dengan nama yang berganti setiap versi. Dijalankan saat situs diterbitkan (alur terbit repo yukmain):
    node alat/halaman-bagikan.mjs <folder situs taneyan> [alamat situs] */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { tanda } from './perlu-terbit.mjs';
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KELUAR = path.resolve(process.argv[2] || AKAR);
@@ -30,22 +33,37 @@ async function panggil(aksi, isi) {
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ringkas = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
-const karya = ((await panggil('daftar', {})).karya || []).filter((k) => k.status === 'terbit' && !k.contoh && /^[0-9A-Z]{4,12}$/.test(k.id));
+/* cache daftar di server berumur 5 menit, jadi waktu salinan dihitung mundur */
+const waktu = Date.now() - 3e5, daftar = await panggil('daftar', {});
+const karya = (daftar.karya || []).filter((k) => k.status === 'terbit' && !k.contoh && /^[0-9A-Z]{4,12}$/.test(k.id));
 const folder = path.join(KELUAR, 'k');
 fs.rmSync(folder, { recursive: true, force: true });
-fs.mkdirSync(folder, { recursive: true });
+fs.mkdirSync(path.join(folder, 'g'), { recursive: true });
 
-/* sampul diambil berkelompok, disimpan apa adanya (WebP) */
-const punyaSampul = karya.filter((k) => k.sampul);
-for (let i = 0; i < punyaSampul.length; i += 20) {
-  const kelompok = punyaSampul.slice(i, i + 20), d = await panggil('sampul', { ids: kelompok.map((k) => k.id) });
-  for (const k of kelompok) {
-    const m = /^data:image\/(webp|jpeg|png);base64,(.+)$/.exec(d[k.id] || '');
-    if (!m) continue;
-    fs.mkdirSync(path.join(folder, k.id), { recursive: true });
-    fs.writeFileSync(path.join(folder, k.id, 'sampul.' + (m[1] === 'jpeg' ? 'jpg' : m[1])), Buffer.from(m[2], 'base64'));
-  }
+async function perKelompok(l, ukuran, kerja) {
+  const kel = []; for (let i = 0; i < l.length; i += ukuran) kel.push(l.slice(i, i + ukuran));
+  await Promise.all([0, 1, 2].map(async () => { while (kel.length) await kerja(kel.shift()); }));
 }
+
+/* semua gambar publik: [id di tab Sampul, versi, karya pemilik sampul] */
+const perlu = new Map(), versi = (v) => /^[\w-]{1,40}$/.test(v || '');
+for (const k of karya) {
+  if (versi(k.sampul)) perlu.set(k.id, [k.sampul, k.id]);
+  if (versi(k.foto)) perlu.set(k.fotoId || k.id + '#foto', [k.foto]);
+}
+for (const x of daftar.galeri || []) if (versi(x.gambar)) perlu.set('G:' + x.id, [x.gambar]);
+const banner = (daftar.pengaturan || {}).banner; if (banner && versi(banner.gambar)) perlu.set('#banner', [banner.gambar]);
+const gambar = {};
+let punyaSampul = 0;
+await perKelompok([...perlu], 20, async (kel) => {
+  const d = await panggil('sampul', { ids: kel.map((x) => x[0]) });
+  for (const [id, [v, milik]] of kel) {
+    const m = /^data:image\/(webp|jpeg|png);base64,(.+)$/.exec(d[id] || ''); if (!m) continue;
+    const isi = Buffer.from(m[2], 'base64'), akhir = m[1] === 'jpeg' ? 'jpg' : m[1], jalur = `k/g/${id.replace(/\W/g, '')}-${v}.${akhir}`;
+    fs.writeFileSync(path.join(KELUAR, jalur), isi); gambar[id + '|' + v] = jalur;
+    if (milik) { punyaSampul++; fs.mkdirSync(path.join(folder, milik), { recursive: true }); fs.writeFileSync(path.join(folder, milik, 'sampul.' + akhir), isi); }
+  }
+});
 
 /* WhatsApp paling andal dengan JPEG: ubah bila Python + Pillow tersedia, bila tidak tetap WebP */
 const ubah = spawnSync(process.platform === "win32" ? "python" : "python3", ['-c', `
@@ -87,4 +105,14 @@ for (const k of karya) {
 `);
   n++;
 }
-console.log(`Halaman bagikan: ${n} karya, ${punyaSampul.length} sampul.`);
+/* isi karya; dilewati bila backend belum mengenal aksi ini */
+let isi = 0;
+try {
+  await perKelompok(karya, 30, async (kel) => {
+    const d = await panggil('karyaBanyak', { ids: kel.map((k) => k.id) });
+    for (const k of kel) if (d[k.id]) { fs.writeFileSync(path.join(folder, k.id, 'karya.json'), JSON.stringify(Object.assign({}, k, d[k.id]))); isi++; }
+  });
+} catch (e) { console.log('Isi karya statis dilewati: ' + e.message); }
+fs.mkdirSync(path.join(KELUAR, 'data'), { recursive: true });
+fs.writeFileSync(path.join(KELUAR, 'data', 'daftar.json'), JSON.stringify({ t: waktu, tanda: tanda(daftar), d: daftar, gambar, halaman: karya.map((k) => k.id), isi: isi === karya.length }));
+console.log(`Halaman bagikan: ${n} karya, ${punyaSampul} sampul, ${Object.keys(gambar).length} gambar, ${isi} isi karya.`);

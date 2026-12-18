@@ -53,13 +53,17 @@
   const tautanKarya = (k) => new URL(ke('halaman/karya.html', Object.assign({ id: k.id }, S.contoh && Api.sambung ? { contoh: 1 } : {})), location.href).href;
   /* halaman bagikan k/<ID>/ (dibuat saat terbit) memberi pratinjau judul dan sampul di WhatsApp */
   const tautanBagikan = (k) => new URL(ke('k/' + k.id + '/'), location.href).href;
-  const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautan || tautanKarya(k)}`);
+  /* halaman bagikan dipakai bila sudah dibuat; karya yang baru saja terbit memakai alamat biasa dulu */
+  const tautanTerbaik = (k) => (S.adaBagikan(k.id) ? tautanBagikan(k) : tautanKarya(k));
+  const wa = (k, tautan) => 'https://wa.me/?text=' + encodeURIComponent(`*${k.judul}*\n${D.JENIS[k.jenis].tag}, ${k.mapel} ${k.kelas}\nKarya ${k.guru.nama}, ${k.guru.sekolah}\n\n${tautan || tautanTerbaik(k)}`);
+  /* berapa kali halaman karya dibuka */
+  const dilihat = (k) => `<span class="dilihat">${ikon('mata')}${angka(k.dilihat || 0)}x dikunjungi</span>`;
   /* foto pengirim, atau inisial bila tidak ada */
   const inisial = (n) => String(n || '').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('');
   const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
-  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span></span></a>`);
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}${dilihat(k)}</span></span></span></a>`);
   /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto */
   async function kecilkan(f, persegi) {
     const b = await createImageBitmap(f), c = document.createElement('canvas');
@@ -67,6 +71,17 @@
       c.width = w; c.height = persegi ? w : Math.round(w * 5 / 8);
       const s = Math.max(c.width / b.width, c.height / b.height), bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
+      let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
+      if (u.length < 44000) return u;
+    }
+    throw new Error('terlalu besar');
+  }
+  /* foto galeri: diperkecil tanpa dipotong */
+  async function kecilkanFoto(f) {
+    const b = await createImageBitmap(f), c = document.createElement('canvas');
+    for (const [w, mutu] of [[960, 0.72], [840, 0.66], [720, 0.62], [640, 0.56], [540, 0.5], [440, 0.45]]) {
+      const s = Math.min(1, w / Math.max(b.width, b.height)); c.width = Math.round(b.width * s); c.height = Math.round(b.height * s);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
       let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
       if (u.length < 44000) return u;
     }
@@ -128,5 +143,5 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, bungkus, foto, inisial, kecilkan, tombolGoogle };
+  window.U = { akar, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, inisial, kecilkan, tombolGoogle };
 })();

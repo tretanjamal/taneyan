@@ -430,6 +430,52 @@ uji('tanda bukan akun ganda tersimpan di server', () => {
   assert.deepEqual(ok(kirim('tandaiBukanGanda', { token: t, kunci })), [kunci]); ok(kirim('tandaiBukanGanda', { token: t, kunci }));
   assert.deepEqual(ok(kirim('kontributor', { token: t })).bukanGanda, [kunci], 'tidak tercatat dua kali');
 });
+uji('email otomatis: karya masuk ke admin, terbit dan pilihan kurator ke guru', () => {
+  const t = admin(), surel = () => s.simpanan.surel || [];
+  galat(kirim('simpanPengaturan', { token: t, target: 4, terima: true, pengumuman: '', surelNotif: 'bukan email' }), 'isian');
+  ok(kirim('simpanPengaturan', { token: t, target: 4, terima: true, pengumuman: '', surelNotif: 'Admin@contoh.id' }));
+  assert.ok(!JSON.stringify(s.buka()).includes('admin@contoh.id'), 'alamat admin tidak boleh publik');
+  assert.deepEqual(ok(kirim('data', { token: t })).notif.penerima, ['admin@contoh.id']); assert.equal(ok(kirim('data', { token: buat('pim', 'pimpinan') })).notif, null);
+  const d = rpm(), k = daftarBaru(d); ok(kirim('kirim', d)); assert.equal(surel().length, 1, 'kiriman ulang tidak mengirim email lagi'); assert.equal(surel()[0].ke, 'admin@contoh.id'); assert.ok(surel()[0].isi.includes('tinjau.html?id=' + k.id));
+  assert.equal(ok(nilai(t, k.id, { putusan: 'revisi', catatan: 'Tolong diperbaiki.' })).surel, false); assert.equal(surel().length, 1);
+  ok(kirim('revisi', { ...rpm(), kode: k.kode })); assert.match(surel()[1].judul, /^Revisi karya/);
+  assert.equal(ok(nilai(t, k.id, { catatan: 'Bagus sekali.' })).surel, true);
+  assert.equal(surel()[2].ke, 'siti.aminah12@guru.sd.belajar.id'); assert.ok(surel()[2].isi.includes('karya.html?id=' + k.id) && surel()[2].isi.includes('Bagus sekali.'));
+  assert.ok(ok(kirim('tinjau', { token: t, id: k.id })).riwayat.some((r) => r.aksi === 'Guru dikabari lewat email'));
+  assert.deepEqual(ok(kirim('pilihan', { token: t, id: k.id, nilai: true })), { pilihan: true, surel: true }); assert.match(surel()[3].judul, /Pilihan Kurator/);
+  ok(kirim('pilihan', { token: t, id: k.id, nilai: true })); ok(kirim('pilihan', { token: t, id: k.id, nilai: false })); assert.equal(surel().length, 4);
+  s.simpanan.surel.length = 100; const l = daftarBaru(); assert.equal(ok(nilai(t, l.id)).surel, false, 'kuota habis tidak menggagalkan penerbitan');
+}, kodeSurel);
+uji('ingatkan akun lama lewat email tanpa mengubah kata sandi', () => {
+  const t = admin(), a = idAkun(), b = idAkun(akunBaru('budi', { ...G, nama: 'Budi', email: 'budi@guru.sd.belajar.id', nip: '199001012020121002' }));
+  setel('Kontributor', b, 'google', '12345'); const sandiLama = kolom('Kontributor', a, 'sandi');
+  const r = ok(kirim('ingatkanAkun', { token: t, ids: [a, b, 'X'] })); assert.deepEqual(r.hasil.map((x) => x.ok), [true, false, false]);
+  assert.equal(s.simpanan.surel.length, 1); assert.ok(s.simpanan.surel[0].isi.includes('Masuk dengan Google')); assert.equal(kolom('Kontributor', a, 'sandi'), sandiLama);
+  assert.ok(ok(kirim('kontributor', { token: t })).kontributor.find((x) => x.id === a).diingatkan > 0); galat(kirim('ingatkanAkun', { token: buat('pim', 'pimpinan'), ids: [a] }), 'akses');
+}, kodeSurel);
+uji('galeri kelas: foto tampil setelah disetujui, bisa dihapus tuntas', () => {
+  const t = admin(), k = daftarBaru(), alat = klien(), f = { id: k.id, perangkat: alat, nama: 'Rina', sekolah: 'SDN Uji 2', keterangan: 'Kelas 4', gambar: FOTO, izin: true };
+  galat(kirim('kirimGaleri', f), 'tidak_ada'); ok(nilai(t, k.id)); galat(kirim('kirimGaleri', { ...f, izin: false }), 'isian'); galat(kirim('kirimGaleri', { ...f, gambar: '' }), 'isian'); galat(kirim('kirimGaleri', { ...f, gambar: 'data:text/html;base64,AAAA' }), 'isian');
+  ok(kirim('kirimGaleri', f)); assert.equal(ok(kirim('data', { token: t })).galeri, 1);
+  const g = ok(kirim('galeri', { token: t }))[0], id = 'G:' + g.id; assert.equal(g.sekolah, 'UPTD SDN UJI 2'); assert.deepEqual(s.buka().data.galeri, []); assert.ok(!ok(kirim('sampul', { ids: [id] }))[id], 'belum disetujui tidak boleh publik'); assert.equal(ok(kirim('sampulTinjau', { token: t, ids: [id] }))[id], FOTO);
+  ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'tampil' })); const p = s.buka().data.galeri; assert.equal(p.length, 1); assert.equal(p[0].judul, 'Air Bersih'); assert.equal(ok(kirim('sampul', { ids: [id] }))[id], FOTO);
+  ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'ditolak' })); assert.deepEqual(s.buka().data.galeri, []); assert.ok(!ok(kirim('sampul', { ids: [id] }))[id]);
+  assert.deepEqual(ok(kirim('putuskanGaleri', { token: t, id: g.id, status: 'hapus' })), []); assert.ok(!baris('Sampul').some((x) => x[0] === id));
+  for (let i = 0; i < 5; i++) ok(kirim('kirimGaleri', f)); galat(kirim('kirimGaleri', f), 'sibuk'); galat(kirim('putuskanGaleri', { token: buat('kur', 'kurator', ['SD']), id: g.id, status: 'tampil' }), 'akses');
+});
+uji('isi banyak karya hanya memuat yang terbit', () => {
+  const t = admin(), a = daftarBaru(), b = daftarBaru(); ok(nilai(t, a.id));
+  const h = ok(kirim('karyaBanyak', { ids: [a.id, b.id, 'X'] })), k = ok(kirim('karya', { id: a.id })); assert.deepEqual(Object.keys(h), [a.id]); assert.deepEqual(h[a.id], { isi: k.isi, lisensi: k.lisensi, cerita: k.cerita });
+  assert.deepEqual(ok(kirim('karyaBanyak', {})), {});
+});
+uji('tautan karya diperiksa sebelum dikirim', () => {
+  const cek = (u, w) => { globalThis.WEB_TIRUAN = w || {}; const h = ok(kirim('cekTautan', { token: guru, tautan: u })).hasil; delete globalThis.WEB_TIRUAN; return h; }, yt = 'https://youtu.be/abc12345678', oe = 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(yt), u = 'https://contoh.id/gim';
+  galat(kirim('cekTautan', { tautan: u }), 'sesi_kontributor'); galat(kirim('cekTautan', { token: guru, tautan: 'javascript:1' }), 'isian');
+  assert.equal(cek(yt, { [oe]: { kode: 200 } }), 'bisa'); assert.equal(cek(yt, { [oe]: { kode: 401 } }), 'tidak'); assert.equal(cek('http://contoh.id/a'), 'tidak'); assert.equal(cek(u), 'bisa');
+  assert.equal(cek(u, { [u]: { kode: 200, kepala: { 'X-Frame-Options': 'SAMEORIGIN' } } }), 'tidak'); assert.equal(cek(u, { [u]: { kode: 200, kepala: { 'Content-Security-Policy': "default-src *; frame-ancestors 'self'" } } }), 'tidak');
+  assert.equal(cek(u, { [u]: { kode: 200, kepala: { 'content-security-policy': 'frame-ancestors *', 'x-frame-options': 'DENY' } } }), 'bisa'); assert.equal(cek(u, { [u]: { kode: 404 } }), 'tidak'); assert.equal(cek(u, { [u]: { kode: 503 } }), 'ragu');
+  const g = 'https://drive.google.com/file/d/abcdefghijkl/preview'; assert.equal(cek(g, { [g]: { kode: 302, kepala: { Location: 'https://accounts.google.com/ServiceLogin?x' } } }), 'tidak'); assert.equal(cek(g), 'bisa');
+});
 uji('tab Cerita dan Tantangan dibuat sendiri pada Spreadsheet lama', () => { delete s.simpanan.lembar.Cerita; delete s.simpanan.lembar.Tantangan; assert.deepEqual(s.buka().data.tantangan, []); assert.equal(baris('Tantangan')[0][0], 'id'); const k = daftarBaru(); ok(nilai(admin(), k.id)); assert.deepEqual(ok(kirim('karya', { id: k.id })).cerita, []); assert.equal(baris('Cerita')[0][1], 'karya'); });
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);
