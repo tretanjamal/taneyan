@@ -136,7 +136,7 @@
      Chrome Android tidak punya penampil PDF, dan Safari iPhone hanya memperlihatkan halaman pertama di dalam bingkai.
      Di sana halamannya digambar sendiri dengan PDF.js (Mozilla, Apache 2.0, aset/pustaka), hanya yang sedang terlihat. */
   const perluPdfJs = () => navigator.pdfViewerEnabled === false || matchMedia('(pointer:coarse)').matches;
-  async function pdf(blob, isi) {
+  async function pdf(blob, isi, unduh) {
     const P = new URL((document.body.dataset.akar || '') + 'aset/pustaka/pdfjs-6.5.438/', location.href).href, gulir = buat('div', 'pdf-gulir'), alat = buat('div', 'pdf-alat');
     const pesan = buat('p', 'dok-gagal'); pesan.textContent = 'Membuka PDF…'; gulir.append(pesan); isi.replaceChildren(gulir);
     const L = await import(P + 'pdf.min.mjs'); L.GlobalWorkerOptions.workerSrc = P + 'pdf.worker.min.mjs';
@@ -165,7 +165,8 @@
     };
     kecil.type = lebih.type = 'button'; kecil.textContent = '−'; lebih.textContent = '+'; kecil.setAttribute('aria-label', 'Perkecil'); lebih.setAttribute('aria-label', 'Perbesar'); kecil.disabled = true;
     kecil.onclick = () => ubah(besar - .5); lebih.onclick = () => ubah(besar + .5);
-    alat.append(nomor, kecil, lebih); gulir.replaceChildren(...lembar); isi.append(alat);
+    alat.append(nomor, kecil, lebih);
+    if (unduh) { const b = buat('button'); b.type = 'button'; b.innerHTML = ikon('unduh'); b.setAttribute('aria-label', 'Unduh PDF'); b.onclick = unduh; alat.append(b); } gulir.replaceChildren(...lembar); isi.append(alat);
     gulir.addEventListener('scroll', tulis, { passive: true }); lembar.forEach((el) => mata.observe(el)); tulis();
     new ResizeObserver(() => { tampak.forEach(gambar); tulis(); }).observe(gulir);
   }
@@ -177,12 +178,13 @@
     const tombol = (i, t, f) => { const b = buat('button', 'tbl kecil'); b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; aksi.append(b); };
     const baru = new Blob([blob], { type: adaPdf ? 'application/pdf' : 'application/octet-stream' });
     if (adaPdf && !sendiri) { const u = URL.createObjectURL(baru); const a = buat('a', 'tbl kecil'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = ikon('luar') + 'Tab baru'; aksi.append(a); isi.dataset.u = u; }
-    /* halaman karya sudah punya tombol Layar penuh sendiri */
-    if (!wadah.closest('.karya-isi')) tombol('layar', 'Layar penuh', () => wadah.requestFullscreen && wadah.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true)));
-    tombol('unduh', 'Unduh', () => U.unduh(berkas.nama, baru));
-    bar.append(nama, aksi); wadah.className = 'dokumen'; wadah.replaceChildren(bar, isi);
-    const gagal = (t) => { isi.className = 'dok-isi'; const p = buat('p', 'dok-gagal'); p.textContent = t; isi.replaceChildren(p); };
-    if (sendiri) { try { await pdf(blob, isi); } catch (e) { console.warn(e); gagal('PDF ini tidak bisa ditampilkan, mungkin dikunci kata sandi. Pakai tombol Unduh di atas untuk membukanya.'); } return; }
+    /* halaman karya sudah punya tombol Layar penuh sendiri, dan penampil PDF sudah punya tombol unduh, jadi di sana PDF tampil tanpa baris ini */
+    const diKarya = !!wadah.closest('.karya-isi'), polos = adaPdf && diKarya, unduh = () => U.unduh(berkas.nama, baru);
+    if (!diKarya) tombol('layar', 'Layar penuh', () => wadah.requestFullscreen && wadah.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true)));
+    tombol('unduh', 'Unduh', unduh);
+    bar.append(nama, aksi); wadah.className = 'dokumen'; wadah.replaceChildren(...(polos ? [isi] : [bar, isi]));
+    const gagal = (t) => { isi.className = 'dok-isi'; const p = buat('p', 'dok-gagal'); p.textContent = t; isi.replaceChildren(p); if (polos) { const b = buat('button', 'tbl'); b.type = 'button'; b.innerHTML = ikon('unduh') + 'Unduh PDF'; b.onclick = unduh; p.append(buat('br'), b); } };
+    if (sendiri) { try { await pdf(blob, isi, polos && unduh); } catch (e) { console.warn(e); gagal('PDF ini tidak bisa ditampilkan, mungkin dikunci kata sandi. Unduh untuk membukanya.'); } return; }
     if (adaPdf) {
       const f = buat('iframe'); f.title = berkas.nama; f.src = isi.dataset.u + '#view=FitH'; isi.append(f);
       return;
