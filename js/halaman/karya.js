@@ -18,12 +18,13 @@ Kerangka.publik(async function () {
     <div class="karya-isi"><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>
     <aside><p>${esc(k.deskripsi)}</p><dl class="rincian">${r.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     <h2>Tujuan pembelajaran</h2><p>${esc(k.tujuan)}</p>${k.isi.petunjuk ? `<h2>Petunjuk untuk guru</h2><p>${esc(k.isi.petunjuk)}</p>` : ''}
-    ${tantangan()}<div class="pakai"${k.dilihat ? '' : ' hidden'}><p><strong id="jml">${angka(k.dilihat || 0)}</strong> guru sudah memakainya di kelas</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
+    ${tantangan()}<div class="pakai"${k.dilihat ? '' : ' hidden'}><p><strong id="jml">${angka(k.dilihat || 0)}</strong> kali dikunjungi</p></div><p class="lisensi">${esc(D.LISENSI[k.lisensi])}</p></aside></div>
     <section class="bagian cerita-kelas" id="cerita"><div class="kepala-bagian"><h2>Cerita dari kelas</h2><a href="${ke('halaman/galeri.html', { karya: k.id })}#unggah">Unggah foto kelas</a></div><div id="cerita-isi"></div></section>
     <section class="bagian"><div class="kepala-bagian"><h2>Cocok dipakai bersama</h2></div><div class="kisi">${mirip.map(kartu).join('')}</div></section>`;
   const isi = $('#isi');
   let tautan = U.tautanTerbaik(k);
   Penampil.tampil(isi, k);
+  const diLuar = k.isi.sumber === 'tautan' && isi.classList.contains('luar'); /* hanya bisa dibuka di situsnya, jadi tidak ada yang perlu dibesarkan */
   /* iPhone tidak punya layar penuh untuk halaman, jadi bingkainya dibesarkan menutupi layar dengan tombol Tutup */
   /* di HP, MPI dan video dibuka mendatar. Android memutar layarnya; iPhone tidak mengizinkan, jadi isinya yang diputar (kelas putar). */
   const mendatar = k.jenis !== 'rpm' && matchMedia('(pointer:coarse)').matches;
@@ -46,6 +47,7 @@ Kerangka.publik(async function () {
   $('#aksi').innerHTML = `<a class="tbl wa" href="${U.wa(k)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}<span>Bagikan<span class="lebih"> ke WhatsApp</span></span></a>${milikSaya ? `<a class="tbl" href="${ke('halaman/sertifikat.html', { id: k.id })}">${ikon('unduh')}Sertifikat</a>` : ''}`;
   // karya yang baru terbit belum punya halaman bagikan sampai situs diterbitkan ulang
   if (!S.contoh) fetch(U.tautanBagikan(k), { method: 'HEAD', cache: 'no-store' }).then((r) => { const a = $('#aksi a.wa'); if (r.ok) { tautan = U.tautanBagikan(k); if (a) a.href = U.wa(k, tautan); } }).catch(() => {});
+  if (diLuar) aksi.shift();
   aksi.forEach(([i, t, f]) => { const b = document.createElement('button'); b.className = 'tbl'; b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; if (i === 'salin') $('#aksi').append(b); else { b.classList.add('utama'); $('#aksi').prepend(b); } });
   /* simpan di HP: isi karya dan berkasnya tetap bisa dibuka saat tidak ada sinyal */
   if (S.luring.bisa() && S.luring.cocok(k) && !k.contoh) {

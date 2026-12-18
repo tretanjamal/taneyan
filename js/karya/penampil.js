@@ -133,7 +133,7 @@
     /* tanpa allow-same-origin: isi karya tidak bisa membaca data portal */
     const bingkai = (html) => { const f = document.createElement('iframe'); f.title = k.judul; f.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); const kecil = innerWidth <= 760 && k.jenis === 'gim';
       if (kecil) addEventListener('message', (e) => { if (e.source === f.contentWindow && e.data && e.data.taneyanUkur === 'mendatar') wadah.classList.add('mendatar'); });
-      f.srcdoc = kecil ? sisip(html, PENGUKUR) : html; wadah.className = 'panggung ' + k.jenis; wadah.replaceChildren(f); };
+      html = lengkapi(html); f.srcdoc = kecil ? sisip(html, PENGUKUR) : html; wadah.className = 'panggung ' + k.jenis; wadah.replaceChildren(f); };
     if (i.sumber === 'bawaan') return bingkai(k.jenis === 'gim' ? Gim.gim(i) : Gim.video(i));
     if (i.sumber === 'formulir') { wadah.className = 'lembar'; wadah.innerHTML = dokumen(k); return; }
     if (i.sumber === 'tautan') {
@@ -161,6 +161,16 @@ var u=function(){if(s)return;var w=innerWidth,h=innerHeight,d=document,l=d.eleme
 var sama=function(y){return xs.every(function(x){return d.elementFromPoint(w*x,y)===l})},a=3,b=h-3;while(a<h/2&&sama(a))a+=4;while(b>h/2&&sama(b))b-=4;
 if(b>a&&b-a<w*.68&&a+h-b>h*.3)parent.postMessage({taneyanUkur:'mendatar'},'*')};
 addEventListener('load',function(){setTimeout(u,900);setTimeout(u,2800)})})()<\/script>`;
+  /* Gim buatan AI sering punya tombol "Download HTML" yang membuang dirinya dari salinan unduhan, padahal skrip di salinan itu tetap mencarinya
+     lalu berhenti sebelum permainan dimulai. Tombol yang hilang itu diganti tombol tersembunyi. */
+  const lengkapi = (h) => {
+    for (const m of [...h.matchAll(/getElementById\(\s*["']([\w-]+)["']\s*\)\s*\.\s*addEventListener/g)].reverse()) {
+      const id = m[1], awal = h.lastIndexOf('<script', m.index);
+      if (awal < 0 || !new RegExp(`querySelector\\(\\s*["']#${id}["']\\s*\\)`).test(h) || new RegExp(`\\bid\\s*=\\s*["']${id}["']`).test(h)) continue;
+      h = `${h.slice(0, awal)}<button id="${id}" type="button" style="display:none!important"></button>${h.slice(awal)}`;
+    }
+    return h;
+  };
   const sisip = (h, skrip = PENGINTAI) => { const m = /<head[^>]*>/i.exec(h) || /<html[^>]*>/i.exec(h) || /<!doctype[^>]*>/i.exec(h); return m ? h.slice(0, m.index + m[0].length) + skrip + h.slice(m.index + m[0].length) : skrip + h; };
   const PENYIMPANAN = /localStorage|sessionStorage|indexedDB|cookie|sandbox/i;
   async function ujiHtml(wadah, k, berkas) {
@@ -173,7 +183,7 @@ addEventListener('load',function(){setTimeout(u,900);setTimeout(u,2800)})})()<\/
       let galat = '', jam;
       const akhir = (x) => { clearTimeout(jam); removeEventListener('message', dengar); ok(Object.assign({ galat }, x)); };
       const dengar = (e) => { if (e.source !== f.contentWindow || !e.data || !e.data.taneyanUji) return; const o = e.data.taneyanUji; if (o.galat && !galat) galat = String(o.galat).slice(0, 160); if (o.selesai) akhir({ kosong: o.kosong }); };
-      addEventListener('message', dengar); jam = setTimeout(() => akhir({ macet: true }), 12000); f.srcdoc = sisip(html);
+      addEventListener('message', dengar); jam = setTimeout(() => akhir({ macet: true }), 12000); f.srcdoc = sisip(lengkapi(html));
     });
     const nama = (l) => l.slice(0, 3).join(', ') + (l.length > 3 ? `, dan ${l.length - 3} lainnya` : '');
     if (penting.length) return { hasil: 'tidak', alasan: `Berkas ini memanggil berkas lain yang tidak ikut terkirim: ${nama(penting)}. Gabungkan semuanya menjadi satu berkas HTML.` };

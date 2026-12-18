@@ -12,7 +12,7 @@ Kerangka.publik(async function () {
   const mapel = [...new Set(l.map((k) => k.mapel))];
   U.mesin(`${g.nama}, ${g.sekolah}`, `${l.length} karya pembelajaran ${g.nama}, ${g.sekolah}, Kecamatan ${g.kecamatan}, Kabupaten Sampang.`, l.every((k) => k.contoh) ? '' : 'kreator?id=' + encodeURIComponent(id));
   wadah.innerHTML = `<nav class="remah-karya" aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html')}">Jelajahi karya</a></li><li aria-current="page">${esc(g.nama)}</li></ol></nav>
-    <section class="profil-kepala kreator">${U.foto(t)}<div><h1>${esc(g.nama)}</h1><p><span id="nama-sekolah">${esc(g.sekolah)}</span>, Kecamatan ${esc(g.kecamatan)}</p>${U.lencanaAngka([[l.length, 'karya'], [jumlah('dilihat'), 'kali dipakai'], [mapel.length, 'mapel']])}</div>
+    <section class="profil-kepala kreator">${U.foto(t)}<div><h1>${esc(g.nama)}</h1><p><span id="nama-sekolah">${esc(g.sekolah)}</span>, Kecamatan ${esc(g.kecamatan)}</p>${U.lencanaAngka([[l.length, 'karya'], [jumlah('dilihat'), 'kali dikunjungi'], [mapel.length, 'mapel']])}</div>
       <div class="profil-aksi"><button class="tbl" type="button" id="salin">${ikon('salin')}Salin tautan</button><a class="tbl wa" href="https://wa.me/?text=${encodeURIComponent(`Karya pembelajaran ${g.nama} (${g.sekolah}) di Taneyan\n${location.href}`)}" target="_blank" rel="noopener noreferrer">${ikon('wa')}Bagikan</a></div></section>
     <section class="bagian-kreator"><div class="kepala-bagian"><h2>Semua karya</h2></div><div class="kisi">${l.map(kartu).join('')}</div></section>`;
   $('#salin').onclick = () => U.salin(location.href, 'Tautan disalin');
