@@ -97,6 +97,12 @@ async function isiKarya(e, berkas) {
   } catch (x) { if (ada) return ada; throw x; }
 }
 
+/* pustaka pembaca PDF: nama foldernya memuat versinya, jadi salinannya tetap dipakai saat situs berganti versi */
+async function pustaka(e) {
+  const c = await caches.open('taneyan-pustaka'), ada = await c.match(e.request); if (ada) return ada;
+  const r = await fetch(e.request); if (r.ok) e.waitUntil(c.put(e.request, r.clone())); return r;
+}
+
 self.addEventListener('fetch', (e) => {
   const q = e.request, u = new URL(q.url);
   if (q.method === 'POST' && q.url.startsWith(API)) { e.respondWith(api(e)); return; }
@@ -104,5 +110,6 @@ self.addEventListener('fetch', (e) => {
   if (q.mode === 'navigate' && u.origin === location.origin) { e.respondWith(halaman(e)); return; }
   const sendiri = u.origin === location.origin && u.pathname.startsWith(new URL(self.registration.scope).pathname);
   if (sendiri && /\/k\/\w+\/(isi-\d+|karya)\.json$/.test(u.pathname)) { e.respondWith(isiKarya(e, /isi-\d+/.test(u.pathname))); return; }
+  if (sendiri && u.pathname.includes('/aset/pustaka/')) { e.respondWith(pustaka(e)); return; }
   if ((sendiri && /\.(css|js|svg|png|jpe?g|webp|woff2?)$/.test(u.pathname) && !u.pathname.endsWith('/sw.js')) || u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') e.respondWith(statis(e));
 });

@@ -27,7 +27,8 @@
   function tanam(u) {
     const x = urlAman(u); if (!x) return null;
     const h = x.hostname.replace(/^www\./, ''), p = x.pathname; let m;
-    const yt = idYT(u); if (yt) return { src: 'https://www.youtube-nocookie.com/embed/' + yt, video: true, yt: true };
+    /* bukan youtube-nocookie: di sana YouTube sering menolak dengan "Sign in to confirm you're not a bot" */
+    const yt = idYT(u); if (yt) return { src: 'https://www.youtube.com/embed/' + yt + '?rel=0', video: true, yt: true };
     const dr = idDrive(u); if (dr) return { src: `https://drive.google.com/file/d/${dr}/preview`, video: true };
     if (h === 'drive.google.com' && /^\/open|^\/uc/.test(p) && /^[\w-]{10,}$/.test(x.searchParams.get('id') || '')) return { src: `https://drive.google.com/file/d/${x.searchParams.get('id')}/preview`, video: true };
     if (h === 'docs.google.com' && (m = /^\/(presentation|document|spreadsheets)\/d\/([\w-]+)/.exec(p)) && m[2] !== 'e') return { src: `https://docs.google.com/${m[1]}/d/${m[2]}/preview` };
@@ -39,17 +40,20 @@
     return x.protocol === 'https:' ? { src: x.href, umum: true } : null;
   }
   /* situs lain ditampilkan di bingkai terkurung; tidak bisa memindahkan halaman ini */
-  function tautan(wadah, k, u) {
+  function tautan(wadah, k, u, tinjau) {
     const t = tanam(u), x = urlAman(u);
     if (!t || (t.yt && !location.protocol.startsWith('http'))) { wadah.className = 'panggung luar'; wadah.innerHTML = luar(u, k.jenis === 'video' ? 'Tonton video' : 'Buka karya'); return; }
+    /* video ditonton di Taneyan saja: tanpa tautan keluar, dan tautan di dalam pemutarnya tidak membuka situs lain. Kurator tetap punya tautannya. */
+    const diSini = k.jenis === 'video' && !t.umum && !tinjau;
     const kotak = document.createElement('div'), bar = document.createElement('div');
     kotak.className = 'panggung ' + (t.video ? 'video' : 'gim') + (/(^|\.)(canva\.com|scratch\.mit\.edu|wordwall\.net|lumi\.education)$/.test(x.hostname) || /docs\.google\.com\/presentation/.test(t.src) ? ' mendatar' : '');
     if (t.berkas) { const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = t.src; kotak.append(v); } else {
       const f = document.createElement('iframe'), asal = new URL(t.src).origin === location.origin;
       f.title = k.judul; f.allow = 'fullscreen; encrypted-media; picture-in-picture; autoplay'; f.allowFullscreen = true; f.referrerPolicy = t.yt ? 'strict-origin-when-cross-origin' : 'no-referrer';
-      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-pointer-lock' + (asal ? '' : ' allow-same-origin'));
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-presentation allow-pointer-lock' + (diSini ? '' : ' allow-popups allow-popups-to-escape-sandbox') + (asal ? '' : ' allow-same-origin'));
       f.src = t.src; kotak.append(f);
     }
+    if (diSini) { wadah.className = kotak.className; wadah.replaceChildren(...kotak.childNodes); return; }
     bar.className = 'dok-bar';
     bar.innerHTML = `<p>${esc(x.hostname)}</p><a class="tbl kecil" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer">${ikon('luar')}Buka di tab baru</a>${t.umum ? '<p class="dok-info">Kalau bingkainya kosong, situs ini tidak mengizinkan ditampilkan di sini. Buka di tab baru.</p>' : ''}`;
     wadah.className = 'sumber-luar'; wadah.replaceChildren(bar, kotak);
@@ -65,7 +69,7 @@
     if (i.sumber === 'bawaan') return bingkai(k.jenis === 'gim' ? Gim.gim(i) : Gim.video(i));
     if (i.sumber === 'formulir') { wadah.className = 'lembar'; wadah.innerHTML = dokumen(k); return; }
     if (i.sumber === 'tautan') {
-      tautan(wadah, k, i.tautan);
+      tautan(wadah, k, i.tautan, tinjau);
       return;
     }
     /* tempatnya sudah seukuran hasil akhirnya, supaya isi di bawahnya tidak terdorong */

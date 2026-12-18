@@ -132,19 +132,58 @@
     for (const [i, nama, tipe] of gambar) { try { const b = await z.ambil(nama); if (b) i.src = URL.createObjectURL(new Blob([b], { type: tipe })); else i.remove(); } catch (e) { i.remove(); } }
   }
 
+  /* ---- PDF di HP ----
+     Chrome Android tidak punya penampil PDF, dan Safari iPhone hanya memperlihatkan halaman pertama di dalam bingkai.
+     Di sana halamannya digambar sendiri dengan PDF.js (Mozilla, Apache 2.0, aset/pustaka), hanya yang sedang terlihat. */
+  const perluPdfJs = () => navigator.pdfViewerEnabled === false || matchMedia('(pointer:coarse)').matches;
+  async function pdf(blob, isi) {
+    const P = new URL((document.body.dataset.akar || '') + 'aset/pustaka/pdfjs-6.5.438/', location.href).href, gulir = buat('div', 'pdf-gulir'), alat = buat('div', 'pdf-alat');
+    const pesan = buat('p', 'dok-gagal'); pesan.textContent = 'Membuka PDF…'; gulir.append(pesan); isi.replaceChildren(gulir);
+    const L = await import(P + 'pdf.min.mjs'); L.GlobalWorkerOptions.workerSrc = P + 'pdf.worker.min.mjs';
+    const dok = await L.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), standardFontDataUrl: P + 'huruf/' }).promise, n = dok.numPages;
+    const ukur = (await dok.getPage(1)).getViewport({ scale: 1 }), lembar = [], tampak = new Set(); let besar = 1;
+    async function gambar(el) {
+      const tugas = el._t = {}, hal = await dok.getPage(el._n), dasar = hal.getViewport({ scale: 1 }); if (el._t !== tugas) return;
+      el.style.aspectRatio = dasar.width + '/' + dasar.height;
+      const lebar = el.clientWidth, skala = Math.min(lebar / dasar.width * Math.min(3, Math.max(2, devicePixelRatio || 1)), Math.sqrt(6e6 / (dasar.width * dasar.height)));
+      if (!lebar || el._l === lebar) return;
+      const v = hal.getViewport({ scale: skala }), c = buat('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+      const r = tugas.r = hal.render({ canvas: c, viewport: v });
+      try { await r.promise; } catch (e) { return; }
+      if (el._t === tugas) { el._l = lebar; el.replaceChildren(c); }
+    }
+    /* halaman yang sudah jauh dilepas supaya memori HP tidak penuh */
+    const lepas = (el) => { if (el._t && el._t.r) el._t.r.cancel(); el._t = null; el._l = 0; const c = el.firstChild; if (c) { c.width = c.height = 0; el.replaceChildren(); } };
+    const mata = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { tampak.add(x.target); gambar(x.target); } else { tampak.delete(x.target); lepas(x.target); } }), { root: gulir, rootMargin: '80% 0px' });
+    for (let i = 1; i <= n; i++) { const el = buat('div', 'pdf-hal'); el._n = i; el.setAttribute('role', 'img'); el.setAttribute('aria-label', `Halaman ${i} dari ${n}`); el.style.aspectRatio = ukur.width + '/' + ukur.height; lembar.push(el); }
+    const nomor = buat('span'), kecil = buat('button'), lebih = buat('button');
+    const tulis = () => { const t = gulir.scrollTop + gulir.clientHeight * .4, i = lembar.findIndex((el) => el.offsetTop + el.offsetHeight > t); nomor.textContent = `${(i < 0 ? n - 1 : i) + 1} / ${n}`; };
+    const ubah = (b) => {
+      const y = (gulir.scrollTop + gulir.clientHeight / 2) / gulir.scrollHeight, x = (gulir.scrollLeft + gulir.clientWidth / 2) / gulir.scrollWidth;
+      besar = Math.min(3, Math.max(1, b)); gulir.style.setProperty('--besar', besar); kecil.disabled = besar <= 1; lebih.disabled = besar >= 3;
+      gulir.scrollTo(x * gulir.scrollWidth - gulir.clientWidth / 2, y * gulir.scrollHeight - gulir.clientHeight / 2); tampak.forEach(gambar); tulis();
+    };
+    kecil.type = lebih.type = 'button'; kecil.textContent = '−'; lebih.textContent = '+'; kecil.setAttribute('aria-label', 'Perkecil'); lebih.setAttribute('aria-label', 'Perbesar'); kecil.disabled = true;
+    kecil.onclick = () => ubah(besar - .5); lebih.onclick = () => ubah(besar + .5);
+    alat.append(nomor, kecil, lebih); gulir.replaceChildren(...lembar); isi.append(alat);
+    gulir.addEventListener('scroll', tulis, { passive: true }); lembar.forEach((el) => mata.observe(el)); tulis();
+    new ResizeObserver(() => { tampak.forEach(gambar); tulis(); }).observe(gulir);
+  }
+
   /* ---- tampilan ---- */
   async function tampil(wadah, blob, berkas) {
-    const pdf = /\.pdf$/i.test(berkas.nama), bar = buat('div', 'dok-bar'), isi = buat('div', 'dok-isi' + (pdf ? ' pdf' : '')), nama = buat('p'), aksi = buat('div', 'aksi');
+    const adaPdf = /\.pdf$/i.test(berkas.nama), sendiri = adaPdf && perluPdfJs(), bar = buat('div', 'dok-bar'), isi = buat('div', 'dok-isi' + (adaPdf ? ' pdf' : '')), nama = buat('p'), aksi = buat('div', 'aksi');
     nama.textContent = berkas.nama + ' (' + U.ukuran(berkas.ukuran || blob.size) + ')';
     const tombol = (i, t, f) => { const b = buat('button', 'tbl kecil'); b.type = 'button'; b.innerHTML = ikon(i) + t; b.onclick = f; aksi.append(b); };
-    const baru = new Blob([blob], { type: pdf ? 'application/pdf' : 'application/octet-stream' });
-    if (pdf) { const u = URL.createObjectURL(baru); const a = buat('a', 'tbl kecil'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = ikon('luar') + 'Tab baru'; aksi.append(a); isi.dataset.u = u; }
-    tombol('layar', 'Layar penuh', () => wadah.requestFullscreen && wadah.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true)));
+    const baru = new Blob([blob], { type: adaPdf ? 'application/pdf' : 'application/octet-stream' });
+    if (adaPdf && !sendiri) { const u = URL.createObjectURL(baru); const a = buat('a', 'tbl kecil'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.innerHTML = ikon('luar') + 'Tab baru'; aksi.append(a); isi.dataset.u = u; }
+    /* halaman karya sudah punya tombol Layar penuh sendiri */
+    if (!wadah.closest('.karya-isi')) tombol('layar', 'Layar penuh', () => wadah.requestFullscreen && wadah.requestFullscreen().catch(() => U.pesan('Peramban ini tidak mengizinkan layar penuh.', true)));
     tombol('unduh', 'Unduh', () => U.unduh(berkas.nama, baru));
     bar.append(nama, aksi); wadah.className = 'dokumen'; wadah.replaceChildren(bar, isi);
     const gagal = (t) => { isi.className = 'dok-isi'; const p = buat('p', 'dok-gagal'); p.textContent = t; isi.replaceChildren(p); };
-    if (pdf) {
-      if (navigator.pdfViewerEnabled === false) return gagal('Peramban ini tidak bisa menampilkan PDF di dalam halaman. Pakai tombol Tab baru atau Unduh di atas.');
+    if (sendiri) { try { await pdf(blob, isi); } catch (e) { console.warn(e); gagal('PDF ini tidak bisa ditampilkan, mungkin dikunci kata sandi. Pakai tombol Unduh di atas untuk membukanya.'); } return; }
+    if (adaPdf) {
       const f = buat('iframe'); f.title = berkas.nama; f.src = isi.dataset.u + '#view=FitH'; isi.append(f);
       return;
     }

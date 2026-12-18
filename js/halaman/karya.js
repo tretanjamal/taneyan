@@ -25,12 +25,19 @@ Kerangka.publik(async function () {
   let tautan = U.tautanTerbaik(k);
   Penampil.tampil(isi, k);
   /* iPhone tidak punya layar penuh untuk halaman, jadi bingkainya dibesarkan menutupi layar dengan tombol Tutup */
+  /* di HP, MPI dan video dibuka mendatar. Android memutar layarnya; iPhone tidak mengizinkan, jadi isinya yang diputar (kelas putar). */
+  const mendatar = k.jenis !== 'rpm' && matchMedia('(pointer:coarse)').matches;
+  const besar = () => {
+    const t = document.createElement('button'), tutup = () => { isi.classList.remove('penuh', 'putar'); document.body.classList.remove('diam'); t.remove(); removeEventListener('keydown', esk); $('#aksi .utama').focus(); }, esk = (e) => { if (e.key === 'Escape') tutup(); };
+    t.type = 'button'; t.className = 'tutup-penuh' + (mendatar ? ' putar' : ''); t.innerHTML = ikon('silang') + 'Tutup'; t.onclick = tutup; addEventListener('keydown', esk);
+    isi.classList.add('penuh'); if (mendatar) isi.classList.add('putar'); document.body.classList.add('diam'); document.body.append(t); t.focus();
+  };
+  /* berlaku juga untuk tombol layar penuh milik pemutar video */
+  if (mendatar) document.addEventListener('fullscreenchange', async () => {
+    const f = document.fullscreenElement; if (!f || !isi.contains(f)) return;
+    try { await screen.orientation.lock('landscape'); } catch (e) { if (document.fullscreenElement === isi && matchMedia('(orientation:portrait)').matches) { await document.exitFullscreen(); besar(); } }
+  });
   function layarPenuh() {
-    const besar = () => {
-      const t = document.createElement('button'), tutup = () => { isi.classList.remove('penuh'); document.body.classList.remove('diam'); t.remove(); removeEventListener('keydown', esk); $('#aksi .utama').focus(); }, esk = (e) => { if (e.key === 'Escape') tutup(); };
-      t.type = 'button'; t.className = 'tutup-penuh'; t.innerHTML = ikon('silang') + 'Tutup'; t.onclick = tutup; addEventListener('keydown', esk);
-      isi.classList.add('penuh'); document.body.classList.add('diam'); document.body.append(t); t.focus();
-    };
     if (isi.requestFullscreen) isi.requestFullscreen().catch(besar); else besar();
   }
   const aksi = [k.isi.sumber === 'formulir' ? ['cetak', 'Cetak atau simpan PDF', () => window.print()] : ['layar', 'Layar penuh', layarPenuh], ['salin', '<span>Salin<span class="lebih"> tautan</span></span>', () => U.salin(tautan, 'Tautan disalin')]];
