@@ -243,12 +243,12 @@ Kerangka.publik(async function () {
   function ubahKarya(k, u) {
     const v = Object.assign({}, k, u && u.status === 'menunggu' ? u.data : {});
     let sampul = '';
-    const isian = (n, label, o = {}) => `<div class="isian"><label for="u-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}${o.baris ? `<textarea id="u-${n}" name="${n}" rows="${o.baris}" maxlength="${o.maks}">${esc(v[n] || '')}</textarea>` : `<input id="u-${n}" name="${n}" maxlength="${o.maks}" value="${esc(v[n] || '')}">`}</div>`;
+    const isian = (n, label, o = {}) => `<div class="isian"><label for="u-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}${o.baris ? `<textarea id="u-${n}" name="${n}" rows="${o.baris}" maxlength="${o.maks}">${esc(v[n] || '')}</textarea>` : `<input id="u-${n}" name="${n}" ${o.maks ? `maxlength="${o.maks}"` : ''} value="${esc(v[n] || '')}">`}${n === 'judul' ? U.hitungJudul(v.judul) : ''}</div>`;
     const pl = (n, label, daftar, pilih) => `<div class="isian"><label for="u-${n}">${label}</label><select id="u-${n}" name="${n}">${opsi(daftar, pilih, 'Pilih')}</select></div>`;
     const fase = (j) => D.JENJANG[j].kelas.map((x) => [x, D.FASE_KET && D.FASE_KET[x] ? D.FASE_KET[x] : x]);
     const d = document.createElement('dialog'); d.className = 'ubah-karya'; d.setAttribute('aria-labelledby', 'u-judul-dialog');
     d.innerHTML = `<form class="formulir-akun" novalidate><h2 id="u-judul-dialog">Ubah karya</h2><p class="bantu">Perubahan dikirim ke admin. Karya di Taneyan tetap seperti sekarang sampai disetujui.${u && u.status === 'menunggu' ? ' Usulan sebelumnya yang belum diputuskan akan diganti.' : ''}</p>
-      ${isian('judul', 'Judul karya', { maks: 80 })}<div class="kolom-isian">${pl('jenjang', 'Jenjang', Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), v.jenjang)}${pl('kelas', 'Fase', fase(v.jenjang), v.kelas)}${pl('mapel', 'Mata pelajaran', D.JENJANG[v.jenjang].mapel, v.mapel)}</div>
+      ${isian('judul', 'Judul karya', { bantu: U.ATURAN_JUDUL })}<div class="kolom-isian">${pl('jenjang', 'Jenjang', Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), v.jenjang)}${pl('kelas', 'Fase', fase(v.jenjang), v.kelas)}${pl('mapel', 'Mata pelajaran', D.JENJANG[v.jenjang].mapel, v.mapel)}</div>
       ${isian('topik', 'Topik atau materi', { maks: 80 })}${isian('deskripsi', 'Deskripsi singkat', { baris: 3, maks: 400 })}${isian('tujuan', 'Tujuan pembelajaran', { baris: 2, maks: 400 })}
       ${k.jenis === 'gim' && !k.bawaan ? isian('petunjuk', 'Petunjuk bermain', { baris: 3, maks: 600 }) : ''}${k.jenis === 'video' ? isian('durasi', 'Durasi video', { maks: 40 }) : ''}
       <div class="isian"><label for="u-sampul">Gambar sampul baru</label><p class="bantu">Biarkan kosong bila sampul tidak diganti.${u && u.status === 'menunggu' && u.data.sampul ? ' Sampul baru yang sudah diusulkan tetap dipakai.' : ''}</p><input id="u-sampul" type="file" accept="image/jpeg,image/png,image/webp"><img id="u-pra" class="u-pra" alt="Pratinjau sampul baru" hidden></div>
@@ -266,7 +266,7 @@ Kerangka.publik(async function () {
       e.preventDefault();
       const n = (x) => f.elements[x] ? f.elements[x].value.trim() : '';
       const isi = { id: k.id, judul: n('judul'), jenjang: n('jenjang'), kelas: n('kelas'), mapel: n('mapel'), topik: n('topik'), deskripsi: n('deskripsi'), tujuan: n('tujuan'), petunjuk: n('petunjuk'), durasi: n('durasi') };
-      const salah = !isi.judul ? 'Isi judul karya.' : !isi.kelas ? 'Pilih fase.' : !isi.mapel ? 'Pilih mata pelajaran.' : !isi.topik ? 'Isi topik atau materi.' : !isi.deskripsi ? 'Isi deskripsi singkat.' : !isi.tujuan ? 'Isi tujuan pembelajaran.' : '';
+      const salah = !isi.judul ? 'Isi judul karya.' : U.judulLebih(isi.judul, k.judul) || (!isi.kelas ? 'Pilih fase.' : !isi.mapel ? 'Pilih mata pelajaran.' : !isi.topik ? 'Isi topik atau materi.' : !isi.deskripsi ? 'Isi deskripsi singkat.' : !isi.tujuan ? 'Isi tujuan pembelajaran.' : '');
       if (salah) return galat(f, salah);
       if (sampul) isi.sampul = sampul;
       kirimForm(f, 'Mengirim…', async () => { const h = await S.ajukanUbahKarya(isi); d.close(); U.pesan('Perubahan dikirim. Tampil di Taneyan setelah disetujui admin.'); halamanAkun(h); });

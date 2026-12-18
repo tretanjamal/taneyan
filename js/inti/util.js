@@ -178,5 +178,10 @@
   }, true);
   document.addEventListener('contextmenu', (e) => { if (!diIsian(e.target) && !(e.target.closest && e.target.closest('a[href]'))) e.preventDefault(); });
 
-  window.U = { akar, mesin, namaRapi, lencanaAngka, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
+  /* penghitung huruf judul karya: kelebihan diberi tahu, tidak dipotong diam-diam. Judul lama yang tidak diubah tetap boleh. */
+  const ATURAN_JUDUL = `Singkat dan jelas, paling banyak ${D.MAKS_JUDUL} huruf. Kelas dan mata pelajaran tidak perlu ditulis karena sudah tampil sendiri.`;
+  const judulLebih = (v, lama) => { const n = String(v || '').trim().length; return n > D.MAKS_JUDUL && String(v).trim() !== lama ? `Judul paling banyak ${D.MAKS_JUDUL} huruf. Kurangi ${n - D.MAKS_JUDUL} huruf lagi.` : ''; };
+  const hitungJudul = (v) => { const n = String(v || '').trim().length, l = n - D.MAKS_JUDUL; return `<p class="hitung${l > 0 ? ' lebih' : ''}" data-hitung>${n}/${D.MAKS_JUDUL} huruf${l > 0 ? `, kelebihan ${l}` : ''}</p>`; };
+  document.addEventListener('input', (e) => { const p = e.target.name === 'judul' && e.target.parentElement.querySelector('[data-hitung]'); if (p) p.outerHTML = hitungJudul(e.target.value); });
+  window.U = { akar, ATURAN_JUDUL, judulLebih, hitungJudul, mesin, namaRapi, lencanaAngka, latarSampul, esc, angka, tgl, tglPendek, jam, lalu, opsi, urlAman, ukuran, status, ke, param, $, $$, isi, alamat, pesan, titip, unduh, salin, tanya, jenis, kartu, isiKartu, kosong, jalankan, tekan, skrip, wa, tautanKarya, tautanBagikan, tautanTerbaik, dilihat, kecilkanFoto, bungkus, foto, testimoni, inisial, kecilkan, tombolGoogle };
 })();

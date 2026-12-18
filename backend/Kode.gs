@@ -18,7 +18,7 @@ var MAKS_MB_MUTLAK = 20;
 var MAKS_SAMPUL = 45000; // batas satu sel Spreadsheet 50.000 huruf
 
 /* MASTER:awal (disalin otomatis dari js/data/master.js oleh alat/bangun.mjs) */
-var MASTER = {"status":["baru","revisi","terbit","ditolak"],"jenis":["gim","video","rpm"],"jenjang":{"PAUD":{"kelas":["Fase Fondasi"],"mapel":["Pengembangan PAUD"]},"SD":{"kelas":["Fase A","Fase B","Fase C"],"mapel":["Matematika","Bahasa Indonesia","IPAS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Koding dan KA"]},"SMP":{"kelas":["Fase D"],"mapel":["Matematika","Bahasa Indonesia","IPA","IPS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA"]},"SMA":{"kelas":["Fase E","Fase F"],"mapel":["Matematika","Bahasa Indonesia","Fisika","Kimia","Biologi","Sejarah","Geografi","Ekonomi","Sosiologi","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA","Mapel Kejuruan"]}},"kecamatan":["Sampang","Torjun","Pangarengan","Camplong","Omben","Kedungdung","Jrengik","Sreseh","Tambelangan","Banyuates","Robatal","Karang Penang","Ketapang","Sokobanah"],"dpl":["Keimanan dan ketakwaan","Kewargaan","Penalaran kritis","Kreativitas","Kolaborasi","Kemandirian","Kesehatan","Komunikasi"],"alat":["Gemini","ChatGPT","Claude","Canva","Scratch","Unity","Articulate Storyline","Lumi","Smart Apps Creator","Wordwall","Buatan sendiri (HTML5)","Lainnya"],"lisensi":["by-nc-sa","by-nc-nd","by"]};
+var MASTER = {"status":["baru","revisi","terbit","ditolak"],"jenis":["gim","video","rpm"],"jenjang":{"PAUD":{"kelas":["Fase Fondasi"],"mapel":["Pengembangan PAUD"]},"SD":{"kelas":["Fase A","Fase B","Fase C"],"mapel":["Matematika","Bahasa Indonesia","IPAS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Koding dan KA"]},"SMP":{"kelas":["Fase D"],"mapel":["Matematika","Bahasa Indonesia","IPA","IPS","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA"]},"SMA":{"kelas":["Fase E","Fase F"],"mapel":["Matematika","Bahasa Indonesia","Fisika","Kimia","Biologi","Sejarah","Geografi","Ekonomi","Sosiologi","Pendidikan Pancasila","Pendidikan Agama","Bahasa Inggris","Bahasa Madura","Seni Budaya","PJOK","Informatika","Koding dan KA","Mapel Kejuruan"]}},"kecamatan":["Sampang","Torjun","Pangarengan","Camplong","Omben","Kedungdung","Jrengik","Sreseh","Tambelangan","Banyuates","Robatal","Karang Penang","Ketapang","Sokobanah"],"dpl":["Keimanan dan ketakwaan","Kewargaan","Penalaran kritis","Kreativitas","Kolaborasi","Kemandirian","Kesehatan","Komunikasi"],"alat":["Gemini","ChatGPT","Claude","Canva","Scratch","Unity","Articulate Storyline","Lumi","Smart Apps Creator","Wordwall","Buatan sendiri (HTML5)","Lainnya"],"lisensi":["by-nc-sa","by-nc-nd","by"],"maksJudul":50};
 /* MASTER:akhir */
 
 var RENCANA = [['kesiapan', true], ['pedagogis', true], ['kemitraan', false], ['lingkungan', true], ['digital', false], ['memahami', true], ['mengaplikasi', true], ['merefleksi', true], ['asesmen', true]];
@@ -231,6 +231,13 @@ function wajib_(v, maks, label) {
   return t;
 }
 
+/* Judul karya yang kepanjangan ditolak, bukan dipotong. Judul lama yang tidak diubah tetap boleh. */
+function judulKarya_(v, lama) {
+  var t = wajib_(v, 300, 'Judul');
+  if (t.length > MASTER.maksJudul && t !== lama) tolak_('isian', 'Judul paling banyak ' + MASTER.maksJudul + ' huruf. Judul ini ' + t.length + ' huruf, jadi pendekkan dulu.');
+  return t;
+}
+
 function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 
 /* Ejaan baku nama sekolah negeri: "UPTD TKN ...", "UPTD SDN PAMOLAAN 2", "UPTD SMPN ...". Menerima "uptd sdn. Pamolaan2", "SDN Pamolaan 2",
@@ -426,7 +433,7 @@ function karyaBanyak_(m) {
 function periksaKarya_(m, lama, p) {
   var M = MASTER, b = {}, g = m.guru && typeof m.guru === 'object' ? m.guru : {}, isi = m.isi && typeof m.isi === 'object' ? m.isi : {};
   b.jenis = lama ? lama.jenis : salah_(M.jenis, m.jenis, 'Jenis karya');
-  b.judul = wajib_(m.judul, 80, 'Judul');
+  b.judul = judulKarya_(m.judul, lama ? lama.judul : '');
   b.jenjang = salah_(Object.keys(M.jenjang), m.jenjang, 'Jenjang');
   b.kelas = salah_(M.jenjang[b.jenjang].kelas, m.kelas, 'Fase');
   b.mapel = salah_(M.jenjang[b.jenjang].mapel, m.mapel, 'Mata pelajaran');
@@ -942,7 +949,7 @@ function ajukanUbahKarya_(m) {
   if (k._kontributor !== p.id) tolak_('tidak_ada', 'Karya tidak ditemukan.');
   if (k.status === 'revisi') tolak_('isian', 'Karya ini sedang diminta perbaikan. Pakai tombol Perbaiki.');
   if (k.status !== 'baru' && k.status !== 'terbit') tolak_('isian', 'Karya yang ditolak tidak bisa diubah.');
-  b.judul = wajib_(m.judul, 80, 'Judul');
+  b.judul = judulKarya_(m.judul, k.judul);
   b.jenjang = salah_(Object.keys(M.jenjang), m.jenjang, 'Jenjang');
   b.kelas = salah_(M.jenjang[b.jenjang].kelas, m.kelas, 'Fase');
   b.mapel = salah_(M.jenjang[b.jenjang].mapel, m.mapel, 'Mata pelajaran');

@@ -526,6 +526,13 @@ uji('nama rapi di alat sama dengan di situs', () => {
   ['SARI RAKHMAWATI', 'Rahmawati,S.Pd.SD', "MOCH MI'ROD WIRANTO, S. Pd. SD., M.Pd", 'Sri Sunarsih.S,Pd.SD', 'Siti Khodijah S Pd', '', 'abd mudhar'].forEach((x) => assert.equal(namaRapi(x), situs(x)));
   assert.equal(namaRapi('SARI RAKHMAWATI'), 'Sari Rakhmawati');
 });
+uji('panjang judul karya dibatasi, judul lama tetap boleh', () => {
+  const pas = 'a'.repeat(50), panjang = 'b'.repeat(51);
+  ok(kirim('kirim', rpm({ judul: pas }))); galat(kirim('kirim', rpm({ judul: panjang })), 'isian');
+  const a = daftarBaru(); setel('Karya', a.id, 'judul', panjang); setel('Karya', a.id, 'status', 'terbit');
+  const ubah = (judul) => kirim('ajukanUbahKarya', { token: guru, id: a.id, judul, jenjang: 'SD', kelas: 'Fase C', mapel: 'IPAS', topik: 'Baru', deskripsi: 'D', tujuan: 'T' });
+  galat(ubah(panjang + 'c'), 'isian'); ok(ubah(panjang)); ok(ubah('Pendek'));
+});
 uji('judul karya untuk mesin pencari', () => {
   const j = (judul, mapel = 'IPAS', kelas = 'Fase C') => judulSemua([{ id: 'A', judul, mapel, kelas, guru: { nama: 'X' } }]).get('A');
   assert.equal(j('Jelajah Tata Surya'), 'Jelajah Tata Surya, IPAS Kelas 5 dan 6');

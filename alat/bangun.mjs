@@ -10,7 +10,7 @@ const baca = (p) => fs.readFileSync(f(p), 'utf8'), tulis = (p, t) => fs.writeFil
 /* data master untuk pemeriksaan di server */
 const w = {};
 new Function('window', baca('js/data/master.js'))(w);
-const D = w.D, master = { status: Object.keys(D.STATUS), jenis: Object.keys(D.JENIS), jenjang: Object.fromEntries(Object.entries(D.JENJANG).map(([k, v]) => [k, { kelas: v.kelas, mapel: v.mapel }])), kecamatan: D.KECAMATAN, dpl: D.DPL, alat: D.ALAT, lisensi: Object.keys(D.LISENSI) };
+const D = w.D, master = { status: Object.keys(D.STATUS), jenis: Object.keys(D.JENIS), jenjang: Object.fromEntries(Object.entries(D.JENJANG).map(([k, v]) => [k, { kelas: v.kelas, mapel: v.mapel }])), kecamatan: D.KECAMATAN, dpl: D.DPL, alat: D.ALAT, lisensi: Object.keys(D.LISENSI), maksJudul: D.MAKS_JUDUL };
 const gs = baca('backend/Kode.gs').replace(/(\/\* MASTER:awal[^\n]*\n)[\s\S]*?(\/\* MASTER:akhir \*\/)/, (_, a, b) => a + 'var MASTER = ' + JSON.stringify(master) + ';\n' + b);
 tulis('backend/Kode.gs', gs);
 

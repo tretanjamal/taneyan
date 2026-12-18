@@ -94,5 +94,7 @@
     });
   }
 
-  window.D = { NAMA, KECAMATAN, PETA, JENIS, JENJANG, FASE_KET, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
+  /* batas panjang judul karya, dipakai formulir dan server */
+  const MAKS_JUDUL = 50;
+  window.D = { NAMA, MAKS_JUDUL, KECAMATAN, PETA, JENIS, JENJANG, FASE_KET, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
 })();

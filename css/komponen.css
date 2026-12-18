@@ -94,3 +94,4 @@ dialog{border:0;border-radius:var(--r);padding:28px;max-width:min(460px,100vw - 
 /* huruf pengganti selama Plus Jakarta Sans diunduh, lebarnya disamakan supaya teks tidak bergeser */
 @font-face{font-family:"Cadangan Taneyan";src:local("Roboto"),local("Arial");font-weight:400 500;size-adjust:102.5%;ascent-override:101%;descent-override:21%;line-gap-override:0%}
 @font-face{font-family:"Cadangan Taneyan";src:local("Roboto Bold"),local("Roboto-Bold"),local("Arial Bold");font-weight:600 800;size-adjust:100%;ascent-override:104%;descent-override:22%;line-gap-override:0%}
+.hitung{margin-top:4px;font-size:13px;color:var(--redup);text-align:right;font-variant-numeric:tabular-nums}.hitung.lebih{color:var(--mengkudu2);font-weight:700}
