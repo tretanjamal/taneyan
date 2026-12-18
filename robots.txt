@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /dasbor/
+
+Sitemap: https://taneyan.com/sitemap.xml

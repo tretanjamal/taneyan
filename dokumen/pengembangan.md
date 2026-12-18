@@ -22,7 +22,7 @@ node alat/buat-aset.js       Buat ulang logo, ilustrasi, dan PROMPT-GAMBAR.md
 - `https://taneyan.com/` disusun Cloudflare Pages (proyek `taneyan`) setiap ada simpanan baru di cabang `main`: perintah `node alat/terbit.mjs`, hasilnya folder `_situs`. Lama penyusunan sekitar 2 menit. Bila data gagal diambil, situs sebelumnya dipertahankan.
 - Cloudflare Pages membuang akhiran `.html`: `/halaman/akun.html` dialihkan ke `/halaman/akun`. Tautan di kode boleh tetap memakai `.html`.
 - `https://yukmain.id/taneyan/` (alamat lama) dialihkan ke taneyan.com lewat aturan pengalihan di Cloudflare, domain yukmain.id.
-- `.github/workflows/cek-data.yml` memeriksa data tiap 15 menit dan memicu terbit ulang lewat simpanan kosong. Paket gratis Cloudflare Pages membatasi 500 penyusunan per bulan.
+- `.github/workflows/cek-data.yml` memeriksa data tiap 20 menit dan memicu terbit ulang lewat simpanan kosong. Paket gratis Cloudflare Pages membatasi 500 penyusunan per bulan.
 
 ## Batas yang perlu diketahui
 
@@ -39,8 +39,8 @@ Jumlah guru, sekolah, dan murid per kecamatan tersedia di portal data terbuka Ka
 
 Saat situs diterbitkan, `alat/halaman-bagikan.mjs` membuat `k/<ID>/index.html` (pratinjau WhatsApp), `data/daftar.json`, `k/<ID>/karya.json`, `k/<ID>/isi-<waktu terbit>.json` (berkas karya), dan semua gambar di `k/g/`. Pengunjung melihat salinan ini dulu, lalu data terbaru diambil dari Apps Script di belakang. Berkasnya tidak disimpan di repo.
 
-Karya yang baru disetujui belum punya halaman bagikan sampai situs terbit lagi. `node alat/perlu-terbit.mjs` mencetak `ya` bila data sudah berubah sejak terbit terakhir. Pemeriksaan ini dijalankan GitHub tiap 15 menit. Agar situs terbit seketika begitu admin menyetujui karya, buat *deploy hook* di pengaturan proyek Cloudflare Pages, lalu isikan alamatnya sebagai Script Property `PENERBIT` di Apps Script. Alamat itu rahasia.
+Karya yang baru disetujui belum punya salinan statis sampai situs terbit lagi; sementara itu halaman bagikan dan sampulnya dibuat langsung oleh Cloudflare Pages Function `functions/k/[[jalur]].js`. `node alat/perlu-terbit.mjs` mencetak `ya` bila data sudah berubah sejak terbit terakhir. Pemeriksaan ini dijalankan GitHub tiap 20 menit. Agar situs terbit seketika begitu admin menyetujui karya, buat *deploy hook* di pengaturan proyek Cloudflare Pages, lalu isikan alamatnya sebagai Script Property `PENERBIT` di Apps Script. Alamat itu rahasia.
 
 ## Email otomatis
 
-`Surel.gs` mengirim email ke guru saat karya terbit dan saat menjadi Pilihan Kurator, dan ke admin saat ada karya atau foto galeri yang menunggu. Alamat admin diatur di Pengaturan; bila kosong dipakai email akun admin yang aktif. Kuota Gmail biasa sekitar 100 email per hari.
+`Surel.gs` mengirim email ke guru setiap kali karyanya diputuskan (terbit, minta revisi, atau tidak diterbitkan) dan saat menjadi Pilihan Kurator, dan ke admin saat ada karya atau foto galeri yang menunggu. Alamat admin diatur di Pengaturan; bila kosong dipakai email akun admin yang aktif. Kuota Gmail biasa sekitar 100 email per hari.

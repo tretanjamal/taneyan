@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), KELUAR = path.join(AKAR, '_situs');
 const SITUS = process.env.ALAMAT_SITUS || 'https://taneyan.com/';
 /* hanya yang dipakai pengunjung; alat, backend, dan dokumen tidak ikut terbit */
-const ISI = ['index.html', '404.html', 'manifest.webmanifest', 'sitemap.xml', 'sw.js', 'aset', 'css', 'dasbor', 'halaman', 'js'];
+const ISI = ['index.html', '404.html', 'favicon.ico', 'manifest.webmanifest', 'robots.txt', 'sitemap.xml', 'sw.js', 'aset', 'css', 'dasbor', 'halaman', 'js'];
 
 fs.rmSync(KELUAR, { recursive: true, force: true });
 fs.mkdirSync(KELUAR);
@@ -29,10 +29,19 @@ fs.writeFileSync(path.join(KELUAR, '_headers'), `/css/*
 /* tautan lama yang disalin dengan /taneyan/ di depannya */
 fs.writeFileSync(path.join(KELUAR, '_redirects'), '/taneyan /  301\n/taneyan/* /:splat 301\n');
 
+/* functions/ hanya dijalankan untuk halaman bagikan; gambar yang namanya berversi langsung diantar */
+fs.writeFileSync(path.join(KELUAR, '_routes.json'), JSON.stringify({ version: 1, include: ['/k/*'], exclude: ['/k/g/*'] }));
+
 /* sampul JPEG untuk WhatsApp butuh Pillow; tanpa itu sampul tetap WebP */
 const py = process.platform === 'win32' ? 'python' : 'python3';
 if (spawnSync(py, ['-c', 'import PIL']).status !== 0) spawnSync(py, ['-m', 'pip', 'install', '--quiet', 'pillow'], { stdio: 'inherit' });
 
 const r = spawnSync(process.execPath, [path.join(AKAR, 'alat/halaman-bagikan.mjs'), KELUAR, SITUS], { stdio: 'inherit' });
 if (r.status !== 0 || !fs.existsSync(path.join(KELUAR, 'data/daftar.json'))) { console.error('Salinan data gagal dibuat, situs lama dipertahankan.'); process.exit(1); }
+
+/* peta situs: halaman tetap dari sitemap.xml, ditambah setiap karya terbit */
+const peta = path.join(KELUAR, 'sitemap.xml'), salinan = JSON.parse(fs.readFileSync(path.join(KELUAR, 'data/daftar.json'), 'utf8'));
+const hari = (x) => (Number(x) ? `<lastmod>${new Date(Number(x)).toISOString().slice(0, 10)}</lastmod>` : '');
+fs.writeFileSync(peta, fs.readFileSync(peta, 'utf8').replace('</urlset>', salinan.d.karya.filter((k) => salinan.halaman.includes(k.id)).map((k) => `  <url><loc>${SITUS}halaman/karya?id=${k.id}</loc>${hari(k.tglTerbit)}</url>\n`).join('') + '</urlset>'));
+
 console.log('Situs siap di _situs untuk ' + SITUS);

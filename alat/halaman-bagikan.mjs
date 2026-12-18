@@ -9,13 +9,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tanda } from './perlu-terbit.mjs';
+import { halamanKarya } from './halaman-karya.mjs';
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KELUAR = path.resolve(process.argv[2] || AKAR);
 const SITUS = (process.argv[3] || 'https://taneyan.com/').replace(/\/?$/, '/');
 const API = /API_URL:\s*'([^']*)'/.exec(fs.readFileSync(path.join(AKAR, 'js/konfigurasi.js'), 'utf8'))[1];
-const w = {}; new Function('window', fs.readFileSync(path.join(AKAR, 'js/data/master.js'), 'utf8'))(w);
-const D = w.D;
 
 if (!API) { console.log('API_URL kosong, halaman bagikan dilewati.'); process.exit(0); }
 
@@ -30,8 +29,6 @@ async function panggil(aksi, isi) {
   }
 }
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const ringkas = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
 
 /* cache daftar di server berumur 5 menit, jadi waktu salinan dihitung mundur */
 const waktu = Date.now() - 3e5, daftar = await panggil('daftar', {});
@@ -78,31 +75,7 @@ let n = 0;
 for (const k of karya) {
   const dir = path.join(folder, k.id); fs.mkdirSync(dir, { recursive: true });
   const gambar = ['jpg', 'webp', 'png'].find((x) => fs.existsSync(path.join(dir, 'sampul.' + x)));
-  const og = gambar ? `${SITUS}k/${k.id}/sampul.${gambar}` : `${SITUS}aset/gambar/halaman/bagikan.jpg`;
-  const jenis = (D.JENIS[k.jenis] || {}).nama || 'Karya';
-  const judul = `${k.judul} | Taneyan`;
-  const ket = ringkas(`${jenis}, ${k.mapel} ${k.kelas}. Karya ${k.guru.nama}, ${k.guru.sekolah}. ${k.deskripsi || ''}`, 190);
-  const tujuan = `${SITUS}halaman/karya?id=${k.id}`;
-  fs.writeFileSync(path.join(dir, 'index.html'), `<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(judul)}</title>
-<meta name="description" content="${esc(ket)}">
-<link rel="canonical" href="${esc(tujuan)}">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Taneyan">
-<meta property="og:locale" content="id_ID">
-<meta property="og:title" content="${esc(k.judul)}">
-<meta property="og:description" content="${esc(ket)}">
-<meta property="og:url" content="${SITUS}k/${k.id}/">
-<meta property="og:image" content="${esc(og)}">
-<meta property="og:image:alt" content="Sampul ${esc(k.judul)}">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../aset/logo/favicon.svg" type="image/svg+xml">
-<script>location.replace(${JSON.stringify(tujuan)});</script>
-<style>body{font-family:system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#F3F6F6;color:#0D2E3A;text-align:center;padding:24px}a{color:#0D2E3A;font-weight:700}</style>
-</head><body><main><p>Membuka karya <b>${esc(k.judul)}</b>…</p><p><a href="${esc(tujuan)}">Buka karya</a></p></main></body></html>
-`);
+  fs.writeFileSync(path.join(dir, 'index.html'), halamanKarya(k, SITUS, gambar && 'sampul.' + gambar));
   n++;
 }
 /* berkas unggahan (kebanyakan gim HTML kecil) ikut disalin supaya karya langsung terbuka. Disimpan sebagai JSON, bukan halaman HTML,

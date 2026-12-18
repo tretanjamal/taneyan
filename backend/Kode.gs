@@ -9,7 +9,8 @@
    ===================================================================== */
 
 var ZONA = 'Asia/Jakarta';
-var LAMA_SESI = 21600; // 6 jam, batas CacheService
+var LAMA_SESI = 21600; // 6 jam, batas CacheService; diperpanjang selama masih dipakai
+var BATAS_SESI = 7 * 86400000; // setelah 7 hari harus masuk lagi
 var PUTARAN_SANDI = 400;
 var SANDI_MIN = 8;
 var LAMA_SESI_KONTRIBUTOR = 30 * 86400000; // 30 hari
@@ -1327,7 +1328,7 @@ function daftarAkun_() { return baca_('Akun').filter(function (a) { return teks_
 
 function buatSesi_(a) {
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
-  CacheService.getScriptCache().put('sesi_' + sidik_(token), JSON.stringify({ pengguna: a.pengguna, cap: a._sandi.slice(0, 12) }), LAMA_SESI);
+  CacheService.getScriptCache().put('sesi_' + sidik_(token), JSON.stringify({ pengguna: a.pengguna, cap: a._sandi.slice(0, 12), awal: Date.now(), t: Date.now() }), LAMA_SESI);
   return { token: token, pengguna: a.pengguna, nama: a.nama, peran: a.peran, jenjang: a.jenjang, wajibGanti: a.wajibGanti, habis: Date.now() + LAMA_SESI * 1000 };
 }
 
@@ -1348,10 +1349,14 @@ function masuk_(m) {
 
 /* Sesi gugur bila akun dinonaktifkan atau sandinya diganti. Peran selalu dibaca ulang dari Spreadsheet. */
 function periksaSesi_(token) {
-  var isi = /^[0-9a-f]{64}$/.test(String(token || '')) ? CacheService.getScriptCache().get('sesi_' + sidik_(token)) : null;
+  var simpan = CacheService.getScriptCache(), kunci = 'sesi_' + sidik_(String(token || '')), isi = /^[0-9a-f]{64}$/.test(String(token || '')) ? simpan.get(kunci) : null;
   if (isi) {
     var s = JSON.parse(isi), a = daftarAkun_().filter(function (x) { return x.pengguna === s.pengguna && x.aktif; })[0];
-    if (a && a._sandi && a._sandi.slice(0, 12) === s.cap) return a;
+    if (a && a._sandi && a._sandi.slice(0, 12) === s.cap && !(Date.now() - s.awal > BATAS_SESI)) {
+      /* masih dipakai: perpanjang 6 jam lagi, paling sering setiap 10 menit */
+      if (!(Date.now() - s.t < 600000)) { s.t = Date.now(); s.awal = s.awal || s.t; simpan.put(kunci, JSON.stringify(s), LAMA_SESI); }
+      return a;
+    }
   }
   tolak_('sesi', 'Sesi berakhir. Masuk lagi.');
 }
@@ -1414,9 +1419,9 @@ function nilai_(m, siapa) {
     return k;
   });
   segarkan_();
-  if (p !== 'terbit') return { surel: false };
-  terbitkanSitus_();
-  var surel = surel_(emailGuru_(karya), 'Karya Anda diterbitkan di Taneyan', suratKarya_(karya, 'sudah diterbitkan di Taneyan dan kini bisa dipakai guru lain di Kabupaten Sampang', c));
+  if (p === 'terbit') terbitkanSitus_();
+  var surel = p === 'terbit' ? surel_(emailGuru_(karya), 'Karya Anda diterbitkan di Taneyan', suratKarya_(karya, 'sudah diterbitkan di Taneyan dan kini bisa dipakai guru lain di Kabupaten Sampang', c))
+    : surel_(emailGuru_(karya), p === 'revisi' ? 'Karya Anda perlu diperbaiki sebelum terbit di Taneyan' : 'Hasil pemeriksaan karya Anda di Taneyan', suratPutusan_(karya, p, c));
   if (surel) tandaiKabar_(karya.id, siapa, 'Guru dikabari lewat email');
   return { surel: surel };
 }
@@ -1772,6 +1777,15 @@ function suratKarya_(k, kabar, catatan) {
   return "Assalamu'alaikum Bapak/Ibu " + k.guru.nama + ',\n\nAlhamdulillah, karya "' + k.judul + '" (' + NAMA_JENIS[k.jenis] + ', ' + k.mapel + ' ' + k.kelas + ') ' + kabar + '.' +
     (catatan ? '\n\nCatatan kurator:\n' + catatan : '') + '\n\nLihat dan bagikan karyanya: ' + SITUS + 'halaman/karya.html?id=' + k.id + '\nUnduh sertifikat: ' + SITUS + 'halaman/sertifikat.html?id=' + k.id +
     '\n\nTerima kasih sudah berbagi karya untuk murid dan guru di Kabupaten Sampang.\n\nSalam,\nAdmin Taneyan';
+}
+/* Surat untuk karya yang diminta revisi atau tidak diterbitkan. */
+function suratPutusan_(k, putusan, catatan) {
+  var buka = k._kontributor ? ALAMAT_AKUN : SITUS + 'halaman/lacak#' + k._kode;
+  return "Assalamu'alaikum Bapak/Ibu " + k.guru.nama + ',\n\nTerima kasih sudah mengirim karya "' + k.judul + '" (' + NAMA_JENIS[k.jenis] + ', ' + k.mapel + ' ' + k.kelas + ') ke Taneyan. ' +
+    (putusan === 'revisi' ? 'Kurator sudah memeriksanya. Karya ini hampir siap terbit, tetapi ada yang perlu diperbaiki dulu.' : 'Kurator sudah memeriksanya, dan karya ini belum dapat diterbitkan.') +
+    '\n\nCatatan kurator:\n' + catatan +
+    (putusan === 'revisi' ? '\n\nCara memperbaiki:\n1. Buka ' + buka + '\n2. ' + (k._kontributor ? 'Masuk, lalu pilih Perbaiki pada karya ini' : 'Pilih Perbaiki dan kirim ulang') + '\n3. Sesuaikan karya dengan catatan, lalu kirim ulang' : '\n\nBapak/Ibu tetap bisa mengirim karya lain kapan saja: ' + SITUS + 'halaman/kirim') +
+    '\n\nSalam,\nAdmin Taneyan';
 }
 function tandaiKabar_(id, siapa, aksi) {
   kunci_(function () { var k = cari_(id); ubah_('Karya', k._baris, { riwayat: JSON.stringify(k.riwayat.concat({ t: Date.now(), oleh: siapa.nama, aksi: aksi, status: k.status }).slice(-60)) }); });

@@ -17,6 +17,9 @@ tulis('backend/Kode.gs', gs);
 /* mode contoh menjalankan Kode.gs yang sama; dibungkus teks supaya bisa dibuka langsung dari berkas */
 tulis('js/contoh/kode.js', '/* Dibuat oleh alat/bangun.mjs dari backend/Kode.gs. Jangan diubah di sini. */\nwindow.KODE_GS = ' + JSON.stringify(gs + '\n' + baca('backend/Surel.gs')).replace(/</g, '\\u003c') + ';\n');
 
+/* alamat server untuk functions/k, yang tidak bisa membaca js/konfigurasi.js */
+tulis('alat/alamat-api.mjs', `/* Dibuat oleh alat/bangun.mjs dari js/konfigurasi.js. Jangan diubah di sini. */\nexport const API_URL = '${/API_URL:\s*'([^']*)'/.exec(baca('js/konfigurasi.js'))[1]}';\n`);
+
 /* angka versi supaya peramban dan service worker memakai berkas terbaru */
 const k = baca('js/konfigurasi.js'), v = Number(/VERSI: '(\d+)'/.exec(k)[1]) + 1;
 tulis('js/konfigurasi.js', k.replace(/VERSI: '\d+'/, `VERSI: '${v}'`));

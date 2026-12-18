@@ -8,7 +8,6 @@
     taruh: (k, v) => { mem[w + k] = v; try { window[w].setItem(awalan + k, v); return true; } catch (e) { return false; } },
     buang: (k) => { delete mem[w + k]; try { window[w].removeItem(awalan + k); } catch (e) { /* abaikan */ } }
   });
-  /* sesi masuk disimpan per tab supaya tidak tertinggal di komputer sekolah */
   const lama = simpanan('localStorage'), tab = simpanan('sessionStorage');
   const json = (t, bila) => { try { const v = JSON.parse(t); return v === null ? bila : v; } catch (e) { return bila; } };
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
@@ -47,10 +46,28 @@
   const usang = () => { lama.buang('publik'); lama.buang('publikT'); lama.taruh('ubah', String(Date.now())); };
 
   /* ---- sesi ---- */
-  const sesi = () => { const s = json(tab.ambil('sesi'), null); return s && s.habis > Date.now() ? s : null; };
+  /* Sesi dashboard berlaku di semua tab. Cookie penanda (tanpa isi rahasia) hilang saat peramban ditutup,
+     dan tanpa penanda itu sesi dibuang, jadi tidak tertinggal di komputer sekolah. */
+  const PENANDA = awalan.replace(/\W/g, '_') + 'buka', penanda = (v) => { document.cookie = `${PENANDA}=${v}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}${v ? '' : '; max-age=0'}`; };
+  const adaPenanda = () => document.cookie.split('; ').includes(PENANDA + '=1');
+  const buangSesi = () => { lama.buang('sesi'); tab.buang('sesi'); penanda(''); };
+  /* bila cookie ditolak peramban, sesi kembali disimpan per tab */
+  const simpanSesi = (s) => { penanda('1'); const semua = adaPenanda(); (semua ? tab : lama).buang('sesi'); (semua ? lama : tab).taruh('sesi', JSON.stringify(s)); return s; };
+  const sesi = () => {
+    const t = json(tab.ambil('sesi'), null); if (t && t.habis > Date.now()) return t;
+    const s = json(lama.ambil('sesi'), null); if (!s) return null;
+    if (s.habis > Date.now() && adaPenanda()) return s;
+    lama.buang('sesi'); return null;
+  };
   const dgToken = (isi) => Object.assign({}, isi, { token: (sesi() || {}).token });
   async function minta(aksi, isi, waktu) {
-    try { return await Api.panggil(aksi, dgToken(isi), waktu); } catch (e) { if (e.galat === 'sesi') tab.buang('sesi'); throw e; }
+    const kirim = dgToken(isi), sama = () => { const s = sesi(); return s && s.token === kirim.token ? s : null; };
+    try {
+      const h = await Api.panggil(aksi, kirim, waktu), s = sama();
+      /* server memperpanjang sesi yang masih dipakai, catatan di peramban ikut */
+      if (s && s.habis - Date.now() < 5 * 36e5) simpanSesi(Object.assign(s, { habis: Date.now() + 6 * 36e5 }));
+      return h;
+    } catch (e) { if (e.galat === 'sesi' && sama()) buangSesi(); throw e; }
   }
 
   /* ---- akun guru: disimpan di perangkat sampai tokennya habis (30 hari) ---- */
@@ -191,10 +208,10 @@
     rapikanKode: (k) => { const t = urai(k); return t.length === 8 ? t.slice(0, 4) + '-' + t.slice(4) : t; },
     /* ---- akun ---- */
     akun: sesi,
-    async masuk(pengguna, sandi) { const s = await Api.panggil('masuk', { pengguna, sandi }); tab.taruh('sesi', JSON.stringify(s)); return s; },
-    async keluar() { try { await minta('keluar', {}, 8000); } catch (e) { /* sesi di server akan habis sendiri */ } tab.buang('sesi'); },
-    lupakanSesi: () => tab.buang('sesi'),
-    async masukGoogleDasbor(kredensial) { const s = await Api.panggil('masukGoogleDasbor', { kredensial }); tab.taruh('sesi', JSON.stringify(s)); return s; },
+    async masuk(pengguna, sandi) { return simpanSesi(await Api.panggil('masuk', { pengguna, sandi })); },
+    async keluar() { try { await minta('keluar', {}, 8000); } catch (e) { /* sesi di server akan habis sendiri */ } buangSesi(); },
+    lupakanSesi: buangSesi,
+    async masukGoogleDasbor(kredensial) { return simpanSesi(await Api.panggil('masukGoogleDasbor', { kredensial })); },
     /* ---- akun guru ---- */
     kontributor: sesiK,
     async daftarAkun(d) { return simpanK(await Api.panggil('daftarKontributor', d)); },
@@ -208,7 +225,7 @@
     async putuskanGoogle() { return simpanK(await mintaK('putuskanGoogle', {})); },
     async gantiSandiAkun(l, b) { return simpanK(await mintaK('gantiSandiKontributor', { lama: l, baru: b })); },
     keluarAkun: () => lama.buang('kontributor'),
-    async gantiSandi(l, b) { const s = await minta('gantiSandi', { lama: l, baru: b }); tab.taruh('sesi', JSON.stringify(s)); return s; },
+    async gantiSandi(l, b) { return simpanSesi(await minta('gantiSandi', { lama: l, baru: b })); },
     /* ---- dashboard ---- */
     tinjau: (id) => minta('tinjau', { id }),
     async ubah(aksi, isi) { const h = await minta(aksi, isi); usang(); return h; },

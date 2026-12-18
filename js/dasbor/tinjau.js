@@ -100,7 +100,7 @@ Kurator Taneyan`;
     g.hidden = !salah; g.textContent = salah; if (salah) return;
     let h; const jadi = await U.tekan(b, 'Menyimpan…', async () => { h = await S.ubah('nilai', { id: k.id, putusan: p, nilai: n, catatan: c, versi: k.riwayat.length }); });
     if (!jadi) return;
-    U.titip({ terbit: h && h.surel ? 'Karya diterbitkan dan gurunya sudah dikabari lewat email.' : 'Karya diterbitkan. Email otomatis tidak terkirim, kabari gurunya lewat WhatsApp.', revisi: 'Permintaan revisi dicatat. Kabari gurunya lewat WhatsApp.', ditolak: 'Keputusan dicatat. Kabari gurunya lewat WhatsApp.' }[p]);
+    U.titip({ terbit: h && h.surel ? 'Karya diterbitkan dan gurunya sudah dikabari lewat email.' : 'Karya diterbitkan. Email otomatis tidak terkirim, kabari gurunya lewat WhatsApp.', revisi: h && h.surel ? 'Permintaan revisi dicatat dan gurunya sudah dikabari lewat email.' : 'Permintaan revisi dicatat. Email otomatis tidak terkirim, kabari gurunya lewat WhatsApp.', ditolak: h && h.surel ? 'Keputusan dicatat dan gurunya sudah dikabari lewat email.' : 'Keputusan dicatat. Email otomatis tidak terkirim, kabari gurunya lewat WhatsApp.' }[p]);
     history.replaceState(null, '', 'tinjau.html?id=' + encodeURIComponent(k.id) + '#kabar'); location.reload();
   });
   if ($('#kabar')) {
