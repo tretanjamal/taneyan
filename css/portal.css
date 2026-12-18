@@ -127,16 +127,36 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 @media(min-width:901px) and (max-width:1120px){#nav{gap:14px}#nav a{font-size:14px!important;white-space:nowrap}#nav .tbl{padding-inline:12px}}
 /* beranda: guru paling produktif */
 .kepala-bagian .sub{margin:4px 0 0;color:var(--redup);font-size:15px}
-.guru-produktif{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.guru-produktif li>a,.guru-produktif li>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;height:100%;padding:22px 16px 18px;background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
-.guru-produktif li>a:hover,.guru-produktif li>a:focus-visible{border-color:var(--dalam);transform:translateY(-2px)}
-.guru-produktif .foto{width:72px;height:72px;font-size:24px}
-.gp-urut{position:absolute;top:12px;left:12px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--garam2);color:var(--dalam);font-size:13px;font-weight:800}
-.guru-produktif li:nth-child(-n+3) .gp-urut{background:var(--dalam);color:#fff}
-.gp-isi{display:grid;gap:2px;min-width:0}.gp-isi strong{font-size:16px;line-height:1.3}.gp-isi span{font-size:13px;color:var(--redup);line-height:1.35}
-.gp-angka{margin-top:auto;font-size:13px;color:var(--redup)}.gp-angka b{font-size:20px;color:var(--tinta);margin-right:2px}
-@media(max-width:900px){.guru-produktif{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.guru-produktif{grid-template-columns:1fr;gap:8px}.guru-produktif li>a,.guru-produktif li>div{flex-direction:row;text-align:left;padding:12px 14px;gap:12px}.gp-urut{position:static;flex:none;width:26px;height:26px}.guru-produktif .foto{width:46px;height:46px;font-size:16px}.gp-isi{flex:1}.gp-angka{margin:0;text-align:right;white-space:nowrap}.guru-produktif li:nth-child(n+6){display:none}}
+.guru-produktif{position:relative;isolation:isolate;padding:0 clamp(10px,3vw,40px) clamp(18px,3vw,34px)}
+.guru-produktif::before{content:"";position:absolute;z-index:-1;inset:110px 0 0;border-radius:36px;background:#E3ECE8}
+.gp-podium,.gp-lain{list-style:none;margin:0;padding:0}
+.guru-produktif li>a,.guru-produktif li>div{color:inherit;text-decoration:none}
+/* tiga teratas berdiri di atas rumah taneyan, yang pertama di tengah dan paling tinggi */
+.gp-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(8px,2.4vw,30px);max-width:880px;margin:0 auto;border-bottom:8px solid #B9CFC6}
+.gp-podium li:nth-child(1){order:2;--rumah:var(--mengkudu);--atap:var(--mengkudu2);--cincin:#E4A52B;--t:170px;--f:136px}
+.gp-podium li:nth-child(2){order:1;--rumah:#1D6B4F;--atap:#124A36;--cincin:#8FA9B3;--t:122px;--f:108px}
+.gp-podium li:nth-child(3){order:3;--rumah:var(--biru);--atap:var(--biru2);--cincin:#C4784A;--t:92px;--f:108px}
+.gp-podium li>a,.gp-podium li>div{display:flex;flex-direction:column;align-items:center;text-align:center}
+.gp-foto{position:relative;display:block;flex:none;transition:transform .25s}
+.guru-produktif a:hover .gp-foto,.guru-produktif a:focus-visible .gp-foto{transform:translateY(-6px)}.guru-produktif a:hover strong{text-decoration:underline;text-underline-offset:3px}
+.gp-podium .foto{width:var(--f);height:var(--f);font-size:34px;border:5px solid var(--cincin);box-shadow:0 0 0 5px var(--putih),0 12px 26px rgba(13,46,58,.2)}
+.gp-urut{position:absolute;display:grid;place-items:center;border-radius:50%;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.gp-podium .gp-urut{left:50%;bottom:-16px;width:38px;height:38px;margin-left:-19px;font-size:18px;background:var(--cincin);color:var(--dalam);border:4px solid var(--putih)}
+.gp-isi{display:grid;gap:4px;min-width:0}.gp-isi strong{line-height:1.25;overflow-wrap:anywhere}.gp-isi>span{font-size:14px;line-height:1.4;color:var(--redup)}
+.gp-podium .gp-isi{margin:28px 0 14px;padding:0 4px}.gp-podium .gp-isi strong{font-size:17px}.gp-podium li:nth-child(1) .gp-isi strong{font-size:20px}
+.gp-podium .gp-angka{position:relative;width:84%;height:var(--t);margin-top:44px;background:var(--rumah);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.gp-podium .gp-angka::before{content:"";position:absolute;left:-9.5%;right:-9.5%;bottom:100%;height:44px;background:var(--atap);clip-path:polygon(13% 0,87% 0,100% 100%,0 100%)}
+.gp-podium .gp-angka b{font-size:38px;font-weight:800}.gp-podium li:nth-child(1) .gp-angka b{font-size:58px}.gp-angka span{font-size:15px;font-weight:600}
+/* peringkat berikutnya: wajah berjajar tanpa kotak */
+.gp-lain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:34px}
+.gp-lain li>a,.gp-lain li>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.gp-lain .foto{width:78px;height:78px;font-size:24px;border:4px solid var(--putih);box-shadow:0 6px 16px rgba(13,46,58,.14)}
+.gp-lain .gp-urut{left:-4px;top:-2px;width:28px;height:28px;font-size:14px;background:var(--dalam);color:#fff;border:3px solid #E3ECE8}
+.gp-lain .gp-isi strong{font-size:15px}.gp-lain .gp-isi>span{font-size:13.5px}.gp-lain .gp-angka{margin-top:auto;display:inline-flex;gap:5px;align-items:baseline;padding:5px 13px;border-radius:999px;background:var(--putih);color:var(--dalam)}.gp-lain .gp-angka b{font-size:16px}.gp-lain .gp-angka span{font-size:13.5px}
+@media(max-width:760px){.guru-produktif{margin:0 -6px}.guru-produktif::before{inset:84px 0 0;border-radius:26px}.gp-podium li:nth-child(1){--f:96px;--t:118px}.gp-podium li:nth-child(2){--f:78px;--t:84px}.gp-podium li:nth-child(3){--f:78px;--t:62px}.gp-podium .foto{font-size:24px;border-width:4px;box-shadow:0 0 0 4px var(--putih),0 8px 18px rgba(13,46,58,.18)}.gp-podium .gp-urut{width:32px;height:32px;margin-left:-16px;font-size:15px;border-width:3px}
+.gp-podium .gp-isi{margin:24px 0 10px;padding:0}.gp-podium .gp-isi strong{font-size:13.5px}.gp-podium li:nth-child(1) .gp-isi strong{font-size:15px}.gp-podium .gp-isi>span{font-size:12px}.gp-podium .gp-angka{margin-top:26px}.gp-podium .gp-angka::before{height:26px}.gp-podium .gp-angka b{font-size:26px}.gp-podium li:nth-child(1) .gp-angka b{font-size:38px}.gp-podium .gp-angka span{font-size:13px}
+.gp-lain{grid-template-columns:1fr;gap:0;margin-top:14px}.gp-lain li+li{border-top:1px solid #CBDAD4}.gp-lain li>a,.gp-lain li>div{flex-direction:row;text-align:left;padding:13px 4px}.gp-lain .foto{width:54px;height:54px;font-size:18px;border-width:3px}.gp-lain .gp-urut{width:25px;height:25px;font-size:12.5px}.gp-lain .gp-isi{flex:1}.gp-lain .gp-angka{margin:0;white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.gp-foto{transition:none}}
 /* tombol masuk guru di menu atas */
 #nav a.tombol-akun{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border:1.5px solid var(--dalam)!important;border-radius:var(--r2);color:var(--dalam);font-weight:700;font-size:15px;line-height:1;background:var(--putih);white-space:nowrap;transition:background .15s,color .15s}
 #nav a.tombol-akun .ikon{width:18px;height:18px;flex:none}

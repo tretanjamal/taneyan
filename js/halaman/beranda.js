@@ -119,8 +119,9 @@ Kerangka.publik(function () {
     .sort((a, b) => b.n - a.n || b.pakai - a.pakai || a.l[0].guru.nama.localeCompare(b.l[0].guru.nama)).slice(0, 8);
   if (guru.length >= 3) {
     $('#bagian-guru').hidden = false;
-    isi('guru-produktif', guru.map((g, i) => { const k = g.l[0], isiKartu = `<span class="gp-urut">${i + 1}</span>${U.foto(k)}<span class="gp-isi"><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}, ${esc(k.guru.kecamatan)}</span></span><span class="gp-angka"><b>${g.n}</b> karya</span>`;
-      return `<li>${k.kreator ? `<a href="${ke('halaman/kreator.html', { id: k.kreator })}">${isiKartu}</a>` : `<div>${isiKartu}</div>`}</li>`; }).join(''));
+    const barisGuru = guru.map((g, i) => { const k = g.l[0], isiKartu = `<span class="gp-foto">${U.foto(k)}<span class="gp-urut"><span class="sr">Peringkat </span>${i + 1}</span></span><span class="gp-isi"><strong>${esc(k.guru.nama)}</strong><span>${esc(k.guru.sekolah)}, ${esc(k.guru.kecamatan)}</span></span><span class="gp-angka"><b>${g.n}</b><span>karya</span></span>`;
+      return `<li>${k.kreator ? `<a href="${ke('halaman/kreator.html', { id: k.kreator })}">${isiKartu}</a>` : `<div>${isiKartu}</div>`}</li>`; });
+    isi('guru-produktif', `<ol class="gp-podium">${barisGuru.slice(0, 3).join('')}</ol>${barisGuru.length > 3 ? `<ol class="gp-lain" start="4">${barisGuru.slice(3).join('')}</ol>` : ''}`);
   }
 
   const n = t.reduce((o, k) => { o[k.mapel] = (o[k.mapel] || 0) + 1; return o; }, {});
