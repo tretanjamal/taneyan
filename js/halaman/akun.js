@@ -5,6 +5,27 @@ Kerangka.publik(async function () {
   /* hanya halaman portal sendiri yang boleh menjadi tujuan setelah masuk */
   const lanjut = ((param.get('lanjut') || '').match(/^(kirim|karya|lacak|jelajah)\.html([?#][\w=&.%#+-]*)?$/) || [''])[0];
   const galat = (f, t) => { const g = $('.galat', f); g.textContent = t || ''; g.hidden = !t; if (t) g.scrollIntoView({ block: 'nearest' }); };
+  /* Video perkenalan berputar sendiri begitu terlihat di layar, tanpa suara karena peramban melarang suara otomatis.
+     Tidak berputar sendiri bila pengguna memilih hemat data atau mengurangi gerakan. Bila dijeda pengguna, dibiarkan berhenti. */
+  function putarVideo() {
+    const b = $('#suara-video'), hemat = (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (hemat || !('IntersectionObserver' in window)) return;
+    $$('.video-kenal video').forEach((v) => {
+      let sendiri = false, dijeda = false;
+      v.muted = true;
+      v.addEventListener('playing', () => { dijeda = false; b.hidden = !v.muted; });
+      v.addEventListener('pause', () => { if (!sendiri) dijeda = true; sendiri = false; });
+      v.addEventListener('volumechange', () => { b.hidden = !v.muted; });
+      v.addEventListener('ended', () => { b.hidden = true; });
+      new IntersectionObserver((l) => {
+        const tampak = l[l.length - 1].isIntersecting;
+        if (tampak && v.paused && !dijeda && !v.ended) v.play().catch(() => { /* tombol putar tetap ada */ });
+        else if (!tampak && !v.paused && v.muted) { sendiri = true; v.pause(); }
+      }, { threshold: 0.4 }).observe(v);
+    });
+    /* suara dinyalakan: mulai dari awal supaya penjelasannya utuh */
+    b.onclick = () => { const v = $$('.video-kenal video').find((x) => x.offsetParent); if (!v) return; v.muted = false; v.currentTime = 0; v.play().catch(() => {}); b.hidden = true; v.focus(); };
+  }
   async function kirimForm(f, teks, kerja) {
     const b = $('[type=submit]', f), l = b.innerHTML; galat(f, ''); b.disabled = true; b.textContent = teks;
     try { await kerja(); } catch (e) { console.error(e); if (b.isConnected) { b.disabled = false; b.innerHTML = l; } galat(f, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
@@ -33,7 +54,8 @@ Kerangka.publik(async function () {
       <form id="f-daftar" class="formulir" role="tabpanel" aria-labelledby="t-daftar" novalidate><label>Nama lengkap<input name="nama" autocomplete="name" maxlength="80" required></label><label>Nama pengguna<input name="pengguna" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required><span class="bantu">Huruf kecil, angka, titik, atau garis bawah. Contoh: siti.aminah</span></label><label>Kata sandi<input name="sandi" type="password" autocomplete="new-password" required><span class="bantu">Paling sedikit 8 karakter.</span></label><label>Ulangi kata sandi<input name="ulang" type="password" autocomplete="new-password" required></label><p class="galat" role="alert" hidden></p><button class="tbl utama" type="submit">Buat akun</button></form>
       <div class="atau" id="atau" hidden><span>atau</span></div><div id="google" class="tombol-google" hidden></div><p class="galat" id="g-google" role="alert" hidden></p>
       <p class="bantu kecil masuk-petugas">Admin atau kurator? <a href="${ke('halaman/masuk.html')}">Masuk dashboard</a></p>
-    </div><figure class="gerbang-video"><video class="datar" controls playsinline preload="none" width="1280" height="720" poster="${U.akar}aset/video/kenalan-taneyan-datar.webp"><source src="${U.akar}aset/video/kenalan-taneyan-datar.mp4" type="video/mp4"></video><video class="tegak" controls playsinline preload="none" width="720" height="1280" poster="${U.akar}aset/video/kenalan-taneyan.webp"><source src="${U.akar}aset/video/kenalan-taneyan.mp4" type="video/mp4"></video><figcaption><strong>Baru kenal Taneyan?</strong>Tonton cara membuat akun dan mengirim karya, 2 menit.</figcaption></figure></div>`;
+    </div><figure class="gerbang-video"><div class="video-kenal"><video class="datar" controls muted playsinline preload="none" width="1280" height="720" poster="${U.akar}aset/video/kenalan-taneyan-datar.webp"><source src="${U.akar}aset/video/kenalan-taneyan-datar.mp4" type="video/mp4"></video><video class="tegak" controls muted playsinline preload="none" width="720" height="1280" poster="${U.akar}aset/video/kenalan-taneyan.webp"><source src="${U.akar}aset/video/kenalan-taneyan.mp4" type="video/mp4"></video><button class="tbl kecil" type="button" id="suara-video" hidden>Nyalakan suara</button></div><figcaption><strong>Baru kenal Taneyan?</strong>Tonton cara membuat akun dan mengirim karya, 2 menit.</figcaption></figure></div>`;
+    putarVideo();
     const pilih = (t) => ['masuk', 'daftar'].forEach((x) => { $('#t-' + x).setAttribute('aria-selected', x === t); $('#f-' + x).hidden = x !== t; });
     pilih(awal); $('#t-masuk').onclick = () => pilih('masuk'); $('#t-daftar').onclick = () => pilih('daftar');
     const fm = $('#f-masuk'), fd = $('#f-daftar');

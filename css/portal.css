@@ -243,3 +243,4 @@ dialog.foto-besar{padding:0;max-width:min(880px,100vw - 24px);overflow:hidden au
 .uji-status.bisa{background:#D9EEE4;color:#14533C}.uji-status.tidak{background:#F7DEDC;color:#85231F}.uji-status.ragu{background:#FAEBC9;color:#6B4806}.uji-status span{overflow-wrap:anywhere;min-width:0}.uji-tampil .panggung.gim{height:min(460px,70vh)}.uji-tampil .dok-isi,.uji-tampil .lembar{max-height:460px;overflow:auto}
 /* kaki halaman tidak melompat selama isi dimuat */
 body:not(.dasbor)>main{min-height:calc(100vh - 72px)}
+.video-kenal{position:relative;width:100%;display:grid;justify-items:center}.video-kenal .tbl{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#fff;box-shadow:0 4px 14px rgba(13,46,58,.3)}.video-kenal .tbl[hidden]{display:none}
