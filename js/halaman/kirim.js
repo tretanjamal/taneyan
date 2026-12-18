@@ -58,7 +58,7 @@ Kerangka.publik(async function () {
   const isiLangkah = [
     () => `<h2>Karya apa yang ingin kamu kirim?</h2><div class="pilih-jenis" role="radiogroup" aria-label="Jenis karya">${Object.entries(D.JENIS).map(([i, j]) => `<label><input type="radio" name="jenis" value="${i}" ${d.jenis === i ? 'checked' : ''} ${lama ? 'disabled' : ''}><img src="../aset/ilustrasi/jenis-${i}.svg" alt=""><span><strong>${j.nama}</strong><span>${j.ket}</span></span></label>`).join('')}</div><p class="galat" id="i-jenis-g" hidden></p>`,
     () => `<h2>Identitas karya</h2>${tx('judul', 'Judul karya', d.judul, { maks: 80 })}<div class="kolom-isian">${pl('jenjang', 'Jenjang', Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), d.jenjang)}${pl('kelas', 'Fase', d.jenjang ? D.JENJANG[d.jenjang].kelas.map((x) => [x, D.FASE_KET[x]]) : [], d.kelas, d.jenjang ? 'Pilih' : 'Pilih jenjang dulu')}${pl('mapel', 'Mata pelajaran', d.jenjang ? D.JENJANG[d.jenjang].mapel : [], d.mapel, d.jenjang ? 'Pilih' : 'Pilih jenjang dulu')}</div>${tx('topik', 'Topik atau materi', d.topik, { maks: 80, contoh: 'Misalnya: Pecahan senilai' })}${tx('deskripsi', 'Deskripsi singkat', d.deskripsi, { baris: 3, maks: 400, bantu: 'Ceritakan isi karya dan cara memakainya di kelas, paling banyak 400 huruf.' })}${tx('tujuan', 'Tujuan pembelajaran', d.tujuan, { baris: 2, maks: 400 })}
-      <div class="isian"><label for="i-sampul">Gambar sampul</label><p class="bantu">JPG, PNG, atau WebP mendatar. Boleh tangkapan layar karya. Gambar dipotong ke rasio 8:5, lihat hasilnya di pratinjau.</p><input id="i-sampul" type="file" accept="image/jpeg,image/png,image/webp">${d.sampul ? '<p class="bantu">Gambar sampul sudah dipilih. Pilih berkas lain untuk menggantinya.</p>' : ''}<p class="galat" id="i-sampul-g" hidden></p></div>`,
+      <div class="isian"><label for="i-sampul">Gambar sampul</label><p class="bantu">JPG, PNG, atau WebP. Boleh tangkapan layar karya. Paling pas gambar mendatar 8:5. Bentuk lain tampil utuh dengan latar di sisinya, lihat hasilnya di pratinjau.</p><input id="i-sampul" type="file" accept="image/jpeg,image/png,image/webp">${d.sampul ? '<p class="bantu">Gambar sampul sudah dipilih. Pilih berkas lain untuk menggantinya.</p>' : ''}<p class="galat" id="i-sampul-g" hidden></p></div>`,
     () => {
       const s = d.isi.sumber || '', pilihan = d.jenis === 'rpm' ? [['formulir', 'Isi lewat formulir', 'Tersusun sesuai kerangka pembelajaran mendalam'], ['berkas', 'Unggah berkas', 'PDF atau Word']] : d.jenis === 'gim' ? [['tautan', 'Tautan', 'Canva, Scratch, Wordwall, itch.io, dan lainnya'], ['berkas', 'Unggah berkas', 'Satu berkas HTML5']] : [['tautan', 'Tautan', 'YouTube atau Google Drive'], ['berkas', 'Unggah berkas', 'MP4 atau WebM']];
       if (lama && lama.isian.isi.sumber === 'bawaan') pilihan.unshift(['bawaan', 'Pakai isi yang lama', 'Karya yang sebelumnya kamu kirim']);
@@ -112,19 +112,6 @@ Kerangka.publik(async function () {
     return !p;
   }
 
-  /* sampul diperkecil sampai muat di satu sel Spreadsheet */
-  async function kecilkan(f, persegi) {
-    const b = await createImageBitmap(f), c = document.createElement('canvas');
-    for (const [w, mutu] of persegi ? [[360, 0.82], [300, 0.7], [240, 0.6]] : [[720, 0.78], [640, 0.7], [560, 0.6], [480, 0.5], [360, 0.45]]) {
-      c.width = w; c.height = persegi ? w : Math.round(w * 5 / 8);
-      const s = Math.max(c.width / b.width, c.height / b.height), bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
-      let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
-      if (u.length < 44000) return u;
-    }
-    throw new Error('terlalu besar');
-  }
-
   async function kirim(tombol) {
     if (uji.h && uji.h.hasil === 'tidak' && !await U.tanya({ judul: 'Karya belum bisa tampil', isi: uji.h.alasan + ' Bila tetap dikirim, kurator kemungkinan meminta revisi.', ya: 'Tetap kirim' })) return;
     const kiriman = { idKlien, situs: ($('[name=situs]', form) || {}).value || '', isi: Object.assign({}, d.isi), guru: d.guru, lisensi: d.lisensi };
@@ -157,8 +144,8 @@ Kerangka.publik(async function () {
   form.addEventListener('change', (e) => { if (e.target.name === 'isi.tautan') jalankanUji(); });
   form.addEventListener('input', async (e) => {
     const t = e.target, n = t.name;
-    if (t.id === 'i-sampul') { const f = t.files[0], g = $('#i-sampul-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.sampul = await kecilkan(f); sampulBaru = true; g.hidden = true; t.removeAttribute('aria-invalid'); simpanDraf(); prat(); } catch (x) { g.textContent = 'Gambar tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
-    if (t.id === 'i-foto') { const f = t.files[0], g = $('#i-foto-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.foto = await kecilkan(f, true); fotoBaru = true; simpanDraf(); gambar(); } catch (x) { g.textContent = 'Foto tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
+    if (t.id === 'i-sampul') { const f = t.files[0], g = $('#i-sampul-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.sampul = await U.kecilkan(f); sampulBaru = true; g.hidden = true; t.removeAttribute('aria-invalid'); simpanDraf(); prat(); } catch (x) { g.textContent = 'Gambar tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
+    if (t.id === 'i-foto') { const f = t.files[0], g = $('#i-foto-g'); if (!f) return; try { if (!/^image\/(jpeg|png|webp)$/.test(f.type)) throw 0; d.foto = await U.kecilkan(f, true); fotoBaru = true; simpanDraf(); gambar(); } catch (x) { g.textContent = 'Foto tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'; g.hidden = false; t.value = ''; } return; }
     if (t.id === 'i-berkas') { const f = t.files[0], g = $('#i-berkas-g'); if (!f) return; const ok = TERIMA[d.jenis].some((x) => f.name.toLowerCase().endsWith(x));
       if (!ok || f.size > MAKS) { g.textContent = ok ? `Berkas ${U.ukuran(f.size)} terlalu besar. Perkecil hingga ${atur.maksMb} MB${d.jenis === 'rpm' ? '' : ' atau kirim sebagai tautan'}.` : `Format tidak sesuai. Pilih berkas ${TERIMA[d.jenis].join(' atau ')}.`; g.hidden = false; t.value = ''; berkas = null; jalankanUji(); return; } berkas = f; g.hidden = true; jalankanUji(); return; }
     if (!n || n === 'nyata' || n === 'situs') return;

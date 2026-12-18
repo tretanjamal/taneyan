@@ -63,14 +63,17 @@
   const foto = (k) => `<span class="foto" aria-hidden="true">${esc(inisial(k.guru.nama))}${/^s\d+$/.test(k.foto || '') ? `<img data-sampul="${k.fotoId || k.id + '#foto'}" data-versi="${k.foto}" alt="" hidden>` : ''}</span>`;
   const tombolWa = (k) => `<a class="wa-kecil" href="${esc(wa(k))}" target="_blank" rel="noopener noreferrer" aria-label="Bagikan ${esc(k.judul)} ke WhatsApp" title="Bagikan ke WhatsApp">${ikon('wa')}</a>`;
   const bungkus = (k, isi) => `<div class="bungkus">${isi}${tombolWa(k)}</div>`;
-  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}${dilihat(k)}</span></span></span></a>`);
-  /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto */
+  const kartu = (k) => bungkus(k, `<a class="kartu" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="kartu-isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span class="kartu-guru">${k.foto ? foto(k) : ''}<span>${esc(k.guru.nama)}<br>${esc(k.guru.sekolah)}</span></span>${dilihat(k)}</span></a>`);
+  /* gambar diperkecil sampai muat di satu sel Spreadsheet; persegi untuk foto.
+     Sampul yang bentuknya bukan 8:5 tidak dipotong: gambarnya utuh di tengah, sisanya diisi warna gambar itu yang dikaburkan. */
   async function kecilkan(f, persegi) {
     const b = await createImageBitmap(f), c = document.createElement('canvas');
     for (const [w, mutu] of persegi ? [[360, 0.82], [300, 0.7], [240, 0.6]] : [[720, 0.78], [640, 0.7], [560, 0.6], [480, 0.5], [360, 0.45]]) {
       c.width = w; c.height = persegi ? w : Math.round(w * 5 / 8);
-      const s = Math.max(c.width / b.width, c.height / b.height), bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
+      const penuh = Math.max(c.width / b.width, c.height / b.height), utuh = Math.min(c.width / b.width, c.height / b.height), s = persegi || penuh / utuh < 1.03 ? penuh : utuh, bw = b.width * s, bh = b.height * s, g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      if (s !== penuh) { const k = document.createElement('canvas'); k.width = 16; k.height = 10; const kw = b.width * penuh * 16 / c.width, kh = b.height * penuh * 16 / c.width; k.getContext('2d').drawImage(b, (16 - kw) / 2, (10 - kh) / 2, kw, kh); g.imageSmoothingQuality = 'high'; g.drawImage(k, 0, 0, c.width, c.height); g.fillStyle = 'rgba(10,34,44,.28)'; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(b, (c.width - bw) / 2, (c.height - bh) * (persegi ? 0.25 : 0.5), bw, bh);
       let u = c.toDataURL('image/webp', mutu); if (!u.startsWith('data:image/webp')) u = c.toDataURL('image/jpeg', mutu);
       if (u.length < 44000) return u;
     }

@@ -76,3 +76,4 @@ dialog{border:0;border-radius:var(--r);padding:28px;max-width:min(460px,100vw - 
 @media(max-width:640px){.banner-beranda{flex-wrap:wrap;gap:12px;padding:14px 16px}.banner-gambar{width:100%}.banner-teks{flex-basis:100%}.banner-tombol{width:100%;justify-content:center}}
 .dilihat{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:13px;line-height:1.4;color:var(--redup)}.dilihat .ikon{width:16px;height:16px}
 .info-gambar{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--kuning2)}.info-gambar.siap{color:var(--daun)}.info-gambar .ikon{margin-top:1px}
+.kartu-isi>.dilihat{margin:6px 0 0 -1px}
