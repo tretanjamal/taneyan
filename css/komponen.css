@@ -78,7 +78,11 @@ dialog{border:0;border-radius:var(--r);padding:28px;max-width:min(460px,100vw - 
 .dilihat{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:13px;line-height:1.4;color:var(--redup)}.dilihat .ikon{width:16px;height:16px}
 .info-gambar{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--kuning2)}.info-gambar.siap{color:var(--daun)}.info-gambar .ikon{margin-top:1px}
 .kartu-isi>.dilihat{margin:6px 0 0 -1px}
-/* testimoni: ucapan di atas, orangnya di bawah */
-.testi{display:flex;flex-direction:column;gap:20px;height:100%;margin:0}
-.testi blockquote{margin:0;flex:1;font-size:17px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere;color:var(--tinta)}.testi blockquote::before{content:"\201C"}.testi blockquote::after{content:"\201D"}
-.testi figcaption{display:flex;align-items:center;gap:14px;font-size:14px;line-height:1.4}.testi figcaption>span:last-child{min-width:0}.testi strong{display:block;font-size:16px}.testi figcaption span span{color:var(--redup)}.testi .foto{width:64px;height:64px;font-size:20px}
+/* testimoni: gelembung ucapan berwarna, orangnya di bawah */
+.testi{--gel:#DCEBE4;--teks:var(--tinta);--kutip:var(--daun);display:flex;flex-direction:column;gap:26px;height:100%;margin:0}
+.testi blockquote{position:relative;margin:0;flex:1;padding:66px 28px 30px;border-radius:30px;background:var(--gel);color:var(--teks);font-size:17px;font-weight:500;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.testi.singkat blockquote{font-size:21px;line-height:1.45;font-weight:600}
+.testi blockquote::before{content:"";position:absolute;left:28px;top:28px;width:36px;height:27px;background:var(--kutip);-webkit-mask:var(--tanda) center/contain no-repeat;mask:var(--tanda) center/contain no-repeat;--tanda:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 30'%3E%3Cpath d='M0 30V17C0 7 6 1 16 0v6c-5 1-8 4-8 9h8v15zm24 0V17C24 7 30 1 40 0v6c-5 1-8 4-8 9h8v15z'/%3E%3C/svg%3E")}
+.testi blockquote::after{content:"";position:absolute;left:44px;bottom:-17px;width:34px;height:18px;background:var(--gel);clip-path:polygon(0 0,100% 0,18% 100%)}
+.testi figcaption{display:flex;align-items:center;gap:15px;padding-left:18px;font-size:14px;line-height:1.4}.testi figcaption>span:last-child{min-width:0}.testi strong{display:block;font-size:17px;line-height:1.3}.testi figcaption span span{color:var(--redup)}
+.testi .foto{width:72px;height:72px;font-size:22px;border:3px solid var(--putih);box-shadow:0 0 0 3px var(--kutip)}
