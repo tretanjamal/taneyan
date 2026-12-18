@@ -94,7 +94,7 @@ details.tanya{border-bottom:1px solid var(--garis)}details.tanya summary{cursor:
 .tab-akun button[aria-selected=true]{background:var(--putih);color:var(--tinta);box-shadow:0 1px 3px #0A222C26}
 .formulir .bantu{font-weight:400;font-size:13px}.bantu.kecil{font-size:13px}
 .atau{display:flex;align-items:center;gap:12px;color:var(--redup);font-size:14px;margin:22px 0 14px}.atau::before,.atau::after{content:"";flex:1;border-top:1px solid var(--garis)}
-.tombol-google{display:flex;justify-content:center;min-height:44px}
+.tombol-google{display:flex;justify-content:center;min-height:44px}.panel-google{background:var(--dalam);color:#fff;border-radius:20px;padding:24px;text-align:center;box-shadow:0 14px 30px -14px rgba(13,46,58,.6)}.panel-google h2{font-size:21px;line-height:1.3;margin:0;color:#fff}.panel-google p{margin:6px auto 16px;max-width:36ch;font-size:15px;line-height:1.5;color:#D3E0E0}#g-google{margin-top:12px}
 .info-draf.penting{background:#FBEAE8;border-color:#E9B7B2;color:var(--mengkudu2);font-weight:600}
 /* akun guru: sudah masuk */
 .panel-akun{background:var(--putih);border:1px solid var(--garis);border-radius:var(--r);padding:24px;margin-bottom:20px;min-width:0}.panel-akun h2{font-size:22px;margin-bottom:16px}
@@ -122,7 +122,7 @@ a.pembuat{color:inherit;text-decoration:none;border-radius:var(--r2)}a.pembuat:h
 .kreator-jenis{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}.kreator-jenis b{margin-left:6px;color:var(--tinta)}
 .bagian-kreator{margin:8px 0 64px}
 @media(max-width:900px){.akun-kisi{grid-template-columns:1fr}.gerbang{grid-template-columns:1fr}.gerbang-video{margin-top:8px}.gerbang-video .datar{display:none}.gerbang-video .tegak{display:block}}
-@media(max-width:760px){.profil-angka{gap:8px}.profil-angka dt{font-size:12px}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}}
+@media(max-width:760px){.profil-angka{gap:8px}.profil-angka dt{font-size:12px}.profil-kepala{gap:16px}.profil-kepala .foto{width:76px;height:76px;font-size:26px}.profil-kepala h1{font-size:26px}.profil-aksi{width:100%}.profil-aksi .tbl{flex:1}.panel-akun{padding:18px 16px}.karya-saya li{grid-template-columns:92px minmax(0,1fr)}.gerbang h1{font-size:28px}.panel-google{padding:20px 16px}.panel-google h2{font-size:19px}}
 .ringkas-akun{display:flex;gap:18px;align-items:center;background:var(--garam);border:1px solid var(--garis2);border-radius:var(--r);padding:16px;margin-bottom:12px}.ringkas-akun>div{display:grid;gap:2px;font-size:14px;color:var(--redup)}.ringkas-akun strong{font-size:17px;color:var(--tinta)}.ringkas-akun .foto.besar{width:84px;height:84px;font-size:26px;background:var(--dalam);color:#fff}
 @media(min-width:901px) and (max-width:1120px){#nav{gap:14px}#nav a{font-size:14px!important;white-space:nowrap}#nav .tbl{padding-inline:12px}}
 /* beranda: guru paling produktif */
