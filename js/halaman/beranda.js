@@ -62,7 +62,7 @@ Kerangka.publik(function () {
     r.addEventListener('mouseenter', buka); r.addEventListener('focus', buka); r.addEventListener('mouseleave', tutup); r.addEventListener('blur', tutup);
   });
 
-  Object.keys(D.JENIS).forEach((j) => { isi('n-' + j, t.filter((k) => k.jenis === j).length + ' karya terbit'); });
+  Object.keys(D.JENIS).forEach((j) => { isi('n-' + j, `<b>${U.angka(t.filter((k) => k.jenis === j).length)}</b> karya`); });
 
   /* pilihan kurator diacak setiap halaman dibuka, supaya semua karya bergantian menonjol; yang terakhir tampil besar tidak langsung berulang */
   const pilihan = t.filter((k) => k.pilihan);
