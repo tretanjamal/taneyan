@@ -69,11 +69,11 @@ Kerangka.publik(function () {
   for (let i = pilihan.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pilihan[i], pilihan[j]] = [pilihan[j], pilihan[i]]; }
   try { if (pilihan.length > 1 && pilihan[0].id === sessionStorage.getItem('taneyan.sorotan')) pilihan.push(pilihan.shift()); if (pilihan[0]) sessionStorage.setItem('taneyan.sorotan', pilihan[0].id); } catch (x) { /* penyimpanan ditutup */ }
   const u = pilihan[0];
-  if (u) isi('pilihan', U.bungkus(u, `<a class="unggulan" href="${ke('halaman/karya.html', { id: u.id })}">${Grafis.sampul(u)}<span class="unggulan-isi">${jenis(u.jenis)}<h3>${esc(u.judul)}</h3><p>${esc(u.deskripsi)}</p><p>${esc(u.guru.nama)}, ${esc(u.guru.sekolah)}${U.dilihat(u)}</p></span></a>`) + `
-    <div class="baris-karya">${pilihan.slice(1, 6).filter((_, i) => i < 4).map((k) => U.bungkus(k, `<a href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="isi">${jenis(k.jenis)}<strong>${esc(k.judul)}</strong><span>${esc(k.mapel)}, ${esc(k.kelas)}</span><span>${esc(k.guru.nama)}</span>${U.dilihat(k)}</span></a>`)).join('')}</div>`);
+  const sorot = (k, kelas) => U.bungkus(k, `<a class="sorot${kelas}" style="${Grafis.warnaMapel(k.mapel)}" href="${ke('halaman/karya.html', { id: k.id })}">${Grafis.sampul(k)}<span class="sorot-isi"><span class="sorot-mapel">${esc([k.mapel, k.kelas].filter(Boolean).join(', '))}</span><h3>${esc(k.judul)}</h3><span class="sorot-guru">${U.foto(k)}<span><b>${esc(k.guru.nama)}</b><span class="sorot-sekolah">${esc(k.guru.sekolah)}</span></span></span></span></a>`);
+  if (u) isi('pilihan', sorot(u, ' besar') + (pilihan.length > 1 ? `<div class="sorot-lain">${pilihan.slice(1, 5).map((k) => sorot(k, '')).join('')}</div>` : ''));
   else $('#bagian-pilihan').hidden = true;
 
-  U.sampulLebar($('.unggulan .sampul img'));
+  U.$$('.sorot .sampul img').forEach(U.latarSampul);
 
   /* daftar karya dengan saringan: urutan, jenjang, jenis, mata pelajaran. Bawaan: terbaru. */
   const URUT = [['baru', 'Terbaru', 'Baru terbit'], ['populer', 'Terpopuler', 'Paling populer']];

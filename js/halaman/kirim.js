@@ -133,7 +133,7 @@ Kerangka.publik(async function () {
   wadah.innerHTML = `<div class="kirim"><div>${lama ? `<div class="catatan"><h2>Catatan kurator</h2><p>${esc(lama.catatan)}</p></div>` : ''}${draf && draf.jenis ? '<p class="info-draf">Melanjutkan draf yang tersimpan di perangkat ini. <button class="tautan" type="button" id="buang">Mulai dari awal</button></p>' : ''}<ol class="langkah">${LANGKAH.map((l) => `<li>${l}</li>`).join('')}</ol><form id="f-kirim" novalidate></form></div><aside class="pratinjau"><h2>Tampilan di portal</h2><div id="prat"></div></aside></div>`;
   const form = $('#f-kirim');
   const prat = () => { $('#prat').innerHTML = d.jenis ? `<div class="kartu">${U.isiKartu(Object.assign({}, d, { id: d.judul || 'a', contoh: false, judul: d.judul || 'Judul karya', mapel: d.mapel || 'Mata pelajaran', guru: { nama: d.guru.nama || 'Nama guru', sekolah: d.guru.sekolah || 'Nama sekolah' } }), `<span class="foto">${d.foto ? `<img src="${d.foto}" alt="">` : esc(U.inisial(d.guru.nama || 'Nama Guru'))}</span>`, '')}</div>` : '<p class="bantu">Pilih jenis karya untuk melihat tampilannya di portal.</p>'; };
-  /* pratinjau sampul tepat di bawah pilihan berkas: sebagai sorotan beranda (16:9) dan kartu karya (8:5) */
+  /* pratinjau sampul tepat di bawah pilihan berkas, berbentuk 8:5 seperti di semua kartu karya */
   let ukuranSampul = null;
   function pratSampul() {
     const el = $('#pra-sampul'); if (!el) return;
@@ -141,9 +141,8 @@ Kerangka.publik(async function () {
     const g = Grafis.sampul({ judul: d.judul || 'a', mapel: d.mapel, jenis: d.jenis, sampul: d.sampul }), u = ukuranSampul, r = u ? u[0] / u[1] : 0;
     const [pas, ket] = !u ? [true, ''] : u[0] < 560 ? [false, `Gambar ini kecil (${u[0]} x ${u[1]}), jadi bisa tampak buram. Pakai gambar yang lebarnya paling sedikit 800.`]
       : r < 1.55 ? [false, 'Gambar ini kurang lebar, jadi ada latar tambahan di kiri dan kanan. Supaya penuh, pakai gambar mendatar 1280 x 800.']
-        : r > 1.65 ? [r < 1.85, r < 1.85 ? 'Bentuk gambar sudah bagus. Di kartu karya ada latar tipis di atas dan bawah.' : 'Gambar ini terlalu lebar, jadi ada latar tambahan di atas dan bawah. Supaya penuh, pakai gambar mendatar 1280 x 800.'] : [true, 'Bentuk gambar sudah pas.'];
-    el.innerHTML = `<strong>Sampulmu akan tampil seperti ini</strong><div class="pra-dua"><figure class="sampul-lebar">${g}<figcaption>Sorotan di beranda</figcaption></figure><figure>${g}<figcaption>Kartu karya</figcaption></figure></div>${ket ? `<p class="pra-ket${pas ? ' pas' : ''}">${ikon(pas ? 'cek' : 'gambar')}<span>${ket}</span></p>` : ''}<p class="bantu">Periksa apakah judul dan wajah terlihat utuh. Kalau belum, pilih gambar lain.</p>`;
-    U.sampulLebar($('.sampul-lebar img', el));
+        : r > 1.65 ? [r < 1.85, r < 1.85 ? 'Bentuk gambar sudah bagus. Ada latar tipis di atas dan bawah.' : 'Gambar ini terlalu lebar, jadi ada latar tambahan di atas dan bawah. Supaya penuh, pakai gambar mendatar 1280 x 800.'] : [true, 'Bentuk gambar sudah pas.'];
+    el.innerHTML = `<strong>Sampulmu akan tampil seperti ini</strong>${g}${ket ? `<p class="pra-ket${pas ? ' pas' : ''}">${ikon(pas ? 'cek' : 'gambar')}<span>${ket}</span></p>` : ''}<p class="bantu">Periksa apakah judul dan wajah terlihat utuh. Kalau belum, pilih gambar lain.</p>`;
   }
   function gambar(fokus) {
     $$('.langkah li').forEach((l, i) => { l.className = i < langkah ? 'lewat' : i === langkah ? 'kini' : ''; if (i === langkah) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
