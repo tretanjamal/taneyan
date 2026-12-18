@@ -38,7 +38,7 @@ Kerangka.dasbor(async function (a) {
   const isiBanner = () => ({ judul: eb.judul.value.trim(), teks: eb.teks.value.trim(), tautan: eb.tautan.value.trim(), tombol: eb.tombol.value.trim(), sampai: eb.sampai.value, warna: eb.warna.value || 'hijau', gambar: hapusGambar ? '' : simpanan.gambar });
   function pratinjau() {
     const x = isiBanner(), st = $('#status-banner');
-    $('#pratinjau-banner').innerHTML = x.judul ? Kerangka.banner(Object.assign({}, x, { tautan: x.tautan || 'https://yukmain.id/taneyan/' }), gambarBaru) : '<p class="bantu">Isi judul untuk melihat pratinjau.</p>';
+    $('#pratinjau-banner').innerHTML = x.judul ? Kerangka.banner(Object.assign({}, x, { tautan: x.tautan || 'https://taneyan.com/' }), gambarBaru) : '<p class="bantu">Isi judul untuk melihat pratinjau.</p>';
     $$('#pratinjau-banner a').forEach((a) => { a.onclick = (e) => e.preventDefault(); });
     const tampil = Kerangka.bannerTampil(simpanan);
     st.className = 'info-banner' + (tampil ? ' ok' : ''); st.innerHTML = tampil ? `${ikon('cek')}Sedang tampil di beranda${simpanan.sampai ? ' sampai ' + U.tgl(simpanan.sampai) : ''}.` : simpanan.judul ? `${ikon('jam')}Tidak tampil: tanggal tampilnya sudah lewat.` : 'Belum ada banner di beranda.';

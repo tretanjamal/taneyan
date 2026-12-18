@@ -5,10 +5,10 @@ Kerangka.publik(async function () {
   try { k = await S.detail(param.get('id')); } catch (e) { if (e.galat !== 'tidak_ada') throw e; }
   if (!k) { wadah.innerHTML = `<div class="isi">${kosong('Karya tidak ditemukan', 'Karya ini belum terbit atau sudah ditarik. Coba cari karya lain.', ke('halaman/jelajah.html'), 'Jelajahi karya')}</div>`; document.title = 'Karya tidak ditemukan, Taneyan'; $('meta[name=robots]').content = 'noindex'; return; }
   document.title = k.judul + ', Taneyan';
-  /* mesin pencari: alamat utama di yukmain.id, karya contoh tidak diindeks */
+  /* mesin pencari: alamat utama di taneyan.com, karya contoh tidak diindeks */
   $('meta[name=description]').content = k.deskripsi;
   if (k.contoh || S.contoh) $('meta[name=robots]').content = 'noindex';
-  else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://yukmain.id/taneyan/halaman/karya.html?id=${esc(k.id)}">`);
+  else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://taneyan.com/halaman/karya?id=${esc(k.id)}">`);
   const mirip = S.terbit().filter((x) => x.id !== k.id).map((x) => [x, (x.mapel === k.mapel) * 3 + (x.jenjang === k.jenjang) * 2 + (x.jenis !== k.jenis) + (x.topik === k.topik) * 4]).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0]);
   /* tantangan yang diikuti karya ini, bila tantangannya masih ada */
   function tantangan() {

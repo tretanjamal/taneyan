@@ -1,0 +1,34 @@
+# Menerbitkan ulang taneyan.com bila ada karya, foto galeri, atau pengaturan yang berubah,
+# supaya gambar karya segera muncul saat tautannya dibagikan ke WhatsApp.
+# Caranya dengan simpanan kosong di repo ini: Cloudflare Pages menyusun situs setiap kali ada simpanan baru.
+name: Cek data baru
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cek-data
+  cancel-in-progress: false
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Terbitkan bila ada perubahan
+        run: |
+          [ "$(node alat/perlu-terbit.mjs)" = "ya" ] || { echo "Tidak ada perubahan."; exit 0; }
+          # jangan menumpuk: lewati bila situs baru saja atau sedang disusun
+          umur=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          [ "$umur" -gt 600 ] || { echo "Situs baru disusun $umur detik lalu."; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Terbit ulang: data karya berubah"
+          git push

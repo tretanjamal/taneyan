@@ -11,7 +11,7 @@ Kerangka.publik(async function () {
   const guruDari = (l) => { const g = new Map(); l.forEach((k) => { const i = k.kreator || k.guru.nama; const x = g.get(i) || { k, n: 0, dipakai: 0 }; x.n++; x.dipakai += k.dilihat || 0; if (k.tglTerbit > x.k.tglTerbit) x.k = k; g.set(i, x); }); return [...g.values()].sort((a, b) => b.n - a.n || a.k.guru.nama.localeCompare(b.k.guru.nama)); };
   const remah = (akhir) => `<nav aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li>${akhir ? `<li><a href="${ke('halaman/sekolah.html')}">Sekolah</a></li><li aria-current="page">${esc(akhir)}</li>` : '<li aria-current="page">Sekolah</li>'}</ol></nav>`;
   const lencana = `<span class="lambang-sekolah" aria-hidden="true">${ikon('sekolah')}</span>`;
-  const kanonik = (q) => { if (S.contoh) $('meta[name=robots]').content = 'noindex'; else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://yukmain.id/taneyan/halaman/sekolah.html${q}">`); };
+  const kanonik = (q) => { if (S.contoh) $('meta[name=robots]').content = 'noindex'; else document.head.insertAdjacentHTML('beforeend', `<link rel="canonical" href="https://taneyan.com/halaman/sekolah${q}">`); };
 
   if (npsn) return satuSekolah();
   return direktori();

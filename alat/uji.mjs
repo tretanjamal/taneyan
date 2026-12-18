@@ -239,7 +239,7 @@ uji('email sandi massal: sandi baru sampai ke email guru', () => {
   const d = ok(kirim('kontributor', { token: t })); assert.equal(d.surel, true); assert.equal(d.sisaSurel, 100);
   const r = ok(kirim('surelSandi', { token: t, ids: [ri.id, wa.id, 'TIDAKADA'] }));
   assert.deepEqual(r.hasil.map((x) => x.ok), [true, false, false]); assert.equal(r.sisa, 99);
-  const m = s.simpanan.surel[0]; assert.equal(m.ke, 'rina@guru.smp.belajar.id'); assert.ok(m.isi.includes('Nama pengguna: rina@guru.smp.belajar.id') && m.isi.includes('(2 karya)') && m.isi.includes('https://yukmain.id/taneyan/halaman/akun.html'));
+  const m = s.simpanan.surel[0]; assert.equal(m.ke, 'rina@guru.smp.belajar.id'); assert.ok(m.isi.includes('Nama pengguna: rina@guru.smp.belajar.id') && m.isi.includes('(2 karya)') && m.isi.includes('https://taneyan.com/halaman/akun'));
   const sandiEmail = /Kata sandi sementara: (\S+)/.exec(m.isi)[1]; galat(kirim('masukKontributor', { pengguna: ri.pengguna, sandi: ri.sandi }), 'login');
   assert.equal(ok(kirim('masukKontributor', { pengguna: ri.pengguna, sandi: sandiEmail })).profil.wajibGanti, true);
   assert.ok(ok(kirim('kontributor', { token: t })).kontributor.find((x) => x.id === ri.id).pesanWa > 0);

@@ -41,5 +41,4 @@ const jalan = (p, ...a) => execFileSync(p, a, { cwd: AKAR, stdio: 'inherit' });
 jalan('git', 'add', 'js', 'backend', 'aset/prompt', '*.html');
 jalan('git', 'commit', '-m', 'Sambungkan Taneyan ke Spreadsheet');
 jalan('git', 'push');
-jalan('gh', 'workflow', 'run', 'terbitkan.yml', '--repo', 'tretanjamal/yukmain');
-console.log('\nSelesai. Taneyan aktif di https://yukmain.id/taneyan/ dalam 1 sampai 2 menit.');
+console.log('\nSelesai. Cloudflare Pages menerbitkannya di https://taneyan.com/ dalam 2 sampai 3 menit.');

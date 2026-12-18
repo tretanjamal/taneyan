@@ -2,7 +2,7 @@
    Halaman ini berisi judul, nama guru, dan sampul karya untuk pratinjau tautan di WhatsApp,
    lalu langsung membuka halaman karya.
    Dibuat juga salinan statis supaya pengunjung tidak menunggu Apps Script: data/daftar.json, k/<ID>/karya.json,
-   dan semua gambar (sampul, foto guru, galeri, banner) dengan nama yang berganti setiap versi. Dijalankan saat situs diterbitkan (alur terbit repo yukmain):
+   dan semua gambar (sampul, foto guru, galeri, banner) dengan nama yang berganti setiap versi. Dijalankan saat situs diterbitkan (alat/terbit.mjs di Cloudflare Pages):
    node alat/halaman-bagikan.mjs <folder situs taneyan> [alamat situs] */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ import { tanda } from './perlu-terbit.mjs';
 
 const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KELUAR = path.resolve(process.argv[2] || AKAR);
-const SITUS = (process.argv[3] || 'https://yukmain.id/taneyan/').replace(/\/?$/, '/');
+const SITUS = (process.argv[3] || 'https://taneyan.com/').replace(/\/?$/, '/');
 const API = /API_URL:\s*'([^']*)'/.exec(fs.readFileSync(path.join(AKAR, 'js/konfigurasi.js'), 'utf8'))[1];
 const w = {}; new Function('window', fs.readFileSync(path.join(AKAR, 'js/data/master.js'), 'utf8'))(w);
 const D = w.D;
@@ -82,7 +82,7 @@ for (const k of karya) {
   const jenis = (D.JENIS[k.jenis] || {}).nama || 'Karya';
   const judul = `${k.judul} | Taneyan`;
   const ket = ringkas(`${jenis}, ${k.mapel} ${k.kelas}. Karya ${k.guru.nama}, ${k.guru.sekolah}. ${k.deskripsi || ''}`, 190);
-  const tujuan = `${SITUS}halaman/karya.html?id=${k.id}`;
+  const tujuan = `${SITUS}halaman/karya?id=${k.id}`;
   fs.writeFileSync(path.join(dir, 'index.html'), `<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

@@ -7,7 +7,7 @@ Dikerjakan sekali, sekitar 5 menit, dengan akun Google yang akan menyimpan data 
 3. Pilih fungsi **pasang**, klik **Jalankan**, dan setujui izinnya. Pada layar "Google belum memverifikasi aplikasi ini": **Lanjutan > Buka**.
 4. Kotak di Spreadsheet (atau Log eksekusi) menampilkan **kata sandi admin**. Catat, lalu tekan OK. Kata sandi hanya tampil sekali. Bila hilang, pakai menu **Taneyan > Buat kata sandi baru untuk admin**.
 5. **Terapkan > Deployment baru > Aplikasi web**. Jalankan sebagai **Saya**, akses **Siapa saja**. Salin URL yang berakhiran `/exec`.
-6. Di folder proyek: `node alat/sambung.mjs URL`. Perintah ini memeriksa bahwa dashboard tertutup tanpa login, menyimpan alamat, mengunggah ke GitHub, lalu menerbitkan ke yukmain.id/taneyan.
+6. Di folder proyek: `node alat/sambung.mjs URL`. Perintah ini memeriksa bahwa dashboard tertutup tanpa login, menyimpan alamat, mengunggah ke GitHub, lalu Cloudflare Pages menerbitkannya di taneyan.com.
 
 Setelah mengubah `Kode.gs`: tempel ulang, lalu **Terapkan > Kelola deployment > Edit > Versi baru**. Jangan membuat deployment baru, karena alamatnya berubah. Sesudahnya jalankan menu **Taneyan > Pasang atau perbaiki tab** supaya tab dan pengaturan baru ikut dibuat.
 
@@ -38,7 +38,7 @@ Kuota Gmail biasa sekitar 100 penerima per hari. Bila guru lebih banyak, sisanya
 
 ## Masuk dengan Google (opsional)
 
-1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials) buat **OAuth client ID** jenis *Web application*. Pada *Authorized JavaScript origins* isi `https://yukmain.id` dan `https://tretanjamal.github.io`.
+1. Di [Google Cloud Console](https://console.cloud.google.com/apis/credentials) buat **OAuth client ID** jenis *Web application*. Pada *Authorized JavaScript origins* isi `https://taneyan.com`, `https://yukmain.id`, dan `https://tretanjamal.github.io`.
 2. Di Apps Script, tambah berkas skrip bernama **Google**, tempel isi `backend/Google.gs`, simpan.
 3. Pilih fungsi **izinkanGoogle**, **Jalankan**, dan setujui izin tambahan (menghubungi layanan Google).
 4. Terapkan versi baru seperti di atas, lalu isi Client ID di tab Pengaturan pada baris **google_client_id**.

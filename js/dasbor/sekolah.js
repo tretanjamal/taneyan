@@ -118,7 +118,7 @@ Kerangka.dasbor(async function (akun) {
     let el = $('#cetak-sasaran'); if (!el) { el = document.createElement('article'); el.id = 'cetak-sasaran'; document.body.append(el); }
     el.innerHTML = kec.map((r) => `<section class="sasaran-kec"><header class="kop-laporan"><img src="../aset/logo/lambang.svg" alt="" width="48" height="48"><div><p>${esc(D.NAMA.nama)}, ${esc(D.NAMA.panjang)}</p><h2>Sekolah sasaran Kecamatan ${esc(r.k)}</h2><p>${angka(r.belum.length)} dari ${angka(r.semua)} sekolah belum punya guru yang mengirim karya (${esc(batas)}). Keadaan ${tgl}.</p></div></header>
       <table><thead><tr><th class="ang">No</th><th>Nama sekolah</th><th>Bentuk</th><th>NPSN</th><th>Sudah dihubungi</th><th>Catatan</th></tr></thead><tbody>${r.belum.map((s, i) => `<tr><td class="ang">${i + 1}</td><td>${esc(s.nama)}</td><td>${esc(s.bentuk)} ${s.negeri ? 'negeri' : 'swasta'}</td><td>${esc(s.npsn)}</td><td class="kotak-centang">&#9744;</td><td></td></tr>`).join('')}</tbody></table>
-      <p class="sumber-data">Guru mendaftar di yukmain.id/taneyan, lalu mengirim karya lewat menu Kirim karya. Sekolah dihitung berkontribusi setelah ada guru yang mengirim karya.</p></section>`).join('');
+      <p class="sumber-data">Guru mendaftar di taneyan.com, lalu mengirim karya lewat menu Kirim karya. Sekolah dihitung berkontribusi setelah ada guru yang mengirim karya.</p></section>`).join('');
     document.body.classList.add('cetak-sasaran');
     const selesai = () => { document.body.classList.remove('cetak-sasaran'); removeEventListener('afterprint', selesai); };
     addEventListener('afterprint', selesai);

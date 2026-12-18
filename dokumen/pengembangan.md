@@ -19,8 +19,10 @@ node alat/buat-aset.js       Buat ulang logo, ilustrasi, dan PROMPT-GAMBAR.md
 
 ## Penerbitan
 
-- `https://tretanjamal.github.io/taneyan/` diperbarui otomatis setiap ada unggahan ke GitHub.
-- `https://yukmain.id/taneyan/` disusun oleh `terbitkan.yml` di repo `yukmain`: setiap hari pukul 03.00 WIB, atau segera dengan `gh workflow run terbitkan.yml --repo tretanjamal/yukmain`.
+- `https://taneyan.com/` disusun Cloudflare Pages (proyek `taneyan`) setiap ada simpanan baru di cabang `main`: perintah `node alat/terbit.mjs`, hasilnya folder `_situs`. Lama penyusunan sekitar 2 menit. Bila data gagal diambil, situs sebelumnya dipertahankan.
+- Cloudflare Pages membuang akhiran `.html`: `/halaman/akun.html` dialihkan ke `/halaman/akun`. Tautan di kode boleh tetap memakai `.html`.
+- `https://yukmain.id/taneyan/` (alamat lama) dialihkan ke taneyan.com lewat aturan pengalihan di Cloudflare, domain yukmain.id.
+- `.github/workflows/cek-data.yml` memeriksa data tiap 15 menit dan memicu terbit ulang lewat simpanan kosong. Paket gratis Cloudflare Pages membatasi 500 penyusunan per bulan.
 
 ## Batas yang perlu diketahui
 
@@ -28,7 +30,6 @@ node alat/buat-aset.js       Buat ulang logo, ilustrasi, dan PROMPT-GAMBAR.md
 - Satu permintaan biasanya selesai dalam 1 sampai 3 detik. Daftar publik disimpan sementara 5 menit supaya tidak terasa lambat.
 - Berkas paling besar 15 MB (bisa dinaikkan sampai 20 MB di tab Pengaturan). Video sebaiknya lewat YouTube.
 - Peta wilayah memakai ubin yang mendekati letak kecamatan, bukan batas wilayah sebenarnya.
-- yukmain.id dan github.io dipakai bersama proyek lain di peramban yang sama. Kalau portal ini menjadi resmi, sebaiknya pakai domain sendiri.
 
 ## Data yang bisa disambungkan
 
@@ -38,7 +39,7 @@ Jumlah guru, sekolah, dan murid per kecamatan tersedia di portal data terbuka Ka
 
 Saat situs diterbitkan, `alat/halaman-bagikan.mjs` membuat `k/<ID>/index.html` (pratinjau WhatsApp), `data/daftar.json`, `k/<ID>/karya.json`, `k/<ID>/isi-<waktu terbit>.json` (berkas karya), dan semua gambar di `k/g/`. Pengunjung melihat salinan ini dulu, lalu data terbaru diambil dari Apps Script di belakang. Berkasnya tidak disimpan di repo.
 
-Karya yang baru disetujui belum punya halaman bagikan sampai situs terbit lagi. `node alat/perlu-terbit.mjs` mencetak `ya` bila data sudah berubah sejak terbit terakhir. Agar situs terbit sendiri begitu admin menyetujui karya, isi Script Property `GITHUB_TOKEN` di Apps Script dengan token fine-grained GitHub: hanya repo yukmain, izin Actions read and write.
+Karya yang baru disetujui belum punya halaman bagikan sampai situs terbit lagi. `node alat/perlu-terbit.mjs` mencetak `ya` bila data sudah berubah sejak terbit terakhir. Pemeriksaan ini dijalankan GitHub tiap 15 menit. Agar situs terbit seketika begitu admin menyetujui karya, buat *deploy hook* di pengaturan proyek Cloudflare Pages, lalu isikan alamatnya sebagai Script Property `PENERBIT` di Apps Script. Alamat itu rahasia.
 
 ## Email otomatis
 

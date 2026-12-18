@@ -1,5 +1,5 @@
 /* Memeriksa apakah data Taneyan berubah sejak situs terakhir diterbitkan.
-   Dijalankan berkala oleh repo yukmain: node alat/perlu-terbit.mjs   mencetak "ya" atau "tidak". */
+   Dijalankan berkala oleh .github/workflows/cek-data.yml: node alat/perlu-terbit.mjs   mencetak "ya" atau "tidak". */
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +14,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const api = /API_URL:\s*'([^']*)'/.exec(fs.readFileSync(new URL('../js/konfigurasi.js', import.meta.url), 'utf8'))[1];
   const r = await (await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: '{"aksi":"daftar"}' })).json();
   if (!r.ok) throw new Error(r.pesan || r.galat);
-  const s = await fetch('https://yukmain.id/taneyan/data/daftar.json?t=' + Date.now()).then((x) => (x.ok ? x.json() : {})).catch(() => ({}));
+  const s = await fetch('https://taneyan.com/data/daftar.json?t=' + Date.now()).then((x) => (x.ok ? x.json() : {})).catch(() => ({}));
   console.log(s.tanda === tanda(r.data) ? 'tidak' : 'ya');
 }

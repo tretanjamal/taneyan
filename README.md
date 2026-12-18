@@ -6,7 +6,7 @@
 
 ## Alamat
 
-- **https://yukmain.id/taneyan/**
+- **https://taneyan.com/** (alamat lama https://yukmain.id/taneyan/ dialihkan ke sini)
 - https://tretanjamal.github.io/taneyan/
 
 Data disimpan di Google Spreadsheet, berkas di Google Drive. Cara menyambungkannya: [dokumen/pemasangan.md](dokumen/pemasangan.md). Selama belum tersambung, situs berjalan dalam mode contoh dan data hanya tersimpan di peramban.

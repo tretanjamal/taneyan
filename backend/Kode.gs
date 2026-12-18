@@ -1162,7 +1162,7 @@ function tandaiWa_(m, siapa) {
 /* Kata sandi sementara dikirim langsung ke email guru lewat Gmail pemilik Spreadsheet (perlu berkas Surel.gs).
    Dashboard memanggilnya per kelompok kecil supaya tidak melewati batas waktu Apps Script.
    Kata sandi diganti dulu baru email dikirim, jadi email yang sampai selalu berisi sandi yang berlaku. */
-var ALAMAT_AKUN = 'https://yukmain.id/taneyan/halaman/akun.html';
+var ALAMAT_AKUN = 'https://taneyan.com/halaman/akun';
 function pesanAkun_(x, sandi, n) {
   return "Assalamu'alaikum Bapak/Ibu " + x.nama + ',\n\nTaneyan (Tempat Aneka Karya Pembelajaran) kini memakai akun guru.' +
     (n ? ' Semua karya yang pernah Bapak/Ibu kirim (' + n + ' karya) sudah dikumpulkan dalam satu akun.' : '') +
@@ -1727,7 +1727,7 @@ function putuskanCerita_(m, siapa) {
 
 /* ---------- Email otomatis (perlu berkas Surel.gs) ---------- */
 
-var SITUS = 'https://yukmain.id/taneyan/';
+var SITUS = 'https://taneyan.com/';
 var NAMA_JENIS = { gim: 'Media Pembelajaran Interaktif', video: 'Video pembelajaran', rpm: 'Perencanaan pembelajaran mendalam' };
 
 function suratSah_(e) { return /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(e); }
@@ -1803,15 +1803,14 @@ function ingatkanAkun_(m, siapa) {
 }
 
 /* ---------- Penerbitan ulang situs ----------
-   Halaman bagikan (gambar karya di WhatsApp) dibuat saat situs diterbitkan. Bila Script Property GITHUB_TOKEN diisi
-   (fine-grained token, hanya repo yukmain, izin Actions: Read and write), penerbitan dipicu begitu karya disetujui.
-   Tanpa token, jadwal di GitHub yang mengerjakannya. */
+   Halaman bagikan (gambar karya di WhatsApp) dibuat saat situs diterbitkan. Bila Script Property PENERBIT diisi alamat
+   deploy hook dari Cloudflare Pages, situs terbit ulang begitu karya disetujui. Tanpa itu, jadwal di GitHub
+   (.github/workflows/cek-data.yml) yang mengerjakannya. */
 function terbitkanSitus_() {
   try {
-    var t = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-    if (!t) return false;
-    return UrlFetchApp.fetch('https://api.github.com/repos/tretanjamal/yukmain/actions/workflows/terbitkan.yml/dispatches', { method: 'post', contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github+json' }, payload: '{"ref":"main"}', muteHttpExceptions: true }).getResponseCode() === 204;
+    var u = PropertiesService.getScriptProperties().getProperty('PENERBIT');
+    if (!/^https:\/\/api\.cloudflare\.com\//.test(u || '')) return false;
+    return UrlFetchApp.fetch(u, { method: 'post', muteHttpExceptions: true }).getResponseCode() === 200;
   } catch (x) { return false; }
 }
 
@@ -1847,7 +1846,7 @@ function periksaTautan_(u) {
     if (kode !== 200) return ragu('');
     if (kenal) return { hasil: 'bisa', alasan: '' };
     var leluhur = (/frame-ancestors([^;]*)/i.exec(kepala['content-security-policy'] || '') || [])[1];
-    if (leluhur !== undefined ? !/(^|\s)(\*|https:|https:\/\/\*|\S*yukmain\.id)(\s|,|$)/i.test(leluhur) : /deny|sameorigin/i.test(kepala['x-frame-options'] || '')) return tidak('Situs ini tidak mengizinkan halamannya ditampilkan di dalam situs lain.');
+    if (leluhur !== undefined ? !/(^|\s)(\*|https:|https:\/\/\*|\S*taneyan\.com)(\s|,|$)/i.test(leluhur) : /deny|sameorigin/i.test(kepala['x-frame-options'] || '')) return tidak('Situs ini tidak mengizinkan halamannya ditampilkan di dalam situs lain.');
     return { hasil: 'bisa', alasan: '' };
   } catch (x) {
     return /DNS|address unavailable|tidak tersedia|invalid/i.test(String(x)) ? tidak('Alamat situs tidak bisa dihubungi. Periksa lagi tautannya.') : ragu('');
