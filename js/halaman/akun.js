@@ -154,6 +154,7 @@ Kerangka.publik(async function () {
         <div class="isian unggah-foto"><span class="foto besar" id="pra-foto">${p.fotoGambar ? `<img src="${p.fotoGambar}" alt="Foto saat ini">` : ikon('orang')}</span><div><label for="a-foto">Foto</label><p class="bantu">Foto wajah Bapak/Ibu Guru. Tampil di portal di samping nama.</p><input id="a-foto" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
         ${tx('nama', 'Nama lengkap', { auto: 'name' })}
         <div class="isian"><label for="a-kecamatan">Kecamatan sekolah</label><select id="a-kecamatan" name="kecamatan">${opsi(D.KECAMATAN, d.kecamatan, 'Pilih')}</select></div>
+        <div class="isian"><label for="a-jenjang">Jenjang sekolah</label><select id="a-jenjang">${opsi(Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), '', 'Pilih')}</select></div>
         ${tx('sekolah', 'Nama sekolah', { auto: 'off', contoh: 'UPTD SDN Pamolaan 2', bantu: 'Pilih dari daftar resmi Dapodik. TK, SD, dan SMP negeri diawali UPTD, misalnya UPTD SDN Pamolaan 2. SMA, SMK, dan MA negeri tanpa UPTD, misalnya SMAN 1 Sampang. Sekolah swasta ditulis sesuai nama resminya, tanpa UPTD.' })}
         ${tx('kontak', 'Nomor WhatsApp', { tipe: 'tel', auto: 'tel', maks: 20, contoh: '081234567890' })}${tx('email', 'Email belajar.id', { tipe: 'email', auto: 'email', maks: 100, contoh: 'nama@guru.sd.belajar.id' })}
         <div class="isian"><label for="a-kepegawaian">Status kepegawaian</label><select id="a-kepegawaian" name="kepegawaian">${opsi([['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.kepegawaian, 'Pilih')}</select></div>
@@ -177,7 +178,7 @@ Kerangka.publik(async function () {
       try { await S.putuskanGoogle(); U.pesan('Akun Google sudah diputuskan.'); tampil(); } catch (e) { galat(ag, e.galat ? e.message : 'Belum berhasil. Coba lagi.'); }
     };
     const fp = $('#f-profil');
-    const isianSekolah = Sekolah.pasang($('#a-sekolah'), $('#a-kecamatan'), (v) => { d.sekolah = v; });
+    const isianSekolah = Sekolah.pasang($('#a-sekolah'), $('#a-kecamatan'), (v) => { d.sekolah = v; }, $('#a-jenjang'));
     fp.addEventListener('input', async (e) => {
       const t = e.target;
       if (t.id === 'a-foto') {
@@ -190,7 +191,7 @@ Kerangka.publik(async function () {
     fp.onsubmit = (e) => {
       e.preventDefault();
       const ni = String(d.nip || '').replace(/[\s.-]/g, ''), em = String(d.email || '').trim();
-      const salah = !String(d.nama || '').trim() ? 'Isi nama lengkap.' : !String(d.sekolah || '').trim() ? 'Isi nama sekolah.' : !d.kecamatan ? 'Pilih kecamatan.'
+      const salah = !String(d.nama || '').trim() ? 'Isi nama lengkap.' : !d.kecamatan ? 'Pilih kecamatan.' : !$('#a-jenjang').value ? 'Pilih jenjang sekolah.' : !String(d.sekolah || '').trim() ? 'Isi nama sekolah.'
         : !/^((?:\+?62|0|8)[\d\s-]{8,15})$/.test(String(d.kontak || '').trim()) ? 'Isi nomor WhatsApp yang aktif. Contoh: 081234567890.'
         : !/^[a-z0-9][a-z0-9._-]*@([a-z0-9-]+\.)*belajar\.id$/i.test(em) ? 'Isi email yang berakhiran belajar.id.'
         : !d.kepegawaian ? 'Pilih status kepegawaian.' : !(d.kepegawaian === 'non' ? /^\d{16}$/ : /^\d{18}$/).test(ni) ? (d.kepegawaian === 'non' ? 'NUPTK terdiri dari 16 angka.' : 'NIP terdiri dari 18 angka.')
