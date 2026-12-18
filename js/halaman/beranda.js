@@ -131,15 +131,31 @@ Kerangka.publik(function () {
   $('#galeri-kisi').innerHTML = gl.length ? Galeri.kisi(gl) : `<div class="kosong kecil"><p>Belum ada foto. Jadilah yang pertama membagikan suasana kelas saat karya Taneyan dipakai.</p></div>`;
   Galeri.pasang($('#galeri-kisi'), gl);
 
-  /* testimoni dari admin (dashboard > Testimoni), digeser dengan panah, jari, atau papan ketik */
+  /* testimoni dari admin (dashboard > Testimoni), digeser dengan panah, jari, tarikan mouse, atau papan ketik */
   const wt = $('#testimoni'), panah = $('#testi-panah');
   const aturPanah = () => { const sisa = wt.scrollWidth - wt.clientWidth, [ki, ka] = $$('button', panah); panah.hidden = sisa < 4; ki.disabled = wt.scrollLeft < 4; ka.disabled = wt.scrollLeft > sisa - 4; };
   const gambarTestimoni = () => {
     const l = S.testimoni(); $('#bagian-testimoni').hidden = !l.length; if (!l.length) return;
     wt.className = 'testi-beranda' + (l.length === 1 ? ' satu-saja' : l.length === 2 ? ' dua-saja' : ''); wt.innerHTML = l.map((x) => U.testimoni(x)).join(''); aturPanah();
   };
-  panah.onclick = (e) => { const t = e.target.closest('button'), k = wt.firstElementChild; if (t && k) wt.scrollBy({ left: t.dataset.arah * (k.offsetWidth + 18), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+  panah.onclick = (e) => { const t = e.target.closest('button'), k = wt.firstElementChild; if (t && k) wt.scrollBy({ left: t.dataset.arah * (k.offsetWidth + 18), behavior: halus() }); };
   wt.addEventListener('scroll', aturPanah, { passive: true }); addEventListener('resize', aturPanah);
+  /* tarik dengan mouse; jari sudah digeser peramban sendiri. Saat dilepas, berhenti pas di kartu searah tarikan */
+  const halus = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth');
+  let tarik = null, pulih = 0;
+  wt.addEventListener('dragstart', (e) => e.preventDefault());
+  wt.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0 && !panah.hidden) tarik = { x: e.clientX, awal: wt.scrollLeft, jalan: false }; });
+  wt.addEventListener('pointermove', (e) => {
+    if (!tarik) return; const d = e.clientX - tarik.x;
+    if (!tarik.jalan) { if (Math.abs(d) < 6) return; tarik.jalan = true; clearTimeout(pulih); wt.setPointerCapture(e.pointerId); wt.classList.add('ditarik'); getSelection().removeAllRanges(); }
+    wt.scrollLeft = tarik.awal - d;
+  });
+  const lepas = (e) => {
+    const s = tarik; tarik = null; if (!s || !s.jalan) return;
+    const l = wt.firstElementChild.offsetWidth + 18, d = e.clientX - s.x, mulai = Math.round(s.awal / l), tuju = Math.abs(d) < 50 ? mulai : d < 0 ? Math.max(mulai + 1, Math.round(wt.scrollLeft / l)) : Math.min(mulai - 1, Math.round(wt.scrollLeft / l));
+    wt.scrollTo({ left: Math.max(0, tuju * l), behavior: halus() }); pulih = setTimeout(() => wt.classList.remove('ditarik'), 500);
+  };
+  wt.addEventListener('pointerup', lepas); wt.addEventListener('pointercancel', lepas);
   gambarTestimoni(); addEventListener('taneyan:segar', () => gambarTestimoni(), { once: true });
 
   $('#bagian-mapel').hidden = !t.length; $('#bagian-baru').hidden = !t.length;
