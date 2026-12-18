@@ -55,7 +55,7 @@
     ['gim', 'Petualangan Pencernaan', 'SMP', 'Kelas 8', 'IPA', 'Sistem pencernaan', 4, 63, 'terbit', 108,
       'Ikuti perjalanan makanan dari mulut sampai usus besar.',
       'Murid dapat mengurutkan organ pencernaan dan fungsinya.',
-      gim('urut', { tanya: 'Urutkan perjalanan makanan di dalam tubuh', butir: ['Mulut', 'Kerongkongan', 'Lambung', 'Usus halus', 'Usus besar'] }, 'Construct')],
+      gim('urut', { tanya: 'Urutkan perjalanan makanan di dalam tubuh', butir: ['Mulut', 'Kerongkongan', 'Lambung', 'Usus halus', 'Usus besar'] }, 'Scratch')],
     ['gim', 'Lambang Pancasila', 'SD', 'Kelas 2', 'Pendidikan Pancasila', 'Simbol sila', 16, 58, 'terbit', 131,
       'Pasangkan simbol dengan bunyi silanya dalam permainan kartu sederhana.',
       'Murid dapat menghubungkan simbol dan sila Pancasila.',
@@ -85,7 +85,7 @@
       gim('kuis', { soal: [
         ['Penyelam di ketinggian −8 m naik 5 m. Di mana posisinya?', ['−3 m', '−13 m', '3 m'], 0],
         ['Hasil dari −6 + (−7) adalah', ['1', '−13', '13'], 1],
-        ['Hasil dari −4 × 3 adalah', ['12', '−7', '−12'], 2]] }, 'GDevelop')],
+        ['Hasil dari −4 × 3 adalah', ['12', '−7', '−12'], 2]] }, 'Canva')],
     ['gim', 'Algoritma Dapur', 'SMP', 'Kelas 7', 'Koding dan KA', 'Berpikir komputasional', 15, 4, 'baru', 0,
       'Menyusun langkah memasak nasi jagung sebagai contoh algoritma.',
       'Murid dapat menyusun langkah penyelesaian masalah secara runtut.',
