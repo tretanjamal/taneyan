@@ -5,7 +5,7 @@
   /* [dasar, dasar lebih gelap] tiap mata pelajaran */
   const W = { 'Matematika': ['#1E4D73', '#173C5B'], 'Bahasa Indonesia': ['#86392C', '#6B2C21'], 'IPAS': ['#2A6A4B', '#20533A'], 'IPA': ['#1F646A', '#174E53'], 'IPS': ['#7B5A1B', '#614614'],
     'Pendidikan Pancasila': ['#8A2E38', '#6D232C'], 'Pendidikan Agama': ['#285C4B', '#1E483A'], 'Bahasa Inggris': ['#3A4C8A', '#2D3C6F'], 'Bahasa Madura': ['#74375A', '#5B2A46'], 'Seni Budaya': ['#94451F', '#773617'],
-    'PJOK': ['#28669A', '#1E517C'], 'Informatika': ['#38406A', '#2B3253'], 'Koding dan KA': ['#4A3D78', '#3A2F60'], 'Pengembangan PAUD': ['#A7641F', '#875018'] };
+    'PJOK': ['#28669A', '#1E517C'], 'Informatika': ['#38406A', '#2B3253'], 'Koding dan KA': ['#4A3D78', '#3A2F60'], 'Bimbingan dan Konseling': ['#5A6628', '#464F1E'], 'Pengembangan PAUD': ['#A7641F', '#875018'] };
   const a = '#F5EBD6', b = '#E6B04A', c = 'rgba(255,255,255,.26)';
   /* motif tanpa garis tepi, berpusat di (0,0), kira-kira 150 satuan */
   const M = {
@@ -22,6 +22,7 @@
     'PJOK': `<circle r="72" fill="${a}"/><path d="M0-28L27-9 17 23H-17L-27-9z" fill="${b}"/><path d="M0-72A72 72 0 0 1 40-60L0-38-40-60A72 72 0 0 1 0-72zM68-24A72 72 0 0 1 66 30L42 6 46-18zM-68-24L-46-18-42 6-66 30A72 72 0 0 1-68-24zM-40 60L-24 34-4 36-6 72A72 72 0 0 1-40 60zM40 60A72 72 0 0 1 6 72L4 36 24 34z" fill="${b}"/>`,
     'Informatika': `<path d="M-80-62H80V36H-80z" fill="${a}"/><path d="M-18 36H18L24 60H50V70H-50V60H-24z" fill="${c}"/><path d="M-26-36L-50-13-26 10M26-36L50-13 26 10" fill="none" stroke="${b}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`,
     'Koding dan KA': `<rect x="-82" y="-64" width="112" height="36" rx="6" fill="${a}"/><rect x="-52" y="-18" width="134" height="36" rx="6" fill="${b}"/><rect x="-82" y="28" width="112" height="36" rx="6" fill="${a}"/>`,
+    'Bimbingan dan Konseling': `<circle cx="-46" cy="-6" r="22" fill="${a}"/><path d="M-86 72V58A40 36 0 0 1-6 58V72z" fill="${a}"/><circle cx="46" cy="-6" r="22" fill="${b}"/><path d="M6 72V58A40 36 0 0 1 86 58V72z" fill="${b}"/><path d="M-34-88H34V-46H10L0-32-10-46H-34z" fill="${c}"/><circle cx="-15" cy="-67" r="4.5" fill="${a}"/><circle cy="-67" r="4.5" fill="${a}"/><circle cx="15" cy="-67" r="4.5" fill="${a}"/>`,
     'Pengembangan PAUD': `<rect x="-74" y="4" width="66" height="66" rx="4" fill="${a}"/><rect x="4" y="4" width="66" height="66" rx="33" fill="${b}"/><path d="M-2-78L38-6H-42z" fill="${c}"/>`
   };
   const K = [

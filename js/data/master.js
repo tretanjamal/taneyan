@@ -24,11 +24,11 @@
   const JENJANG = {
     PAUD: { nama: 'PAUD/TK', kelas: ['Fase Fondasi'], mapel: ['Pengembangan PAUD'] },
     SD: { nama: 'SD', kelas: ['Fase A', 'Fase B', 'Fase C'],
-      mapel: ['Matematika', 'Bahasa Indonesia', 'IPAS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Koding dan KA'] },
+      mapel: ['Matematika', 'Bahasa Indonesia', 'IPAS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Koding dan KA', 'Bimbingan dan Konseling'] },
     SMP: { nama: 'SMP', kelas: ['Fase D'],
-      mapel: ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA'] },
+      mapel: ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling'] },
     SMA: { nama: 'SMA/SMK/MA', kelas: ['Fase E', 'Fase F'],
-      mapel: ['Matematika', 'Bahasa Indonesia', 'Fisika', 'Kimia', 'Biologi', 'Sejarah', 'Geografi', 'Ekonomi', 'Sosiologi', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Mapel Kejuruan'] }
+      mapel: ['Matematika', 'Bahasa Indonesia', 'Fisika', 'Kimia', 'Biologi', 'Sejarah', 'Geografi', 'Ekonomi', 'Sosiologi', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling', 'Mapel Kejuruan'] }
   };
   const FASE = { 'Kelompok A': 'Fondasi', 'Kelompok B': 'Fondasi', 'Kelas 1': 'A', 'Kelas 2': 'A', 'Kelas 3': 'B', 'Kelas 4': 'B',
     'Kelas 5': 'C', 'Kelas 6': 'C', 'Kelas 7': 'D', 'Kelas 8': 'D', 'Kelas 9': 'D', 'Kelas 10': 'E', 'Kelas 11': 'F', 'Kelas 12': 'F' };
