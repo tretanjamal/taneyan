@@ -100,7 +100,7 @@ Kerangka.publik(async function () {
   function periksa(n, form) {
     const g = {}, wajib = (nama, v, t) => { if (!String(v || '').trim()) g[nama] = t; };
     if (n === 0) wajib('jenis', d.jenis, 'Pilih satu jenis karya.');
-    if (n === 1) { wajib('judul', d.judul, 'Isi judul karya.'); const lebih = U.judulLebih(d.judul, lama && lama.judul); if (lebih) g.judul = lebih; wajib('jenjang', d.jenjang, 'Pilih jenjang.'); wajib('kelas', d.kelas, 'Pilih fase.'); wajib('mapel', d.mapel, 'Pilih mata pelajaran.'); wajib('topik', d.topik, 'Isi topik atau materi.'); wajib('sampul', d.sampul, 'Pilih gambar sampul.'); wajib('deskripsi', d.deskripsi, 'Isi deskripsi singkat.'); wajib('tujuan', d.tujuan, 'Isi tujuan pembelajaran.'); }
+    if (n === 1) { wajib('judul', d.judul, 'Isi judul karya.'); const lebih = U.judulLebih(d.judul, lama && lama.judul); if (lebih) g.judul = lebih; wajib('jenjang', d.jenjang, 'Pilih jenjang.'); wajib('kelas', d.kelas, 'Pilih fase.'); wajib('mapel', d.mapel, 'Pilih mata pelajaran.'); wajib('topik', d.topik, 'Pilih topik, atau tulis sendiri.'); wajib('sampul', d.sampul, 'Pilih gambar sampul.'); wajib('deskripsi', d.deskripsi, 'Isi deskripsi singkat.'); wajib('tujuan', d.tujuan, 'Isi tujuan pembelajaran.'); }
     if (n === 2) {
       const s = d.isi.sumber; wajib('isi-sumber', s, 'Pilih cara mengirim isi karya.');
       if (s === 'tautan' && !U.urlAman(d.isi.tautan)) g['isi-tautan'] = 'Isi alamat lengkap yang diawali https://';
@@ -112,7 +112,7 @@ Kerangka.publik(async function () {
     if (n === 3 && !pakaiAkun) { wajib('foto', d.foto, 'Pilih foto pengirim.'); wajib('guru-nama', d.guru.nama, 'Isi nama lengkap.'); wajib('guru-sekolah', d.guru.sekolah, 'Isi nama sekolah.'); wajib('guru-kecamatan', d.guru.kecamatan, 'Pilih kecamatan.'); const c = d.guru.kontak.trim(); if (!(lama && !c) && !/^((?:\+?62|0|8)[\d\s-]{8,15})$/.test(c)) g['guru-kontak'] = 'Isi nomor WhatsApp yang aktif. Contoh: 081234567890.'; const em = d.guru.email.trim(); if (!(lama && !em) && !/^[a-z0-9][a-z0-9._-]*@([a-z0-9-]+\.)*belajar\.id$/i.test(em)) g['guru-email'] = 'Isi email yang berakhiran belajar.id.'; const ni = d.guru.nip.replace(/[\s.-]/g, ''), sp = d.guru.kepegawaian; if (!(lama && !ni && !sp)) { wajib('guru-kepegawaian', sp, 'Pilih status kepegawaian.'); if (!(lama && !ni) && !(sp === 'non' ? /^\d{16}$/ : /^\d{18}$/).test(ni)) g['guru-nip'] = sp === 'non' ? 'NUPTK terdiri dari 16 angka.' : 'NIP terdiri dari 18 angka.'; } }
     if (n === 4 && $$('[name=nyata]:checked', form).length < 4) g.nyata = 'Centang keempat pernyataan untuk mengirim karya.';
     $$('.galat', form).forEach((e) => { e.hidden = true; }); $$('[aria-invalid]', form).forEach((e) => { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); });
-    Object.entries(g).forEach(([k, t]) => { const e = $(`#i-${k}-g`, form), i = $('#i-' + k, form); if (e) { e.textContent = t; e.hidden = false; } if (i) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', `i-${k}-g`); } });
+    Object.entries(g).forEach(([k, t]) => { const e = $(`#i-${k}-g`, form), i = [$(`#i-${k}-pilih`, form), $('#i-' + k, form)].find((x) => x && !x.hidden); if (e) { e.textContent = t; e.hidden = false; } if (i) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', `i-${k}-g`); } });
     const p = $('.galat:not([hidden])', form);
     if (p) { const f = $('[aria-invalid]', form) || p.parentElement.querySelector('input'); if (f) f.focus(); p.scrollIntoView({ block: 'center' }); }
     return !p;
@@ -150,13 +150,18 @@ Kerangka.publik(async function () {
         : r > 1.65 ? [r < 1.85, r < 1.85 ? 'Bentuk gambar sudah bagus. Ada latar tipis di atas dan bawah.' : 'Gambar ini terlalu lebar, jadi ada latar tambahan di atas dan bawah. Supaya penuh, pakai gambar mendatar 1280 x 800.'] : [true, 'Bentuk gambar sudah pas.'];
     el.innerHTML = `<strong>Sampulmu akan tampil seperti ini</strong>${g}${ket ? `<p class="pra-ket${pas ? ' pas' : ''}">${ikon(pas ? 'cek' : 'gambar')}<span>${ket}</span></p>` : ''}<p class="bantu">Periksa apakah judul dan wajah terlihat utuh. Kalau belum, pilih gambar lain.</p>`;
   }
+  /* saran topik sesuai mapel dan fase; bila gagal dimuat, topik tetap diketik biasa */
+  let topik = null;
+  const muatTopik = U.skrip('js/data/topik.js').catch(() => {});
+  const pasangTopik = () => { const i = $('#i-topik'); topik = i && window.Topik ? Topik.pasang(i, () => [d.mapel, d.kelas]) : null; };
+
   function gambar(fokus) {
     $$('.langkah li').forEach((l, i) => { l.className = i < langkah ? 'lewat' : i === langkah ? 'kini' : ''; if (i === langkah) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
     form.innerHTML = isiLangkah[langkah]() + `<div class="aksi langkah-aksi">${langkah ? '<button class="tbl" type="button" id="mundur">Kembali</button>' : ''}<button class="tbl utama" type="submit">${langkah === 4 ? (lama ? 'Kirim revisi' : 'Kirim karya') : 'Lanjut'}</button></div>`;
     if (langkah) $('#mundur').onclick = () => { langkah--; gambar(true); };
     const hs = $('#hapus-sampul'); if (hs) hs.onclick = () => { d.sampul = ''; gambar(); };
     const h = $('h2', form); h.tabIndex = -1; if (fokus) { h.focus({ preventScroll: true }); const y = $('.langkah').getBoundingClientRect().top; if (y < 0 || y > innerHeight * 0.7) scrollTo(0, scrollY + y - 20); }
-    prat(); pratSampul(); jalankanUji(true);
+    pasangTopik(); prat(); pratSampul(); jalankanUji(true);
   }
   form.addEventListener('change', (e) => { if (e.target.name !== 'isi.tautan') return;
     /* ditunda sebentar: pesan dan pratinjau menggeser tombol Lanjut, jadi ketukannya bisa meleset */
@@ -172,11 +177,12 @@ Kerangka.publik(async function () {
     else if (n.startsWith('isi.')) d.isi[n.slice(4)] = t.value; else if (n.startsWith('guru.')) d.guru[n.slice(5)] = t.value; else d[n] = t.value;
     if (n === 'jenis') { d.isi = {}; berkas = null; }
     if (n === 'jenjang') { const m = d.jenjang ? D.JENJANG[d.jenjang].mapel : []; d.kelas = ''; d.mapel = m.length === 1 ? m[0] : ''; gambar(); $('#i-jenjang').focus(); }
+    if ((n === 'kelas' || n === 'mapel') && topik) topik.segarkan();
     if (n === 'guru.kepegawaian') { gambar(); $('#i-guru-kepegawaian').focus(); }
     if (n === 'isi.sumber') { gambar(); $('[name="isi.sumber"]:checked', form).focus(); }
     simpanDraf(); prat();
   });
   form.onsubmit = async (e) => { e.preventDefault(); if (!periksa(langkah, form)) return; if (langkah === 4) await kirim($('[type=submit]', form)); else { langkah++; gambar(true); } };
   const b = $('#buang'); if (b) b.onclick = () => { S.hapusDraf(); location.href = 'kirim.html'; };
-  gambar();
+  gambar(); muatTopik.then(() => { if (!topik) pasangTopik(); });
 }, document.getElementById('wadah'));

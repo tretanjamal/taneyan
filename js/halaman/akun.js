@@ -254,9 +254,11 @@ Kerangka.publik(async function () {
       <div class="isian"><label for="u-sampul">Gambar sampul baru</label><p class="bantu">Biarkan kosong bila sampul tidak diganti.${u && u.status === 'menunggu' && u.data.sampul ? ' Sampul baru yang sudah diusulkan tetap dipakai.' : ''}</p><input id="u-sampul" type="file" accept="image/jpeg,image/png,image/webp"><img id="u-pra" class="u-pra" alt="Pratinjau sampul baru" hidden></div>
       <p class="galat" role="alert" hidden></p><div class="aksi"><button class="tbl" type="button" id="u-batal">Batal</button><button class="tbl utama" type="submit">Kirim ke admin</button></div></form>`;
     const f = $('form', d);
+    let topik = null; U.skrip('js/data/topik.js').then(() => { topik = Topik.pasang(f.elements.topik, () => [f.elements.mapel.value, f.elements.kelas.value]); }).catch(() => {});
     f.addEventListener('change', async (e) => {
       const t = e.target;
       if (t.name === 'jenjang') { const m = D.JENJANG[t.value]; f.elements.kelas.innerHTML = opsi(fase(t.value), '', 'Pilih'); f.elements.mapel.innerHTML = opsi(m.mapel, m.mapel.length === 1 ? m.mapel[0] : '', 'Pilih'); }
+      if (['jenjang', 'kelas', 'mapel'].includes(t.name) && topik) topik.segarkan();
       if (t.id === 'u-sampul') {
         const x = t.files[0], i = $('#u-pra', d); if (!x) return;
         try { if (!/^image\/(jpeg|png|webp)$/.test(x.type)) throw 0; sampul = await U.kecilkan(x); i.src = sampul; i.hidden = false; galat(f, ''); } catch (y) { t.value = ''; sampul = ''; i.hidden = true; galat(f, 'Gambar tidak bisa dibaca. Pilih berkas JPG, PNG, atau WebP yang lain.'); }
@@ -266,7 +268,7 @@ Kerangka.publik(async function () {
       e.preventDefault();
       const n = (x) => f.elements[x] ? f.elements[x].value.trim() : '';
       const isi = { id: k.id, judul: n('judul'), jenjang: n('jenjang'), kelas: n('kelas'), mapel: n('mapel'), topik: n('topik'), deskripsi: n('deskripsi'), tujuan: n('tujuan'), petunjuk: n('petunjuk'), durasi: n('durasi') };
-      const salah = !isi.judul ? 'Isi judul karya.' : U.judulLebih(isi.judul, k.judul) || (!isi.kelas ? 'Pilih fase.' : !isi.mapel ? 'Pilih mata pelajaran.' : !isi.topik ? 'Isi topik atau materi.' : !isi.deskripsi ? 'Isi deskripsi singkat.' : !isi.tujuan ? 'Isi tujuan pembelajaran.' : '');
+      const salah = !isi.judul ? 'Isi judul karya.' : U.judulLebih(isi.judul, k.judul) || (!isi.kelas ? 'Pilih fase.' : !isi.mapel ? 'Pilih mata pelajaran.' : !isi.topik ? 'Pilih topik, atau tulis sendiri.' : !isi.deskripsi ? 'Isi deskripsi singkat.' : !isi.tujuan ? 'Isi tujuan pembelajaran.' : '');
       if (salah) return galat(f, salah);
       if (sampul) isi.sampul = sampul;
       kirimForm(f, 'Mengirim…', async () => { const h = await S.ajukanUbahKarya(isi); d.close(); U.pesan('Perubahan dikirim. Tampil di Taneyan setelah disetujui admin.'); halamanAkun(h); });
