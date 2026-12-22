@@ -12,7 +12,7 @@ Kerangka.publik(async function () {
     const pilih = (t.terpilih || []).includes(k.id);
     return `<a class="lencana-tantangan${pilih ? ' terpilih' : ''}" href="${ke('halaman/tantangan.html', { id: t.id })}">${ikon(pilih ? 'bintang' : 'bendera')}<span>${pilih ? 'Karya terpilih' : 'Ikut tantangan'}<strong>${esc(t.judul)}</strong></span></a>`;
   }
-  const r = [['Mata pelajaran', k.mapel], ['Fase', D.FASE_KET[k.kelas] || k.kelas], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
+  const r = [['Mata pelajaran', k.mapel], ['Fase', D.ketFase(k.jenjang, k.kelas)], ['Topik', k.topik], ['Dibuat dengan', k.isi.alat], ['Durasi', k.isi.durasi], ['Terbit', tgl(k.tglTerbit)]].filter((x) => x[1]);
   wadah.innerHTML = `<nav class="remah-karya" aria-label="Remah roti"><ol class="remah"><li><a href="../index.html">Beranda</a></li><li><a href="${ke('halaman/jelajah.html', { jenis: k.jenis })}">${D.JENIS[k.jenis].nama}</a></li><li aria-current="page">${esc(k.judul)}</li></ol></nav>
     <div class="detail"><header class="karya-kepala">${jenis(k.jenis)}<h1>${esc(k.judul)}</h1><a class="pembuat" href="${ke('halaman/kreator.html', { id: k.kreator || '' })}" title="Lihat semua karya ${esc(U.namaRapi(k.guru.nama))}">${U.foto(k)}<span><strong>${esc(U.namaRapi(k.guru.nama))}</strong><span>${esc(k.guru.sekolah)}<br>Kecamatan ${esc(k.guru.kecamatan)}</span><span class="lihat-kreator">Lihat semua karyanya ${ikon('lanjut')}</span></span></a></header>
     <div class="karya-isi"><div id="isi" class="panggung ${k.jenis}"></div><div class="aksi" id="aksi"></div></div>

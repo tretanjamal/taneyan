@@ -339,8 +339,12 @@ uji('nama sekolah ditulis dengan ejaan baku UPTD SDN', () => {
   profilDisetujui({ token: guru, ...G, sekolah: 'SMP Negeri 1 Sampang' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SMPN 1 SAMPANG');
   profilDisetujui({ token: guru, ...G, sekolah: 'UPTDN Sokobanah Tengah 2' }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), 'UPTD SDN SOKOBANAH TENGAH 2');
 });
-uji('SMA, SMK, dan MA negeri ditulis tanpa UPTD', () => {
-  [['UPTD SMAN 1 Sampang', 'SMAN 1 SAMPANG'], ['SMA Negeri 2 Sampang', 'SMAN 2 SAMPANG'], ['uptd smk negeri 1 omben', 'SMKN 1 OMBEN'], ['MA Negeri Sampang', 'MAN SAMPANG'], ['UPTD SMK Al Hikmah', 'SMK Al Hikmah'], ['SMAS Nurul Iman', 'SMAS Nurul Iman'], ['MA Nurul Huda', 'MA Nurul Huda']]
+uji('jenjang PKBM menerima Paket A, B, dan C', () => {
+  [['Fase A', 'IPAS'], ['Fase D', 'IPA'], ['Fase F', 'Pemberdayaan dan Keterampilan']].forEach(([kelas, mapel]) => assert.equal(kolom('Karya', daftarBaru(rpm({ jenjang: 'PKBM', kelas, mapel })).id, 'jenjang'), 'PKBM'));
+  galat(kirim('kirim', rpm({ jenjang: 'PKBM', kelas: 'Fase Fondasi', mapel: 'IPAS' })), 'isian');
+});
+uji('SMA, SMK, MA negeri, dan PKBM ditulis tanpa UPTD', () => {
+  [['UPTD SMAN 1 Sampang', 'SMAN 1 SAMPANG'], ['SMA Negeri 2 Sampang', 'SMAN 2 SAMPANG'], ['uptd smk negeri 1 omben', 'SMKN 1 OMBEN'], ['MA Negeri Sampang', 'MAN SAMPANG'], ['UPTD SMK Al Hikmah', 'SMK Al Hikmah'], ['SMAS Nurul Iman', 'SMAS Nurul Iman'], ['MA Nurul Huda', 'MA Nurul Huda'], ['UPTD PKBM Nurul Ulum', 'PKBM Nurul Ulum'], ['PKBM Fokus', 'PKBM Fokus']]
     .forEach(([x, y]) => { profilDisetujui({ token: guru, ...G, sekolah: x }); assert.equal(kolom('Kontributor', idAkun(), 'sekolah'), y); });
 });
 uji('karya yang ditautkan ke akun memakai nama dan sekolah akun', () => {

@@ -3,7 +3,7 @@
    Datanya (js/data/sekolah.js, sekitar 190 KB) baru dimuat saat dibutuhkan. */
 (function () {
   'use strict';
-  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'], SMA: ['SMA', 'SMK', 'MA', 'SMALB', 'SLB', 'SPK SMA', 'PDF Ulya', 'SPM Ulya'] };
+  const BENTUK = { PAUD: ['TK', 'KB', 'RA', 'SPS', 'TPA'], SD: ['SD', 'MI', 'SDTK', 'SPK SD', 'PDF Ula', 'SPM Ula'], SMP: ['SMP', 'MTs', 'SMPTK', 'SPK SMP', 'PDF Wustha', 'SPM Wustha'], SMA: ['SMA', 'SMK', 'MA', 'SMALB', 'SLB', 'SPK SMA', 'PDF Ulya', 'SPM Ulya'], PKBM: ['PKBM', 'SKB'] };
   const jenjang = (b) => Object.keys(BENTUK).find((j) => BENTUK[j].includes(b)) || '';
   /* Ejaan yang hanya beda huruf besar, spasi, tanda baca, "Negeri" atau awalan UPTD dianggap sama. */
   const kunci = (s) => String(s || '').toLowerCase().replace(/\b(tk|sd|smp|mi|mts|sma|smk|ma|slb)\s*\.?\s*negeri\b/g, '$1n').replace(/[^a-z0-9]/g, '').replace(/^uptdn?(?=(tk|sd|smp)n)/, '').replace(/^uptd/, '');
@@ -24,8 +24,8 @@
   }
   const diKecamatan = (kec) => semua.filter((s) => s.kecamatan === kec);
   /* Jenjang dari awalan nama, untuk sekolah yang belum ada di daftar resmi. */
-  const AWALAN = { PAUD: /^(tk|kb|ra|sps|tpa|paud)/, SD: /^(sd|mi)/, SMP: /^(smp|mts)/, SMA: /^(sma|smk|slb|ma)/ };
-  const CONTOH = { PAUD: 'UPTD TKN Pembina Sampang', SD: 'UPTD SDN Pamolaan 2', SMP: 'UPTD SMPN 1 Sampang', SMA: 'SMAN 1 Sampang' };
+  const AWALAN = { PAUD: /^(tk|kb|ra|sps|tpa|paud)/, SD: /^(sd|mi)/, SMP: /^(smp|mts)/, SMA: /^(sma|smk|slb|ma)/, PKBM: /^(pkbm|skb)/ };
+  const CONTOH = { PAUD: 'UPTD TKN Pembina Sampang', SD: 'UPTD SDN Pamolaan 2', SMP: 'UPTD SMPN 1 Sampang', SMA: 'SMAN 1 Sampang', PKBM: 'PKBM Nurul Ulum' };
   const tebak = (nama) => { const k = String(nama || '').trim().toLowerCase().replace(/^uptd\s*/, ''); return Object.keys(AWALAN).find((j) => AWALAN[j].test(k)) || ''; };
 
   /* Isian nama sekolah dengan pilihan dari daftar resmi kecamatan yang dipilih. Tulisan yang cocok dirapikan ke ejaan resmi.
@@ -87,7 +87,7 @@
     const l = diKecamatan(kec).filter((s) => !j || s.jenjang === j).map((s) => [nilai(s), s]).filter(([v]) => v > 0).sort((x, y) => y[0] - x[0]);
     return l.length ? l[0][1] : null;
   }
-  const UMUM = new Set(['uptd', 'tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'sma', 'sman', 'smas', 'smk', 'smkn', 'smks', 'ma', 'man', 'mas', 'slb', 'slbn', 'negeri', 'swasta', 'satu', 'atap']);
+  const UMUM = new Set(['uptd', 'tk', 'tkn', 'kb', 'ra', 'paud', 'sps', 'tpa', 'sd', 'sdn', 'mi', 'mis', 'min', 'smp', 'smpn', 'mts', 'mtsn', 'sma', 'sman', 'smas', 'smk', 'smkn', 'smks', 'ma', 'man', 'mas', 'slb', 'slbn', 'pkbm', 'negeri', 'swasta', 'satu', 'atap']);
 
   window.Sekolah = { muat, cari, kunci, jenjang, diKecamatan, pasang, semua: () => semua || [], diambil: () => (window.SEKOLAH || {}).diambil || '' };
 })();

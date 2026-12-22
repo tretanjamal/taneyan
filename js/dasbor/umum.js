@@ -23,7 +23,7 @@
     U.pesan(`Data ${l.length} karya diunduh`);
   }
   /* grafik lingkaran: komposisi dengan jumlah dan persen di legenda (legenda sekaligus tabelnya) */
-  const WARNA_JENJANG = { PAUD: '#6A4CE2', SD: '#0AA06E', SMP: '#EE7FAC', SMA: '#F29A2E' };
+  const WARNA_JENJANG = { PAUD: '#6A4CE2', SD: '#0AA06E', SMP: '#EE7FAC', SMA: '#F29A2E', PKBM: '#1C9BB5' };
   const WARNA_STATUS = { baru: '#2F7DB5', terbit: '#1D8A5F', revisi: '#D0951F', ditolak: '#B8352F' }; // merah dan hijau tidak bersebelahan
   const persen = (v, t) => t ? Math.round(v / t * 100) : 0;
   function donat(judul, isi, total, ket, satuan = 'karya') {

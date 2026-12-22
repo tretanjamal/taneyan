@@ -28,12 +28,18 @@
     SMP: { nama: 'SMP', kelas: ['Fase D'],
       mapel: ['Matematika', 'Bahasa Indonesia', 'IPA', 'IPS', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling'] },
     SMA: { nama: 'SMA/SMK/MA', kelas: ['Fase E', 'Fase F'],
-      mapel: ['Matematika', 'Bahasa Indonesia', 'Fisika', 'Kimia', 'Biologi', 'Sejarah', 'Geografi', 'Ekonomi', 'Sosiologi', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling', 'Mapel Kejuruan'] }
+      mapel: ['Matematika', 'Bahasa Indonesia', 'Fisika', 'Kimia', 'Biologi', 'Sejarah', 'Geografi', 'Ekonomi', 'Sosiologi', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling', 'Mapel Kejuruan'] },
+    /* Paket A setara SD, Paket B setara SMP, Paket C setara SMA. ket menggantikan FASE_KET. */
+    PKBM: { nama: 'PKBM', kelas: ['Fase A', 'Fase B', 'Fase C', 'Fase D', 'Fase E', 'Fase F'],
+      ket: { 'Fase A': 'Paket A, Fase A (setara kelas 1 dan 2)', 'Fase B': 'Paket A, Fase B (setara kelas 3 dan 4)', 'Fase C': 'Paket A, Fase C (setara kelas 5 dan 6)', 'Fase D': 'Paket B, Fase D (setara kelas 7 sampai 9)', 'Fase E': 'Paket C, Fase E (setara kelas 10)', 'Fase F': 'Paket C, Fase F (setara kelas 11 dan 12)' },
+      mapel: ['Matematika', 'Bahasa Indonesia', 'IPAS', 'IPA', 'IPS', 'Fisika', 'Kimia', 'Biologi', 'Sejarah', 'Geografi', 'Ekonomi', 'Sosiologi', 'Pendidikan Pancasila', 'Pendidikan Agama', 'Bahasa Inggris', 'Bahasa Madura', 'Seni Budaya', 'PJOK', 'Informatika', 'Koding dan KA', 'Bimbingan dan Konseling', 'Pemberdayaan dan Keterampilan'] }
   };
   const FASE = { 'Kelompok A': 'Fondasi', 'Kelompok B': 'Fondasi', 'Kelas 1': 'A', 'Kelas 2': 'A', 'Kelas 3': 'B', 'Kelas 4': 'B',
     'Kelas 5': 'C', 'Kelas 6': 'C', 'Kelas 7': 'D', 'Kelas 8': 'D', 'Kelas 9': 'D', 'Kelas 10': 'E', 'Kelas 11': 'F', 'Kelas 12': 'F' };
 
   const FASE_KET = { 'Fase Fondasi': 'Fase Fondasi (PAUD/TK)', 'Fase A': 'Fase A (kelas 1 dan 2)', 'Fase B': 'Fase B (kelas 3 dan 4)', 'Fase C': 'Fase C (kelas 5 dan 6)', 'Fase D': 'Fase D (kelas 7 sampai 9)', 'Fase E': 'Fase E (kelas 10)', 'Fase F': 'Fase F (kelas 11 dan 12)' };
+
+  const ketFase = (j, x) => ((JENJANG[j] || {}).ket || {})[x] || FASE_KET[x] || x;
 
   const DPL = ['Keimanan dan ketakwaan', 'Kewargaan', 'Penalaran kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
   const ALAT = ['Gemini', 'ChatGPT', 'Claude', 'Canva', 'Scratch', 'Unity', 'Articulate Storyline', 'Lumi', 'Smart Apps Creator', 'Wordwall', 'Buatan sendiri (HTML5)', 'Lainnya'];
@@ -96,5 +102,5 @@
 
   /* batas panjang judul karya, dipakai formulir dan server */
   const MAKS_JUDUL = 50;
-  window.D = { NAMA, MAKS_JUDUL, KECAMATAN, PETA, JENIS, JENJANG, FASE_KET, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
+  window.D = { NAMA, MAKS_JUDUL, KECAMATAN, PETA, JENIS, JENJANG, FASE_KET, ketFase, DPL, ALAT, LISENSI, STATUS, RUBRIK, AKUN, PERAN, HARI, ABJAD, buatContoh };
 })();

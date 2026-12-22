@@ -1,6 +1,6 @@
 # Taneyan
 
-**Tempat Aneka Karya Pembelajaran.** Portal dan dashboard pengumpulan karya guru PAUD, SD, SMP, dan SMA/SMK/MA di Kabupaten Sampang: media pembelajaran interaktif (MPI), video pembelajaran, serta perencanaan pembelajaran mendalam.
+**Tempat Aneka Karya Pembelajaran.** Portal dan dashboard pengumpulan karya guru PAUD, SD, SMP, SMA/SMK/MA, dan PKBM di Kabupaten Sampang: media pembelajaran interaktif (MPI), video pembelajaran, serta perencanaan pembelajaran mendalam.
 
 > Ini usulan, bukan situs resmi pemerintah. Semua nama guru, sekolah, dan karya contoh adalah rekaan.
 

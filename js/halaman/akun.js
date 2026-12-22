@@ -170,7 +170,7 @@ Kerangka.publik(async function () {
         ${tx('nama', 'Nama lengkap', { auto: 'name' })}
         <div class="isian"><label for="a-kecamatan">Kecamatan sekolah</label><select id="a-kecamatan" name="kecamatan">${opsi(D.KECAMATAN, d.kecamatan, 'Pilih')}</select></div>
         <div class="isian"><label for="a-jenjang">Jenjang sekolah</label><select id="a-jenjang">${opsi(Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), '', 'Pilih')}</select></div>
-        ${tx('sekolah', 'Nama sekolah', { auto: 'off', contoh: 'UPTD SDN Pamolaan 2', bantu: 'Pilih dari daftar resmi Dapodik. TK, SD, dan SMP negeri diawali UPTD, misalnya UPTD SDN Pamolaan 2. SMA, SMK, dan MA negeri tanpa UPTD, misalnya SMAN 1 Sampang. Sekolah swasta ditulis sesuai nama resminya, tanpa UPTD.' })}
+        ${tx('sekolah', 'Nama sekolah', { auto: 'off', contoh: 'UPTD SDN Pamolaan 2', bantu: 'Pilih dari daftar resmi Dapodik. TK, SD, dan SMP negeri diawali UPTD, misalnya UPTD SDN Pamolaan 2. SMA, SMK, dan MA negeri tanpa UPTD, misalnya SMAN 1 Sampang. Sekolah swasta dan PKBM ditulis sesuai nama resminya, tanpa UPTD.' })}
         ${tx('kontak', 'Nomor WhatsApp', { tipe: 'tel', auto: 'tel', maks: 20, contoh: '081234567890' })}${tx('email', 'Email belajar.id', { tipe: 'email', auto: 'email', maks: 100, contoh: 'nama@guru.sd.belajar.id' })}
         <div class="isian"><label for="a-kepegawaian">Status kepegawaian</label><select id="a-kepegawaian" name="kepegawaian">${opsi([['asn', 'ASN (PNS atau PPPK)'], ['non', 'Non-ASN']], d.kepegawaian, 'Pilih')}</select></div>
         ${tx('nip', 'NIP atau NUPTK', { maks: 24, contoh: 'NIP 18 angka, NUPTK 16 angka' })}
@@ -245,7 +245,7 @@ Kerangka.publik(async function () {
     let sampul = '';
     const isian = (n, label, o = {}) => `<div class="isian"><label for="u-${n}">${label}</label>${o.bantu ? `<p class="bantu">${o.bantu}</p>` : ''}${o.baris ? `<textarea id="u-${n}" name="${n}" rows="${o.baris}" maxlength="${o.maks}">${esc(v[n] || '')}</textarea>` : `<input id="u-${n}" name="${n}" ${o.maks ? `maxlength="${o.maks}"` : ''} value="${esc(v[n] || '')}">`}${n === 'judul' ? U.hitungJudul(v.judul) : ''}</div>`;
     const pl = (n, label, daftar, pilih) => `<div class="isian"><label for="u-${n}">${label}</label><select id="u-${n}" name="${n}">${opsi(daftar, pilih, 'Pilih')}</select></div>`;
-    const fase = (j) => D.JENJANG[j].kelas.map((x) => [x, D.FASE_KET && D.FASE_KET[x] ? D.FASE_KET[x] : x]);
+    const fase = (j) => D.JENJANG[j].kelas.map((x) => [x, D.ketFase(j, x)]);
     const d = document.createElement('dialog'); d.className = 'ubah-karya'; d.setAttribute('aria-labelledby', 'u-judul-dialog');
     d.innerHTML = `<form class="formulir-akun" novalidate><h2 id="u-judul-dialog">Ubah karya</h2><p class="bantu">Perubahan dikirim ke admin. Karya di Taneyan tetap seperti sekarang sampai disetujui.${u && u.status === 'menunggu' ? ' Usulan sebelumnya yang belum diputuskan akan diganti.' : ''}</p>
       ${isian('judul', 'Judul karya', { bantu: U.ATURAN_JUDUL })}<div class="kolom-isian">${pl('jenjang', 'Jenjang', Object.entries(D.JENJANG).map(([i, j]) => [i, j.nama]), v.jenjang)}${pl('kelas', 'Fase', fase(v.jenjang), v.kelas)}${pl('mapel', 'Mata pelajaran', D.JENJANG[v.jenjang].mapel, v.mapel)}</div>
