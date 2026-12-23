@@ -581,6 +581,11 @@ uji('kepala halaman untuk mesin pencari', () => {
     assert.ok(t.includes('Siti Aminah, S.Pd') && !t.includes('<b>$&') && t.includes('</html>')); JSON.parse(/ld\+json">(.*?)<\/script>/.exec(t)[1]);
   }
 });
+uji('daftar topik: tiap topik paling panjang 80 huruf, tanpa pengulangan, dan mapelnya ada di master', () => {
+  const w = {}; ['master', 'topik'].forEach((f) => new Function('window', 'document', fs.readFileSync(new URL(`../js/data/${f}.js`, import.meta.url), 'utf8'))(w, {}));
+  const mapel = new Set(Object.values(w.D.JENJANG).flatMap((j) => j.mapel));
+  Object.entries(w.Topik.semua).forEach(([m, x]) => { assert.ok(mapel.has(m), m); Object.keys(x).forEach((f) => { const l = w.Topik.daftar(m, f); assert.ok(l.length && l.every((v) => v && v === v.trim() && v.length <= 80), m + f); assert.equal(new Set(l.map((v) => v.toLowerCase())).size, l.length, m + ' ' + f); }); });
+});
 uji('cadangan mingguan: salinan Spreadsheet di Drive, paling banyak 8', () => {
   s.jalankan('pasangCadangan'); assert.deepEqual(s.simpanan.pemicu, [{ fungsi: 'cadangkan', minggu: 1, hari: 'SUNDAY', jam: 2 }]);
   s.jalankan('pasangCadangan'); assert.equal(s.simpanan.pemicu.length, 1);
